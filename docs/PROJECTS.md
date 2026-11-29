@@ -626,3 +626,6 @@ to drag onto the TV (or **TV full screen**); the screen follows the console live
 
 ## Add to plan from the project page
 A project that is not linked to a procurement plan item shows a **+ Add to plan** button next to its "Not in plan" chip. It opens the same form as the plan page's "Projects started that are not in the plan" list: enter a reason and the project becomes a plan item marked "Added later", counted under "Added during the year" for the year of its Iulaan date.
+
+## Plan status tiles filter the plan table
+On the procurement plan page, click **In plan**, **Added during the year** or **Cancelled** to show only those items in the table. Click **Projects not in plan** to open its list. Click the same tile again, or **✕ Show all**, to clear the filter.
