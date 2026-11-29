@@ -629,3 +629,11 @@ A project that is not linked to a procurement plan item shows a **+ Add to plan*
 
 ## Plan status tiles filter the plan table
 On the procurement plan page, click **In plan**, **Added during the year** or **Cancelled** to show only those items in the table. Click **Projects not in plan** to open its list. Click the same tile again, or **✕ Show all**, to clear the filter.
+
+## Registered businesses (Bid evaluation tab)
+Each project keeps the list of businesses that registered for its Iulaan.
+- **+ Add in bulk**: tick businesses from the vendor list (search, category filter, "Tick all shown"), and/or paste names one per line; new names join the vendor list. Set the registration date.
+- **+ Add one**: add a single business by hand. ✕ on a chip removes it.
+- The bids table opens with every registered business already listed. Type the bid details for those that submitted; rows left empty are saved as "not submitted". "+ Add row" still adds a bidder by hand, and a bidder typed by hand is added to the registered list.
+- Chips turn green with ✓ once a bid is entered. The live display gets registered businesses that did not bid as not submitted.
+- Template fields: `registered_count`, `not_submitted_count`, loop `{#registered}` ({no}, {name}, {name_dv}, {registered_date}, {submitted_text_dv}). `interest_count` takes the registered count when it is not typed.

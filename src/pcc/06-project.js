@@ -281,6 +281,8 @@ async function bidsBulk(p) {
   const fill = (r, vals) => { COLS.forEach(([k]) => { const v = vals[k]; if (v != null && String(v).trim() !== "") r.els[k].value = k === "amount" ? fmtAcc(v) : String(v); }); vals.responsive != null && (r.resp.checked = vals.responsive); vals.remarks && (r.remarks = vals.remarks);
     DOCS.forEach(d => { const v = (vals.docs || {})[d.name]; if (v != null) (r.dk[d.id] || (r.dk[d.id] = o("input", { type: "checkbox" }))).checked = !!v; else if (vals.alldocs != null && r.dk[d.id]) r.dk[d.id].checked = !!vals.alldocs; }); };
   const findRow = name => rows.find(r => docKey(r.els.vendor.value) === docKey(name));
+  // A registered business left without a bid amount, documents or other values did not submit a bid.
+  const noBid = r => r.reg && !r.b && COLS.every(([k]) => k === "vendor" || !r.els[k].value.trim()) && !DOCS.some(d => r.dk[d.id] && r.dk[d.id].checked);
   const dropEmpty = () => rows.filter(r => !r.b && !Object.values(r.els).some(e => e.value.trim())).forEach(r => { r.tr.remove(); rows.splice(rows.indexOf(r), 1); });
   // Add new rows or update the rows of bidders already in the table.
   const merge = list => { dropEmpty(); let up = 0, add = 0; list.forEach(v => { const r = findRow(v.vendor); if (r) { fill(r, v); v.responsive === false && v.dq && (r.manualOff = true); autoResp(r); up++; } else { addRow(v); add++; } }); renum(); return [up, add]; };
@@ -292,7 +294,10 @@ async function bidsBulk(p) {
   const redraw = () => { drawHead(); body.replaceChildren(...rows.map(rowEl)); rows.forEach(r => r.tr.classList.toggle("pcc-bk-dq", !r.resp.checked)); renum(); };
   // Existing bids first (they are updated on save), then empty rows.
   (p.bidders || []).forEach(b => addRow({ ...Object.fromEntries(COLS.map(([k]) => [k, bidGet(b, k) ?? ""])), responsive: b.responsive !== false, dq: b.responsive === false && docsComplete(p, b.docs), docs: b.docs || {}, remarks: b.remarks || "" }, b));
-  for (let i = 0; i < (rows.length ? 2 : 5); i++) addRow();
+  // Registered businesses that have no bid yet are listed, ready for their bid details.
+  const regRows = () => { let n = 0; regOf(p).forEach(rg => { if (!findRow(rg.name)) { addRow({ vendor: rg.name }).reg = true; n++; } }); return n; };
+  const nReg = regRows();
+  for (let i = 0; i < (rows.length ? (nReg ? 1 : 2) : 5); i++) addRow();
   drawHead(); rows.forEach(r => r.tr.classList.toggle("pcc-bk-dq", !r.resp.checked && !!(r.b || r.els.vendor.value)));
   const paste = o("textarea", { rows: 3, placeholder: "Paste rows copied from Excel here — columns in this order: " + COLS.map(c => c[1]).join(", ") });
   const usePaste = () => {
@@ -355,18 +360,18 @@ async function bidsBulk(p) {
   };
   const ok = await form("Bids received — " + p.ref, [o("div", { style: { gridColumn: "1/-1" } },
     o("datalist", { id: "pcc-vendors3" }, K.sa().map(v => o("option", { value: v }))),
-    o("p", { class: "muted small" }, "One row per bidder; existing bids are listed and can be changed. Empty rows are ignored. Tick the documents each bidder submitted. The document columns come from the Excel template: change, add or remove document headings in the template and upload it; a heading ending in * is compulsory (★ here) and Responsive is ticked automatically only when all compulsory documents are ticked (untick Responsive by hand for other reasons, e.g. a late bid, and type the reason in Remarks). Importing or pasting a bidder already listed updates that row."),
+    o("p", { class: "muted small" }, "One row per bidder; existing bids are listed and can be changed. Empty rows are ignored. Registered businesses are listed already — type the bid details for those that submitted and leave the others empty (they are saved as not submitted). Tick the documents each bidder submitted. The document columns come from the Excel template: change, add or remove document headings in the template and upload it; a heading ending in * is compulsory (★ here) and Responsive is ticked automatically only when all compulsory documents are ticked (untick Responsive by hand for other reasons, e.g. a late bid, and type the reason in Remarks). Importing or pasting a bidder already listed updates that row."),
     o("div", { class: "pcc-bulk", dir: "rtl" }, o("table", { class: "t", dir: "rtl" }, head, body)),
-    o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap" } }, btn("+ Add row", () => addRow(), "small"), btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), o("span", { class: "muted small" }, "Upload reads your Bid Evaluation Form or the template; a bidder already listed is updated.")),
+    o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap" } }, btn("+ Add row", () => addRow(), "small"), regOf(p).length ? btn("+ Registered businesses", () => { dropEmpty(); const n = regRows(); renum(); xt(n ? n + " added" : "All registered businesses are already listed"); }, "small") : null, btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), o("span", { class: "muted small" }, "Upload reads your Bid Evaluation Form or the template; a bidder already listed is updated.")),
     o("details", { style: { marginTop: "10px" } }, o("summary", { style: { cursor: "pointer", fontWeight: 600 } }, "Paste from Excel"), paste, o("div", { class: "row", style: { marginTop: "6px" } }, btn("Add the pasted rows", usePaste, "small"))))], { one: true, ok: "Save bids",
-    check: () => { autoAll(); const L = rows.filter(r => r.els.vendor.value.trim()); if (!L.length) throw err("Type at least one bidder"); L.forEach(r => parseMoney(r.els.amount, r.els.vendor.value.trim() + ": bid amount")); if (rows.some(r => !r.els.vendor.value.trim() && Object.values(r.els).some(e => e.value.trim()))) throw err("A row has values but no bidder name"); if (DOCS.some(d => !d.name.trim())) throw err("A document column has no name"); const seen = new Set(); L.forEach(r => { const k = docKey(r.els.vendor.value); if (seen.has(k)) throw err(r.els.vendor.value.trim() + " is listed twice"); seen.add(k); }); } });
+    check: () => { autoAll(); const L = rows.filter(r => r.els.vendor.value.trim() && !noBid(r)); if (!L.length) throw err("Type at least one bid (registered businesses left empty are treated as not submitted)"); L.forEach(r => parseMoney(r.els.amount, r.els.vendor.value.trim() + ": bid amount")); if (rows.some(r => !r.els.vendor.value.trim() && Object.values(r.els).some(e => e.value.trim()))) throw err("A row has values but no bidder name"); if (DOCS.some(d => !d.name.trim())) throw err("A document column has no name"); const seen = new Set(); L.forEach(r => { const k = docKey(r.els.vendor.value); if (seen.has(k)) throw err(r.els.vendor.value.trim() + " is listed twice"); seen.add(k); }); } });
   if (!ok) return;
   save(() => {
     need("pdocs");
     const num = el => { if (!el) return null; const t = el.value.trim().replace(/,/g, ""); return t === "" || Number.isNaN(Number(t)) ? null : Number(t); };
     p.bidDocs = DOCS.map(d => d.name.trim()); p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name.trim());
     const keep = new Set(), added = [], changed = [];
-    rows.filter(r => r.els.vendor.value.trim()).forEach(r => {
+    rows.filter(r => r.els.vendor.value.trim() && !noBid(r)).forEach(r => {
       const v = { vendor: r.els.vendor.value.trim(), amount: parseMoney(r.els.amount, "Bid amount"), ...(r.els.validity ? { validity: r.els.validity.value.trim() } : {}), responsive: r.resp.checked, remarks: r.remarks || "", docs: Object.fromEntries(DOCS.map(d => [d.name.trim(), !!(r.dk[d.id] && r.dk[d.id].checked)])) };
       COLS.forEach(([k]) => { if (["duration", "experience", "tech", "fin"].includes(k)) v[k] = num(r.els[k]); });
       const sc = Object.fromEntries(COLS.filter(([k]) => k.startsWith("sc:")).map(([k]) => [k.slice(3), num(r.els[k])]));
@@ -375,6 +380,7 @@ async function bidsBulk(p) {
     });
     const removed = p.bidders.filter(b => !keep.has(b)); p.bidders = p.bidders.filter(b => keep.has(b));
     autoRank(p); audit(p, "Bids received updated", [added.length ? added.length + " added" : "", changed.length ? changed.length + " checked" : "", removed.length ? removed.length + " removed" : ""].filter(Boolean).join(", "));
+    regAdd(p, added);
     added.forEach(n2 => { if (!(Z().vendors || []).some(y => y.name === n2)) (Z().vendors = Z().vendors || []).push({ name: n2, category: (Z().vendorCats || [])[0] || "Other", status: "Active" }); });
   }, "Bids saved");
 }
@@ -441,7 +447,7 @@ function tBid(n, p) {
 function tEval(n, p) {
   const sel = roundSel(p);
   if (sel) { const v = roundView(p, sel); n.append(...[roundPills(p), roundInfo(v, sel), critCard(v), overBudgetCard(v), bidsCard(v)].filter(Boolean)); return; }
-  n.append(...[roundPills(p), retenderBanner(p), readvertCard(p), critCard(p), overBudgetCard(p), bidsCard(p), roundsCard(p)].filter(Boolean));
+  n.append(...[roundPills(p), retenderBanner(p), readvertCard(p), critCard(p), overBudgetCard(p), regCard(p), bidsCard(p), roundsCard(p)].filter(Boolean));
 }
 // Bids received (used by the evaluation templates through {#bidders}); shown on the Bid evaluation tab.
 function bidsCard(p) {
