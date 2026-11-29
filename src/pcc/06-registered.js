@@ -28,17 +28,38 @@ async function regBulk(p) {
   const filt = () => { const t = docKey(q.value); V.forEach(v => { v.__row.style.display = (!cat.value || v.category === cat.value) && (!t || docKey(v.name + " " + (v.nameDv || "")).includes(t)) ? "" : "none"; }); };
   q.addEventListener("input", filt); cat.addEventListener("change", filt);
   const allBtn = btn("Tick all shown", () => { shown().forEach(v => { const c = ticks.get(v); c.disabled || (c.checked = true); }); upd(); }, "small"), noneBtn = btn("Untick all", () => { ticks.forEach(c => { c.disabled || (c.checked = false); }); upd(); }, "small");
-  const paste = o("textarea", { rows: 4, dir: "auto", placeholder: "Or paste names here, one per line (e.g. copied from an Excel column). New names are added to the vendor list." });
+  const upDates = {}; // registration dates read from an uploaded sheet, by name
+  const NAMEH = /business|company|bidder|contractor|supplier|party|firm|vendor|name|ނަން|ފަރާތ|ކުންފުނި|ވިޔަފާރި/i, DATEH = /date|ތާރީޚް|ތާރީހް/i;
+  const fromExcel = async () => {
+    const f = await pickFile(".xlsx,.xlsm"); if (!f) return;
+    try {
+      const book = await readBook(await toU8(f)); let best = null;
+      book.forEach(sh => sh.rows.slice(0, 20).forEach((r, ri) => { if (!r) return; const c = r.findIndex(h => NAMEH.test(String(h || "")) && !/signature|ސޮއި|designation/i.test(String(h))); if (c >= 0 && !best) best = { sh, ri, c, dc: r.findIndex(h => DATEH.test(String(h || ""))) }; }));
+      // No heading: take the first column that holds text in the first sheet.
+      if (!best) { const sh = book[0]; const c = sh && (sh.rows.find(r => r && r.some(v => /[^\d\s.,-]/.test(String(v || "")))) || []).findIndex(v => /[^\d\s.,-]/.test(String(v || ""))); if (!sh || c < 0) throw err("No business names found in the file"); best = { sh, ri: -1, c, dc: -1 }; }
+      const got = best.sh.rows.slice(best.ri + 1).filter(r => r && String(r[best.c] || "").trim() && !/^(total|ޖުމްލަ|ޖުމުލަ)/i.test(String(r[best.c]).trim()) && /[^\d\s.,-]/.test(String(r[best.c])));
+      if (!got.length) throw err("No business names found under the heading in sheet " + best.sh.name);
+      const have = new Set(paste.value.split(/\r?\n/).map(docKey)), add = [];
+      got.forEach(r => { const nm = String(r[best.c]).trim(); if (best.dc >= 0) { const iso = toISO(r[best.dc]); iso && (upDates[docKey(nm)] = iso); } if (!have.has(docKey(nm)) && !regHas(p, nm)) { have.add(docKey(nm)); add.push(nm); } });
+      // Names already in the vendor list are ticked; the rest go in the box below.
+      const left = add.filter(nm => { const v = V.find(x => docKey(x.name) === docKey(nm) || docKey(x.nameDv || "") === docKey(nm)); if (v) { ticks.get(v).checked = true; return false; } return true; });
+      paste.value = [paste.value.trim(), ...left].filter(Boolean).join("\n"); upd();
+      xt(`Sheet "${best.sh.name}": ${add.length} name${add.length === 1 ? "" : "s"} read (${add.length - left.length} ticked from the vendor list, ${left.length} new) — check them, then Add` + (got.length > add.length ? ` · ${got.length - add.length} already registered or repeated` : ""));
+    } catch (e) { xt(e.message, "err"); }
+  };
+  const tplDl = async () => { try { const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date", "Phone", "Remarks"], rows: Array.from({ length: 20 }, (_, i) => [i + 1, "", "", "", ""]), widths: [6, 40, 18, 16, 30] }); ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`); } catch (e) { xt(e.message, "err"); } };
+  const paste = o("textarea", { rows: 4, dir: "auto", placeholder: "Or paste names here, one per line, or upload an Excel file below (e.g. copied from an Excel column). New names are added to the vendor list." });
   const ok = await form("Registered businesses — " + p.ref, [o("div", { style: { gridColumn: "1/-1" } },
     o("p", { class: "muted small" }, "Tick the businesses that registered for this Iulaan. They are listed in the bids table so only the bid amount and documents need typing. A business that registered but did not submit a bid can be left empty there."),
     o("div", { class: "row", style: { gap: "8px", flexWrap: "wrap", alignItems: "center" } }, q, cat, allBtn, noneBtn, o("span", { class: "muted small" }, cnt, " ticked")),
     list,
     o("div", { style: { marginTop: "10px" } }, paste),
+    o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap", alignItems: "center" } }, btn("Upload Excel file…", fromExcel, "small primary"), btn("Download Excel template", tplDl, "small"), o("span", { class: "muted small" }, "Reads the column headed Business name / Name / ނަން (and Registration date if there is one).")),
     o("div", { class: "row", style: { marginTop: "8px", alignItems: "center", gap: "8px" } }, o("label", { class: "small" }, "Registration date"), date))], { one: true, ok: "Add",
     check: () => { if (![...ticks.values()].some(c => c.checked && !c.disabled) && !paste.value.trim()) throw err("Tick at least one business or paste names"); } });
   if (!ok) return;
   const names = [...V.filter(v => ticks.get(v).checked && !ticks.get(v).disabled).map(v => v.name), ...paste.value.split(/\r?\n/).map(l => l.split("\t")[0].replace(/^\s*\d+[.)]\s*/, "").trim())];
-  save(() => { need("pdocs"); const n = regAdd(p, names, date.value || today()); audit(p, "Registered businesses added", n + " added"); }, "Registered businesses added");
+  save(() => { need("pdocs"); const n0 = regOf(p).length, n = regAdd(p, names, date.value || today()); regOf(p).slice(n0).forEach(r => { const d2 = upDates[docKey(r.name)]; d2 && (r.date = d2); }); audit(p, "Registered businesses added", n + " added"); }, "Registered businesses added");
 }
 async function regOne(p) {
   const nm = I("", { list: "pcc-vendors-reg", placeholder: "Business name" }), date = o("input", { type: "date", value: today() });
