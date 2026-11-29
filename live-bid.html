@@ -149,6 +149,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .hst .v{font:800 112px/1 Sora,sans-serif;direction:ltr;color:var(--mint)}.hst.g .v{color:var(--gold2)}
 .hst .w{font:800 66px/1 Sora,sans-serif;direction:ltr;color:#fff}
 
+.hst.hcr{display:block;padding:24px 28px}.hcrh{font-size:30px;margin-bottom:14px}
+.hcrc{display:flex}.hcrc>div{flex:1;text-align:center;padding:4px 8px}.hcrc>div+div{border-right:1px solid #ffffff26}
+.hcrc b{display:block;font:800 76px/1 Sora,sans-serif;direction:ltr}.hcrc b span{display:inline;font:inherit;margin:0}.hcrc b i{font-style:normal;font-size:32px;opacity:.7;margin-left:2px}
+.hcrc>div>span{display:block;font-size:27px;margin-top:10px}.hcrc em{display:block;height:7px;border-radius:4px;margin:14px auto 0;width:58%}
 /* registered */
 .reghead{display:flex;align-items:center;gap:40px}
 .ring{width:190px;height:190px;flex:none;position:relative}
@@ -324,8 +328,11 @@ body.tvonly .screen{height:100%;aspect-ratio:auto;border-radius:0;background:#00
             </div>
             <div class="hside">
               <div class="hst rise" style="--i:4"><div><span>ރަޖިސްޓްރީވި</span><small class="en">REGISTERED</small></div><b class="v" id="hReg">0</b></div>
-              <div class="hst g rise" style="--i:5"><div><span>ބިޑް ހުށަހެޅި</span><small class="en">SUBMITTED</small></div><b class="v" id="hSub">0</b></div>
-              <div class="hst rise" style="--i:6"><div><span>ވަޒަންކުރާ މިންގަނޑު</span><small class="en">CRITERIA %</small></div><b class="w" id="hW">75·15·10</b></div>
+              <div class="hst hcr rise" style="--i:5"><div class="hcrh">ވަޒަންކުރާ މިންގަނޑު</div><div class="hcrc">
+                <div id="kcPw"><b style="color:var(--mint)"><span id="kcP">75</span><i>%</i></b><span>އަގު</span><em style="background:var(--mint)"></em></div>
+                <div id="kcDw"><b style="color:var(--aqua)"><span id="kcD">15</span><i>%</i></b><span>މުއްދަތު</span><em style="background:var(--aqua)"></em></div>
+                <div id="kcEw"><b style="color:var(--gold2)"><span id="kcE">10</span><i>%</i></b><span>ތަޖުރިބާ</span><em style="background:var(--gold2)"></em></div>
+              </div></div>
             </div>
           </div>
         </section>
@@ -405,6 +412,7 @@ function calc(){
 /* ---------- TV render ---------- */
 const prev={};
 function count(el,to,dec=0){
+  if(!el)return;
   const from=+(prev[el.id]??0);prev[el.id]=to;
   if(matchMedia("(prefers-reduced-motion:reduce)").matches||from===to){el.textContent=dec?f2(to):Math.round(to);return}
   const t0=performance.now(),d=900;
@@ -423,7 +431,7 @@ function applyMeta(){
 function renderTv(){
   const C=calc(),w=S.w;applyMeta();
   count($("hReg"),C.reg);count($("hSub"),C.sub);
-  $("hW").textContent=`${w.p}·${w.d}·${w.e}`;
+  [["kcP",w.p],["kcD",w.d],["kcE",w.e]].forEach(([id,v])=>{const e=$(id);if(e){e.textContent=v;$(id+"w").style.display=v>0?"":"none"}});
   $("kP").textContent=w.p;$("kD").textContent=w.d;$("kE").textContent=w.e;
   count($("cR"),C.reg);count($("cS"),C.sub);count($("cN"),C.reg-C.sub);
   const pc=C.reg?Math.round(C.sub/C.reg*100):0;$("pct").textContent=pc+"%";
