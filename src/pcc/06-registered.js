@@ -75,13 +75,26 @@ async function regOne(p) {
   if (!(await form("Add a registered business", [o("datalist", { id: "pcc-vendors-reg" }, [...new Set(PRJ().flatMap(pr => [...regOf(pr).map(r => r.name), ...(pr.bidders || []).map(b => b.vendor), pr.vendor]).filter(Boolean))].map(v => o("option", { value: v }))), ["Name", nm], ["Registration date", date]], { check: () => { if (!nm.value.trim()) throw err("Type the business name"); if (regHas(p, nm.value)) throw err(nm.value.trim() + " is already registered"); } }))) return;
   save(() => { need("pdocs"); regAdd(p, [nm.value], date.value || today()); audit(p, "Registered business added", nm.value.trim()); }, "Added");
 }
+async function regExport(p) {
+  const bid = new Set((p.bidders || []).map(b => docKey(b.vendor)));
+  const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date", "Bid submitted"], rows: regOf(p).map((r, i) => [i + 1, r.name, r.date ? fd(r.date) : "", bid.has(docKey(r.name)) ? "Yes" : "No"]), widths: [6, 40, 18, 14] });
+  ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`);
+}
+// Design C: progress bar, then Submitted / Not submitted yet lists side by side.
 function regCard(p) {
-  const R = regOf(p), ED = can("pdocs") && !p.__ro, bid = new Set((p.bidders || []).map(b => docKey(b.vendor)));
-  const sub = R.filter(r => bid.has(docKey(r.name))).length;
+  const R = regOf(p), ED = can("pdocs") && !p.__ro, bid = new Set((p.bidders || []).map(b => docKey(b.vendor))), hasBids = (p.bidders || []).length > 0;
   if (!R.length && !ED) return null;
-  return o("div", { class: "card" }, o("div", { class: "row", style: { alignItems: "center" } }, o("h3", { style: { margin: 0 } }, "Registered businesses", R.length ? o("span", { class: "muted", style: { fontWeight: 400 } }, ` · ${R.length} registered` + ((p.bidders || []).length ? ` · ${sub} submitted` : "")) : null),
-      ED ? o("div", { class: "grow right pcc-acts" }, btn("+ Add in bulk", () => regBulk(p), "small primary"), btn("+ Add one", () => regOne(p), "small")) : null),
-    R.length ? o("div", { class: "pcc-reg-list" }, R.map((r, i) => o("span", { class: "pcc-reg-chip" + (bid.has(docKey(r.name)) ? " sub" : ""), title: (r.date ? "Registered " + fd(r.date) : "") + (bid.has(docKey(r.name)) ? " · bid submitted" : "") }, o("span", { class: "muted small" }, String(i + 1)), o("span", { dir: "auto" }, r.name), bid.has(docKey(r.name)) ? o("b", { class: "ok" }, "✓") : null,
-        ED ? o("button", { type: "button", class: "x", title: "Remove", onclick: () => save(() => { need("pdocs"); p.registered = regOf(p).filter(x => x !== r); audit(p, "Registered business removed", r.name); }, "Removed") }, "✕") : null)))
+  const S1 = R.map((r, i) => [r, i]).filter(([r]) => bid.has(docKey(r.name))), S2 = R.map((r, i) => [r, i]).filter(([r]) => !bid.has(docKey(r.name)));
+  const rm = r => ED ? o("button", { type: "button", class: "x", title: "Remove " + r.name, onclick: () => save(() => { need("pdocs"); p.registered = regOf(p).filter(x => x !== r); audit(p, "Registered business removed", r.name); }, "Removed") }, "✕") : null;
+  const row = ([r, i], ok) => o("div", { class: "pcc-rg-row", title: r.date ? "Registered " + fd(r.date) : "" }, o("span", { class: "n" }, String(i + 1)), o("span", { class: "nm", dir: "auto" }, r.name), r.date ? o("span", { class: "d" }, fd(r.date)) : null, ok ? o("span", { class: "tick" }, "✓") : o("span", { class: "dot" }), rm(r));
+  const pct = R.length ? Math.round(S1.length / R.length * 100) : 0;
+  return o("div", { class: "card pcc-rg" }, o("div", { class: "row", style: { alignItems: "center" } }, o("h3", { style: { margin: 0 } }, "Registered businesses"),
+      o("div", { class: "grow right pcc-acts" }, R.length ? btn("⤓ Excel", () => regExport(p).catch(e => xt(e.message, "err")), "small") : null, ED ? btn("+ Add one", () => regOne(p), "small") : null, ED ? btn("+ Add in bulk", () => regBulk(p), "small primary") : null)),
+    R.length ? [
+      o("div", { class: "pcc-rg-bar" }, o("i", { style: { width: pct + "%" } })),
+      o("div", { class: "small muted" }, hasBids ? [o("b", { class: "pcc-rg-ok" }, `${S1.length} of ${R.length}`), " registered businesses submitted a bid"] : [o("b", {}, String(R.length)), ` business${R.length === 1 ? "" : "es"} registered · bids not entered yet`]),
+      o("div", { class: "pcc-rg-cols" },
+        o("div", { class: "pcc-rg-grp g1" }, o("h4", {}, o("span", {}, "✓ Submitted"), o("span", {}, String(S1.length))), S1.length ? S1.map(x => row(x, true)) : o("div", { class: "pcc-rg-empty" }, hasBids ? "None of the registered businesses has a bid." : "Shows here when bids are entered.")),
+        o("div", { class: "pcc-rg-grp g2" }, o("h4", {}, o("span", {}, hasBids ? "Not submitted" : "Not submitted yet"), o("span", {}, String(S2.length))), S2.length ? S2.map(x => row(x, false)) : o("div", { class: "pcc-rg-empty" }, "All registered businesses submitted a bid.")))]
       : o("p", { class: "muted small", style: { margin: "8px 0 0" } }, "No businesses registered yet. Add the ones that registered for the Iulaan — they will be listed in the bids table automatically."));
 }

@@ -638,3 +638,4 @@ Each project keeps the list of businesses that registered for its Iulaan.
 - The bids table opens with every registered business already listed. Type the bid details for those that submitted; rows left empty are saved as "not submitted". "+ Add row" still adds a bidder by hand, and a bidder typed by hand is added to the registered list.
 - Chips turn green with ✓ once a bid is entered. The live display gets registered businesses that did not bid as not submitted.
 - Template fields: `registered_count`, `not_submitted_count`, loop `{#registered}` ({no}, {name}, {name_dv}, {registered_date}, {submitted_text_dv}). `interest_count` takes the registered count when it is not typed.
+- Card layout (design C): a progress bar "N of M registered businesses submitted a bid", then two lists side by side — **✓ Submitted** and **Not submitted (yet)** — with number, name and registration date; ✕ (on hover) removes. **⤓ Excel** downloads the list with a Bid submitted column.
