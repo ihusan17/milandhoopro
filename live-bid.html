@@ -18,8 +18,8 @@
 --ui:light-dark(#0b5e57,#5af0c8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Sora,"Noto Sans Thaana",system-ui,sans-serif;overflow-x:clip}
-.dv{font-family:"Noto Sans Thaana",Sora,sans-serif;direction:rtl}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Sora,"MV Waheed","Noto Sans Thaana",system-ui,sans-serif;overflow-x:clip}
+.dv{font-family:"MV Waheed","Noto Sans Thaana",Sora,sans-serif;direction:rtl}
 bdi{unicode-bidi:isolate}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -73,7 +73,7 @@ input:disabled{opacity:.4}
 .add{display:flex;gap:8px;margin-top:10px}
 .scr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .scr button{border:1.5px solid var(--line);background:transparent;border-radius:12px;padding:12px;min-height:64px;text-align:start;font-weight:700}
-.scr button small{display:block;font-weight:400;color:var(--mute);font-family:"Noto Sans Thaana"}
+.scr button small{display:block;font-weight:400;color:var(--mute);font-family:"MV Waheed","Noto Sans Thaana"}
 .scr button[aria-pressed=true]{border-color:var(--aqua);background:light-dark(#e6f2f1,#0f3a35)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .row select{flex:1}
@@ -91,7 +91,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 /* ===== TV canvas: designed at 1920x1080 ===== */
 .tv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;color:#eafffa;
  background:radial-gradient(1200px 800px at 85% 10%,#0f7f7466,transparent 60%),radial-gradient(900px 700px at 5% 100%,#12c9a833,transparent 60%),linear-gradient(160deg,#04211f,#073c37 55%,#0b5e57);
- font-family:"Noto Sans Thaana",Sora,sans-serif;direction:rtl;overflow:hidden}
+ font-family:"MV Waheed","Noto Sans Thaana",Sora,sans-serif;direction:rtl;overflow:hidden}
 .tv .en{font-family:Sora,sans-serif;direction:ltr;unicode-bidi:isolate}
 .leaf{position:absolute;opacity:.12;animation:drift 18s ease-in-out infinite alternate}
 .leaf path{fill:url(#lg)}
@@ -107,7 +107,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .ticker .lbl::before{content:"";width:12px;height:12px;border-radius:50%;background:#e5484d;animation:blink 1.2s infinite}
 .ticker .mv{white-space:nowrap;animation:marq 38s linear infinite;animation-delay:-12s;padding-inline-start:100%}
 .ticker .mv span{margin:0 46px}
-.scene{position:absolute;inset:120px 60px 86px;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+.scene{position:absolute;inset:120px 60px 50px;opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
 .scene.on{opacity:1;visibility:visible;transition:opacity .6s}
 .scene .rise{opacity:0}
 .scene.on .rise{animation:rise .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*90ms)}
@@ -295,12 +295,12 @@ body.tvonly .screen{height:100%;aspect-ratio:auto;border-radius:0;background:#00
         <section class="scene" id="s-home">
           <div class="home">
             <div>
-              <h2 class="h2 rise" style="--i:1">ބިޑް ހުށަހެޅުމުގެ ބައްދަލުވުން<span class="en">BID OPENING MEETING</span></h2>
+              <h2 class="h2 rise" style="--i:1">ބިޑް ހުށަހެޅުމުގެ ބައްދަލުވުން</h2>
               <p class="proj rise" style="--i:2" id="tvProj"></p>
               <div class="chips rise" style="--i:3">
                 <div class="chip"><b id="cDate"></b><span>ތާރީޚް</span></div>
                 <div class="chip" id="cTimeW"><b id="cTime"></b><span>ވަގުތު</span></div>
-                <div class="chip"><b style="font-family:'Noto Sans Thaana';direction:rtl" id="cPlace"></b><span>ވެރިފަރާތް</span></div>
+                <div class="chip"><b style="font-family:'MV Waheed','Noto Sans Thaana';direction:rtl" id="cPlace"></b><span>ވެރިފަރާތް</span></div>
               </div>
               <div class="stats">
                 <div class="stat rise" style="--i:4"><div class="v" id="hReg">0</div><div class="k">ރަޖިސްޓްރީވި<span class="en">REGISTERED</span></div></div>
@@ -346,7 +346,6 @@ body.tvonly .screen{height:100%;aspect-ratio:auto;border-radius:0;background:#00
           <canvas id="confetti" width="1920" height="1080"></canvas>
         </section>
 
-        <div class="ticker"><div class="lbl">LIVE</div><div class="mv" id="tick"></div></div>
       </div>
     </div></div>
     <div class="foot"></div>
@@ -442,7 +441,7 @@ function renderTv(){
     :`<div class="pend">ނަތީޖާ އިޢުލާނުކުރުމަށް މަޑުކުރަނީ<span class="en">AWARD PENDING</span></div>`;
   // ticker
   const t=C.r[0];
-  $("tick").innerHTML=[`ރަޖިސްޓްރީވި ${C.reg}`,`ބިޑް ހުށަހެޅި ${C.sub}`,C.r.length?`އެންމެ ކުޑަ އަގު MVR ${fmt(C.minP)}`:"",t?`އެންމެ މަތީ ޕޮއިންޓް: ${esc(t.name)} · ${f2(t.tot)}`:"",`ވަޒަންކުރާ މިންގަނޑު: އަގު ${w.p}% · މުއްދަތު ${w.d}% · ތަޖުރިބާ ${w.e}%`].filter(Boolean).map(s=>`<span>${s}</span>`).join("◆");
+  if($("tick"))$("tick").innerHTML=[`ރަޖިސްޓްރީވި ${C.reg}`,`ބިޑް ހުށަހެޅި ${C.sub}`,C.r.length?`އެންމެ ކުޑަ އަގު MVR ${fmt(C.minP)}`:"",t?`އެންމެ މަތީ ޕޮއިންޓް: ${esc(t.name)} · ${f2(t.tot)}`:"",`ވަޒަންކުރާ މިންގަނޑު: އަގު ${w.p}% · މުއްދަތު ${w.d}% · ތަޖުރިބާ ${w.e}%`].filter(Boolean).map(s=>`<span>${s}</span>`).join("◆");
   setScene(S.scene);
 }
 let curScene=null;
