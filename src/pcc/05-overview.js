@@ -28,6 +28,8 @@ function dualBar(p) {
 function OVERVIEW(n, type) {
   const T = PTYPES.find(x => x[0] === (type === "services" ? "noncons" : type)), all = PRJ().filter(p => !T || p.type === T[1]), t = today(), yr = t.slice(0, 4);
   const ongoing = all.filter(isOngoing), od = all.filter(p => (daysLeft(p) ?? 1) < 0), due30 = all.filter(p => { const d = daysLeft(p); return d != null && d >= 0 && d <= 30; });
+  const inBid = p => p.status !== "Cancelled" && !p.agreement && !p.handover && !["Handed over", "Ongoing", "On hold", "Completed", "In retention", "Closed"].includes(p.status) && (["Iulaan", "Under evaluation", "Awarded"].includes(p.status) || !!p.advertNo);
+  const bidsOpen = all.filter(inBid);
   const tv = all.filter(p => p.status !== "Cancelled").reduce((a, p) => a + (Number(p.contract) || 0), 0);
   const F = { q: "", status: "", year: "", vendor: "", overdue: false, sort: "due", view: viewPref() };
   const kpi = (l, v, cls, f) => o("button", { type: "button", class: "stat pcc-kpi " + (cls || ""), onclick: f || null }, o("div", { class: "k" }, l), o("div", { class: "v" }, v));
@@ -36,6 +38,7 @@ function OVERVIEW(n, type) {
     PCNAV(T ? T[0] : "all"),
     o("div", { class: "stats pcc-kpis" },
       kpi("Total projects", String(all.length), "", () => { F.status = ""; F.overdue = false; draw(); }),
+      kpi("At Iulaan / bids", String(bidsOpen.length), bidsOpen.length ? "info" : "", () => { F.status = "@inbid"; F.overdue = false; draw(); }),
       kpi("Ongoing (handed over)", String(ongoing.length), "", () => { F.status = "@ongoing"; draw(); }),
       kpi("Due within 30 days", String(due30.length), due30.length ? "warn" : "", () => { F.status = "@due30"; draw(); }),
       kpi("Overdue", String(od.length), od.length ? "bad" : "", () => { F.overdue = true; draw(); }),
@@ -45,7 +48,7 @@ function OVERVIEW(n, type) {
   if (ongoing.length) n.append(o("div", { class: "card pcc-strip-card" }, o("div", { class: "card-h" }, SV(ICO.truck, "hi"), o("h3", {}, "Handed over to contractor"), o("span", { class: "muted small" }, ongoing.length + " ongoing")), o("div", { class: "pcc-strip" }, ongoing.sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9"))).map(p => o("a", { class: "pcc-hc t-" + cdTone(daysLeft(p), false), href: "#/project/" + p.id }, o("div", { class: "pcc-hc-top" }, o("span", { class: "muted small" }, p.ref), cdChip(p)), pName(p), o("div", { class: "small" }, SV(ICO.users), " ", p.vendor || "Contractor not set"), o("div", { class: "pcc-hc-kv" }, o("span", {}, "Contract"), o("b", {}, mvr(p.contract)), o("span", {}, "Handover"), o("b", {}, fd(p.handover)), o("span", {}, "Due"), o("b", {}, fd(p.due))), dualBar(p))))));
   // toolbar
   const q = o("input", { type: "search", placeholder: "Search ref no., name (English or Dhivehi), contractor, place", dir: "auto" });
-  const stSel = S([["", "All statuses"], ["@ongoing", "Ongoing (handed over)"], ["@due30", "Due within 30 days"], ["@unplanned", "Not in procurement plan"], ["@readv", "Iulaan more than once (2nd, 3rd…)"], ...PST.map(s => [s, s])], "");
+  const stSel = S([["", "All statuses"], ["@ongoing", "Ongoing (handed over)"], ["@due30", "Due within 30 days"], ["@inbid", "At Iulaan / bids (no agreement yet)"], ["@unplanned", "Not in procurement plan"], ["@readv", "Iulaan more than once (2nd, 3rd…)"], ...PST.map(s => [s, s])], "");
   const yrs = [...new Set(all.map(pyear).filter(Boolean))].sort().reverse(), ySel = S([["", "All years"], ...yrs.map(y => [y, y])], "");
   const vSel = S([["", "All contractors"], ...[...new Set(all.map(p => p.vendor).filter(Boolean))].sort().map(v => [v, v])], "");
   const odChk = o("input", { type: "checkbox" }), sSel = S([["due", "Sort: due date"], ["ref", "Sort: reference"], ["name", "Sort: name"], ["value", "Sort: contract value"], ["progress", "Sort: % complete"], ["updated", "Sort: last updated"]], "due");
@@ -61,6 +64,7 @@ function OVERVIEW(n, type) {
     let L2 = all.filter(p => {
       if (F.q && !`${p.ref} ${p.name} ${p.nameDv || ""} ${p.nameEn || ""} ${p.vendor || ""} ${p.location || ""} ${p.officer || ""}`.toLowerCase().includes(F.q)) return false;
       if (F.status === "@ongoing" && !isOngoing(p)) return false;
+      if (F.status === "@inbid" && !inBid(p)) return false;
       if (F.status === "@unplanned" && planState(p).code === "planned") return false;
       if (F.status === "@readv" && !(p.rounds || []).length) return false;
       if (F.status === "@due30") { const d = daysLeft(p); if (!(d != null && d >= 0 && d <= 30)) return false; }

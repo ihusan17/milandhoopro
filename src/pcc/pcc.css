@@ -609,3 +609,5 @@ body.pcc-noscroll{overflow:hidden}
 }
 .pcc-live-intro{display:flex;gap:14px;align-items:flex-start}.pcc-live-ic{font-size:30px;line-height:1}
 @media (max-width:720px){#top nav a.livenav{display:none}}
+.pcc-kpis .stat.info .v{color:#0e7490}:root[data-theme=dark] .pcc-kpis .stat.info .v{color:#5eead4}
+@media (min-width:761px){.pcc-kpis{display:flex;flex-wrap:wrap;gap:12px}.pcc-kpis .stat{flex:1 1 118px}.pcc-kpis .stat.wide{flex:1.7 1 200px}}
