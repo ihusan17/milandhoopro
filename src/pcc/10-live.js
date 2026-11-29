@@ -1,0 +1,27 @@
+// Live display: the bid-opening TV screen (live-bid.html) with a project's own bids and criteria.
+// The console runs on the laptop; "TV window" opens the screen to drag onto the TV (or #tv on another tab).
+function livePayload(p) {
+  const C = critsOf(p), w = t => Number((C.find(c => c.type === t) || {}).weight) || 0, per = Number((C.find(c => c.type === "experience") || {}).per);
+  const f = OFF(), d = p.bidOpening && isISO(p.bidOpening) ? new Date(p.bidOpening + "T12:00:00Z").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "";
+  return {
+    meta: { ref: p.ref, title: `${p.ref} · ${p.nameEn || p.name || ""}`.trim(), office: f.nameDv, iul: p.advertNo || "", proj: p.nameDv || p.name || "", date: d, time: p.bidOpeningTime || "", place: f.placeDv, sample: false },
+    w: C.length ? { p: w("price"), d: w("duration"), e: w("experience"), m: isFinite(per) && per > 0 ? per : 2 } : { p: 75, d: 15, e: 10, m: 2 },
+    bids: (p.bidders || []).map((b, i) => ({ id: i + 1, name: b.vendor || "", sub: true, price: b.amount == null ? "" : b.amount / 100, days: b.duration ?? "", docs: b.experience ?? "" }))
+  };
+}
+const liveUrl = (q = "", h = "") => new URL("live-bid.html" + q + h, location.href).href;
+function liveOpen(p) {
+  try { localStorage.setItem("shmcBidLive:load", JSON.stringify(livePayload(p))); } catch (e) { return xt("The browser blocked local storage — allow it for this site", "err"); }
+  window.open(liveUrl("?load=1"), "shmcBidConsole");
+}
+function LIVEPAGE(n) {
+  const L = PRJ().filter(p => p.status !== "Cancelled" && ((p.bidders || []).length || ["Iulaan", "Under evaluation"].includes(p.status))).sort((a, b) => String(b.bidOpening || "").localeCompare(String(a.bidOpening || "")) || String(a.ref).localeCompare(String(b.ref), undefined, { numeric: true }));
+  n.append(o("div", { class: "row pcc-head" }, o("h1", { style: { margin: 0 } }, "Live display"), o("div", { class: "grow right pcc-acts" }, btn("Open TV screen", () => window.open(liveUrl("", "#tv"), "shmcBidTv", "width=1280,height=720")), btn("Open with sample data", () => window.open(liveUrl(), "shmcBidConsole")))));
+  n.append(o("div", { class: "card pcc-live-intro" }, o("div", { class: "pcc-live-ic" }, "📺"), o("div", {},
+    o("b", {}, "Show the bid opening live on a TV"),
+    o("p", { class: "muted small", style: { margin: "4px 0 0" } }, "Pick the project below: the console opens on this laptop with its bidders, prices, days, documents and evaluation criteria. Press ", o("b", {}, "TV window"), " in the console and drag that window to the TV (or press TV full screen). Ticks and figures you change in the console show on the TV at once; Announce award shows the winner."))));
+  n.append(o("div", { class: "card flush" }, L.length ? tbl(["Project", "Status", "Iulaan", "Bid opening", "Bids", "Criteria", ""], L.map(p => o("tr", {},
+    o("td", { style: { minWidth: "220px" } }, o("b", {}, p.ref), o("div", { dir: "auto", class: "small" }, p.nameDv || p.name)), o("td", {}, stChip(p.status)), o("td", { class: "small nowrap" }, p.advertNo || "—"), o("td", { class: "nowrap" }, fd(p.bidOpening)),
+    o("td", {}, String((p.bidders || []).length)), o("td", { class: "small" }, critLine(p) || o("span", { class: "muted" }, "not set — 75 · 15 · 10 used")),
+    o("td", { class: "pcc-acts" }, btn("Open live console", () => liveOpen(p), "small primary"))))) : o("div", { style: { padding: "18px" } }, empty("No projects at Iulaan or with bids yet. You can still open the screen with sample data."))));
+}

@@ -614,3 +614,12 @@ with a real project (and its meeting) on the right.
 - Template *PR-07 – Yaumiyya (any agenda)* made from the council's Yaumiyya: the agenda table and the
   discussion/decision block repeat per item. Recreating the council's Yaumiyya 02 (extension + 2 variations)
   gives the same text word for word.
+
+### Live display (bid opening on a TV)
+
+Sidebar › **Live display** lists projects at Iulaan or with bids. **Open live console** opens `live-bid.html` with the
+project's bidders (price, days, documents), evaluation criteria, Iulaan number, bid opening date and the office name.
+In the console: tick submitted parties and correct figures, choose what the TV shows (Home, Registered,
+Evaluation, Award; optional auto-rotate), and **Announce award**. **TV window** opens the TV screen in its own window
+to drag onto the TV (or **TV full screen**); the screen follows the console live in the same browser.
+**Open with sample data** shows the original sample tender. The link is hidden in the phone bottom bar.

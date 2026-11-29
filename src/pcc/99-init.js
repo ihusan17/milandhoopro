@@ -108,7 +108,7 @@ function ROUTE_PROJECTS(n, [sub, a, b]) {
   OVERVIEW(n, sub);
   if (can("projects")) n.append(o("div", { class: "pcc-seed muted small" }, PRJ().some(p => p.seed) ? ["Sample projects are loaded. ", btn("Remove sample data", seedRemove, "small")] : K.LV5() ? ["Trying the module? ", btn("Load sample projects", seedLoad, "small"), " (3 ongoing works, 1 in retention, 5 plan items — removable)"] : null));
 }
-Object.assign(K.Fa, { projects: ROUTE_PROJECTS, project: (n, a) => { migrate(); PDETAIL(n, a); }, plan: (n, a) => { migrate(); PLANPAGE(n, a); }, worklog: n => { migrate(); WLOG(n); } });
+Object.assign(K.Fa, { live: n => { migrate(); LIVEPAGE(n); }, projects: ROUTE_PROJECTS, project: (n, a) => { migrate(); PDETAIL(n, a); }, plan: (n, a) => { migrate(); PLANPAGE(n, a); }, worklog: n => { migrate(); WLOG(n); } });
 window.addEventListener("online", () => retryUploads());
 // Only for signed-in staff (not on the vendor quotation page).
 setTimeout(() => { try { if (K.SYS().refresh && !/^#\/?(q|vq|login)(\/|$)/.test(location.hash)) { migrate(); retryUploads(); } } catch (e) { console.error(e); } }, 1500);
