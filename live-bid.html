@@ -78,7 +78,7 @@ input:disabled{opacity:.4}
 .evx-w{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
 .evx-t{width:100%;border-collapse:collapse}.evx-t th{position:sticky;top:0;background:var(--card,#fff);font-size:12px;color:var(--mute);padding:9px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
 .evx-t td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:center}.evx-t td.nm{text-align:right;min-width:220px}
-.evx-t input[type=number]{width:120px;min-height:36px;padding:4px 8px;text-align:right}.evx-t input.sm{width:72px}
+.evx-t input.mny{width:140px;min-height:36px;padding:4px 8px;text-align:right;font-variant-numeric:tabular-nums}.evx-t input[type=number]{width:120px;min-height:36px;padding:4px 8px;text-align:right}.evx-t input.sm{width:72px}
 .evx-t input.dv{width:100%;border:0;background:transparent;font-size:16px;font-weight:600;text-align:right}
 .evx-t tr.bid{display:table-row;border:0;padding:0}.evx-t tr.bid.sub td{background:light-dark(#f1fbf8,#0d2a27)}.evx-t tr:not(.sub) td:not(.nm):not(.ck) input{opacity:.4}
 .evx-t .pt{font-variant-numeric:tabular-nums;color:var(--teal2);font-weight:600}.evx-t .tt{font-weight:800}.evx-t .rk{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--line);font-weight:800;font-size:13px}.evx-t .rk.r1{background:var(--gold2);color:#2b1d00}
@@ -404,6 +404,9 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number(n).toLocaleString("en-US");
 const f2=n=>(Math.round(n*100)/100).toFixed(2);
+// Money boxes: shown as 12,000.00; typed with or without commas.
+const money=v=>v===""||v==null||isNaN(+v)?"":(+v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const unMoney=t=>{const c=String(t).replace(/[,\s]/g,"");return c===""||isNaN(+c)?"":+c};
 let ch=null;try{ch=new BroadcastChannel("shmc-bid-live")}catch(e){}
 const isTv=location.hash==="#tv";
 if(isTv)document.body.classList.add("tvonly");
@@ -512,7 +515,7 @@ function renderList(){
   const q=$("q").value.trim();
   $("blist").innerHTML=S.bids.filter(b=>!q||b.name.includes(q)||String(b.id)===q).map(b=>`<div class="bid${b.sub?" sub":""}" data-id="${b.id}">
    <div class="r1"><span class="n">${b.id}</span><input class="nm dv" data-k="name" value="${esc(b.name)}" aria-label="Party name" style="border:0;background:transparent;min-height:32px;padding:2px"><label class="tog"><input type="checkbox" data-k="sub" ${b.sub?"checked":""}> Submitted</label></div>
-   <div class="r2"><label>Price (MVR)<input type="number" data-k="price" value="${esc(b.price)}" ${b.sub?"":"disabled"}></label><label>Days<input type="number" data-k="days" value="${esc(b.days)}" ${b.sub?"":"disabled"}></label><label>Docs<input type="number" data-k="docs" value="${esc(b.docs)}" ${b.sub?"":"disabled"}></label></div></div>`).join("");
+   <div class="r2"><label>Price (MVR)<input type="text" inputmode="decimal" class="mny" data-k="price" value="${money(b.price)}" ${b.sub?"":"disabled"}></label><label>Days<input type="number" data-k="days" value="${esc(b.days)}" ${b.sub?"":"disabled"}></label><label>Docs<input type="number" data-k="docs" value="${esc(b.docs)}" ${b.sub?"":"disabled"}></label></div></div>`).join("");
 }
 function renderAwSel(){
   const C=calc(),sel=$("awSel"),v=sel.value;
@@ -528,15 +531,17 @@ document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",
 [["wP","p"],["wD","d"],["wE","e"],["mD","m"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{S.w[k]=Math.max(0,+e.target.value||0);save()}));
 $("blist").addEventListener("input",e=>{
   const k=e.target.dataset.k;if(!k)return;const b=S.bids.find(x=>x.id==e.target.closest(".bid").dataset.id);
-  if(k==="sub"){b.sub=e.target.checked;renderList()}else b[k]=k==="name"?e.target.value:e.target.value===""?"":+e.target.value;
+  if(k==="sub"){b.sub=e.target.checked;renderList()}else b[k]=k==="name"?e.target.value:k==="price"?unMoney(e.target.value):e.target.value===""?"":+e.target.value;
   save();
 });
 $("q").addEventListener("input",renderList);
+document.addEventListener("focusout",e=>{if(e.target.classList&&e.target.classList.contains("mny")){const v=unMoney(e.target.value);e.target.value=money(v)}});
+document.addEventListener("focusin",e=>{if(e.target.classList&&e.target.classList.contains("mny")){const v=unMoney(e.target.value);e.target.value=v===""?"":String(v);e.target.select&&e.target.select()}});
 // Evaluation table: one wide table for quick entry; points, totals and ranks update as you type.
 function renderEv(){
   const C=calc();$("evxSub").textContent=`${S.bids.filter(b=>b.sub).length} of ${S.bids.length} submitted`+(S.meta.ref?` · ${S.meta.ref}`:"");
   $("evhP").textContent=`Price pts (${S.w.p})`;$("evhD").textContent=`Days pts (${S.w.d})`;$("evhE").textContent=`Docs pts (${S.w.e})`;
-  $("evxB").innerHTML=S.bids.map(b=>`<tr class="bid${b.sub?" sub":""}" data-id="${b.id}"><td>${b.id}</td><td class="nm"><input class="dv" data-k="name" value="${esc(b.name)}" aria-label="Party name"></td><td class="ck"><input type="checkbox" data-k="sub" ${b.sub?"checked":""} aria-label="Submitted"></td><td><input type="number" data-k="price" value="${esc(b.price)}"></td><td><input class="sm" type="number" data-k="days" value="${esc(b.days)}"></td><td><input class="sm" type="number" data-k="docs" value="${esc(b.docs)}"></td><td class="pt" data-o="pp"></td><td class="pt" data-o="dp"></td><td class="pt" data-o="ep"></td><td class="tt" data-o="tot"></td><td data-o="rank"></td></tr>`).join("");
+  $("evxB").innerHTML=S.bids.map(b=>`<tr class="bid${b.sub?" sub":""}" data-id="${b.id}"><td>${b.id}</td><td class="nm"><input class="dv" data-k="name" value="${esc(b.name)}" aria-label="Party name"></td><td class="ck"><input type="checkbox" data-k="sub" ${b.sub?"checked":""} aria-label="Submitted"></td><td><input type="text" inputmode="decimal" class="mny" data-k="price" value="${money(b.price)}"></td><td><input class="sm" type="number" data-k="days" value="${esc(b.days)}"></td><td><input class="sm" type="number" data-k="docs" value="${esc(b.docs)}"></td><td class="pt" data-o="pp"></td><td class="pt" data-o="dp"></td><td class="pt" data-o="ep"></td><td class="tt" data-o="tot"></td><td data-o="rank"></td></tr>`).join("");
   updEv(C);
 }
 function updEv(C=calc()){
@@ -549,7 +554,7 @@ $("evx").addEventListener("click",e=>{if(e.target.id==="evx"){$("evx").hidden=tr
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("evx").hidden){$("evx").hidden=true;renderList();}});
 $("evxB").addEventListener("input",e=>{
   const k=e.target.dataset.k;if(!k)return;const tr=e.target.closest("tr"),b=S.bids.find(x=>x.id==tr.dataset.id);
-  if(k==="sub"){b.sub=e.target.checked;tr.classList.toggle("sub",b.sub)}else{b[k]=k==="name"?e.target.value:e.target.value===""?"":+e.target.value;if(k!=="name"&&e.target.value!==""&&!b.sub){b.sub=true;tr.classList.add("sub");tr.querySelector("[data-k=sub]").checked=true}}
+  if(k==="sub"){b.sub=e.target.checked;tr.classList.toggle("sub",b.sub)}else{b[k]=k==="name"?e.target.value:k==="price"?unMoney(e.target.value):e.target.value===""?"":+e.target.value;if(k!=="name"&&e.target.value!==""&&!b.sub){b.sub=true;tr.classList.add("sub");tr.querySelector("[data-k=sub]").checked=true}}
   save();updEv();
 });
 $("evxB").addEventListener("keydown",e=>{if(e.key!=="Enter"||!e.target.dataset.k)return;e.preventDefault();const tr=e.target.closest("tr").nextElementSibling;const nx=tr&&tr.querySelector(`[data-k="${e.target.dataset.k}"]`);nx&&(nx.focus(),nx.select&&nx.select());});
