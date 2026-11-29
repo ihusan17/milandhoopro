@@ -4,10 +4,15 @@
 const regOf = p => (Array.isArray(p.registered) ? p.registered : []);
 const regHas = (p, name) => regOf(p).some(r => docKey(r.name) === docKey(name));
 // Adds names not already listed (and new names to the vendor list); returns how many were added.
-function regAdd(p, names, date) {
+const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+// "10:30", "10.30 am", an Excel time fraction (0.4375) or the time part of "05/11/2026 10:30".
+const cellHM = v => { const t = String(v ?? "").trim(); if (!t) return ""; if (/^0?\.\d+$/.test(t) || /^\d{5}\.\d+$/.test(t)) { const f = Number(t) % 1, m = Math.round(f * 1440); return f ? String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") : ""; } const m = t.match(/(\d{1,2}[:.]\d{2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?)\s*$/i); return m ? toHM(m[1].replace(/^(\d{1,2}[:.]\d{2}):\d{2}/, "$1")) : toHM(t); };
+const hm12 = t => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const regWhen = r => [r.date ? fd(r.date) : "", hm12(r.time)].filter(Boolean).join(" · ");
+function regAdd(p, names, date, time) {
   let n = 0; p.registered = regOf(p);
   names.map(s2 => String(s2 || "").trim()).filter(Boolean).forEach(nm => {
-    if (regHas(p, nm)) return; p.registered.push({ name: nm, date: date || today() }); n++;
+    if (regHas(p, nm)) return; p.registered.push({ name: nm, date: date || today(), time: time == null ? nowHM() : time }); n++;
   });
   return n;
 }
@@ -20,7 +25,7 @@ async function regBulk(p) {
   const cats = [...new Set(V.flatMap(v => v.category ? v.category.split(", ") : []))].sort();
   const q = I("", { type: "search", placeholder: "Search businesses…", style: { flex: "1", minWidth: "180px" } });
   const cat = S([["", "All types"], ...cats.map(c => [c, c])], "", { style: { width: "auto" } });
-  const date = o("input", { type: "date", value: today() });
+  const date = o("input", { type: "date", value: today() }), time = TM(nowHM());
   const ticks = new Map(), cnt = o("b", {}, "0");
   const list = o("div", { class: "pcc-reg-pick" });
   const upd = () => { cnt.textContent = String([...ticks.values()].filter(c => c.checked && !c.disabled).length); };
@@ -31,8 +36,8 @@ async function regBulk(p) {
   const filt = () => { const t = docKey(q.value); V.forEach(v => { v.__row.style.display = (!cat.value || (v.category || "").split(", ").includes(cat.value)) && (!t || docKey(v.name + " " + (v.nameDv || "")).includes(t)) ? "" : "none"; }); };
   q.addEventListener("input", filt); cat.addEventListener("change", filt);
   const allBtn = btn("Tick all shown", () => { shown().forEach(v => { const c = ticks.get(v); c.disabled || (c.checked = true); }); upd(); }, "small"), noneBtn = btn("Untick all", () => { ticks.forEach(c => { c.disabled || (c.checked = false); }); upd(); }, "small");
-  const upDates = {}; // registration dates read from an uploaded sheet, by name
-  const NAMEH = /business|company|bidder|contractor|supplier|party|firm|vendor|name|ނަން|ފަރާތ|ކުންފުނި|ވިޔަފާރި/i, DATEH = /date|ތާރީޚް|ތާރީހް/i;
+  const upDates = {}; // registration date and time read from an uploaded sheet, by name
+  const NAMEH = /business|company|bidder|contractor|supplier|party|firm|vendor|name|ނަން|ފަރާތ|ކުންފުނި|ވިޔަފާރި/i, DATEH = /date|ތާރީޚް|ތާރީހް/i, TIMEH = /time|ގަޑި/i;
   const upNote = o("div", { class: "pcc-reg-note", style: { display: "none" } });
   const fromExcel = async () => {
     const f = await pickFile(".xlsx,.xlsm"); if (!f) return;
@@ -41,13 +46,13 @@ async function regBulk(p) {
       // The heading row: a short cell such as "Business name" in a row with other headings (not a
       // title line like "Registered businesses — …"). An exact "Business name" / "Name" wins.
       book.forEach(sh => sh.rows.slice(0, 25).forEach((r, ri) => { if (!r) return; const filled = r.filter(v => String(v || "").trim()).length; if (filled < 2) return;
-        r.forEach((h, c) => { const t = String(h || "").trim(); if (!t || t.length > 30 || !NAMEH.test(t) || /signature|ސޮއި|designation|registered|ރަޖިސްޓްރީވި/i.test(t)) return; const sc = (/^(business|company|bidder|contractor|party|vendor)?\s*name$|^ނަން$/i.test(t) ? 10 : 5) + filled; if (!best || sc > best.sc) best = { sh, ri, c, sc, dc: r.findIndex(x => DATEH.test(String(x || "")) && String(x).trim().length <= 30) }; }); }));
+        r.forEach((h, c) => { const t = String(h || "").trim(); if (!t || t.length > 30 || !NAMEH.test(t) || /signature|ސޮއި|designation|registered|ރަޖިސްޓްރީވި/i.test(t)) return; const sc = (/^(business|company|bidder|contractor|party|vendor)?\s*name$|^ނަން$/i.test(t) ? 10 : 5) + filled; if (!best || sc > best.sc) best = { sh, ri, c, sc, dc: r.findIndex(x => DATEH.test(String(x || "")) && String(x).trim().length <= 30), tc: r.findIndex(x => TIMEH.test(String(x || "")) && !DATEH.test(String(x || "")) && String(x).trim().length <= 30) }; }); }));
       // No heading: take the first column that holds text in the first sheet.
-      if (!best) { const sh = book[0]; const c = sh && (sh.rows.find(r => r && r.some(v => /[^\d\s.,-]/.test(String(v || "")))) || []).findIndex(v => /[^\d\s.,-]/.test(String(v || ""))); if (!sh || c < 0) throw err("No business names found in the file"); best = { sh, ri: -1, c, dc: -1 }; }
+      if (!best) { const sh = book[0]; const c = sh && (sh.rows.find(r => r && r.some(v => /[^\d\s.,-]/.test(String(v || "")))) || []).findIndex(v => /[^\d\s.,-]/.test(String(v || ""))); if (!sh || c < 0) throw err("No business names found in the file"); best = { sh, ri: -1, c, dc: -1, tc: -1 }; }
       const got = best.sh.rows.slice(best.ri + 1).filter(r => r && String(r[best.c] || "").trim() && !/^(total|ޖުމްލަ|ޖުމުލަ)/i.test(String(r[best.c]).trim()) && /[A-Za-z\u0780-\u07BF]/.test(String(r[best.c])));
       if (!got.length) throw err("No business names found under the heading in sheet " + best.sh.name);
       const have = new Set(paste.value.split(/\r?\n/).map(docKey)), add = [];
-      got.forEach(r => { const nm = String(r[best.c]).trim(); if (best.dc >= 0) { const iso = toISO(r[best.dc]); iso && (upDates[docKey(nm)] = iso); } if (!have.has(docKey(nm)) && !regHas(p, nm)) { have.add(docKey(nm)); add.push(nm); } });
+      got.forEach(r => { const nm = String(r[best.c]).trim(); { const dv = best.dc >= 0 ? String(r[best.dc] ?? "").trim() : "", iso = dv ? toISO(dv.split(/[ T]/)[0]) || toISO(String(Math.floor(Number(dv)) || "")) : "", tm = best.tc >= 0 ? cellHM(r[best.tc]) : (dv ? cellHM(/[ T]/.test(dv) ? dv.split(/[ T]/).slice(1).join(" ") : /^\d{5}\.\d+$/.test(dv) ? dv : "") : ""); (iso || tm) && (upDates[docKey(nm)] = { date: iso, time: tm }); } if (!have.has(docKey(nm)) && !regHas(p, nm)) { have.add(docKey(nm)); add.push(nm); } });
       // Names from earlier projects are ticked; the rest go in the box below.
       const left = add.filter(nm => { const v = V.find(x => docKey(x.name) === docKey(nm) || docKey(x.nameDv || "") === docKey(nm)); if (v) { ticks.get(v).checked = true; return false; } return true; });
       paste.value = [paste.value.trim(), ...left].filter(Boolean).join("\n"); upd();
@@ -55,29 +60,34 @@ async function regBulk(p) {
       upNote.className = "pcc-reg-note ok"; upNote.replaceChildren(o("b", {}, `✓ ${add.length} business${add.length === 1 ? "" : "es"} read from the file`), add.length ? o("div", { class: "small", dir: "auto" }, add.join(" · ")) : null, o("div", { class: "small" }, add.length ? "Press Add below to save them to this project." : "Nothing new to add.", skip ? ` ${skip} skipped (already registered or listed twice).` : ""));
     } catch (e) { upNote.className = "pcc-reg-note bad"; upNote.textContent = e.message; }
   };
-  const tplDl = async () => { try { const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date", "Phone", "Remarks"], rows: Array.from({ length: 20 }, (_, i) => [i + 1, "", "", "", ""]), widths: [6, 40, 18, 16, 30] }); ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`); } catch (e) { xt(e.message, "err"); } };
+  const tplDl = async () => { try { const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date", "Registration time", "Phone", "Remarks"], rows: Array.from({ length: 20 }, (_, i) => [i + 1, "", "", "", "", ""]), widths: [6, 40, 18, 16, 16, 30] }); ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`); } catch (e) { xt(e.message, "err"); } };
   const paste = o("textarea", { rows: 4, dir: "auto", placeholder: "Or paste names here, one per line, or upload an Excel file below (e.g. copied from an Excel column)." });
   const ok = await form("Registered businesses — " + p.ref, [o("div", { style: { gridColumn: "1/-1" } },
     o("p", { class: "muted small" }, "Businesses from earlier projects are listed below — tick the ones that registered for this Iulaan, and upload or paste any others. They are listed in the bids table so only the bid amount and documents need typing. A business that registered but did not submit a bid can be left empty there."),
     o("div", { class: "row", style: { gap: "8px", flexWrap: "wrap", alignItems: "center" } }, q, cat, allBtn, noneBtn, o("span", { class: "muted small" }, cnt, " ticked")),
     list,
     o("div", { style: { marginTop: "10px" } }, paste),
-    o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap", alignItems: "center" } }, btn("Upload Excel file…", fromExcel, "small primary"), btn("Download Excel template", tplDl, "small"), o("span", { class: "muted small" }, "Reads the column headed Business name / Name / ނަން (and Registration date if there is one).")),
+    o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap", alignItems: "center" } }, btn("Upload Excel file…", fromExcel, "small primary"), btn("Download Excel template", tplDl, "small"), o("span", { class: "muted small" }, "Reads the column headed Business name / Name / ނަން (and Registration date / time if there).")),
     upNote,
-    o("div", { class: "row", style: { marginTop: "8px", alignItems: "center", gap: "8px" } }, o("label", { class: "small" }, "Registration date"), date))], { one: true, ok: "Add",
+    o("div", { class: "row", style: { marginTop: "8px", alignItems: "center", gap: "8px" } }, o("label", { class: "small" }, "Registration date"), date, o("label", { class: "small" }, "Time"), time, o("span", { class: "muted small" }, "(times from the Excel file are used when given)")))], { one: true, ok: "Add",
     check: () => { if (![...ticks.values()].some(c => c.checked && !c.disabled) && !paste.value.trim()) throw err("Tick at least one business or paste names"); } });
   if (!ok) return;
   const names = [...V.filter(v => ticks.get(v).checked && !ticks.get(v).disabled).map(v => v.name), ...paste.value.split(/\r?\n/).map(l => l.split("\t")[0].replace(/^\s*\d+[.)]\s*/, "").trim())];
-  save(() => { need("pdocs"); const n0 = regOf(p).length, n = regAdd(p, names, date.value || today()); regOf(p).slice(n0).forEach(r => { const d2 = upDates[docKey(r.name)]; d2 && (r.date = d2); }); audit(p, "Registered businesses added", n + " added"); }, "Registered businesses added");
+  save(() => { need("pdocs"); const n0 = regOf(p).length, n = regAdd(p, names, date.value || today(), time.value || ""); regOf(p).slice(n0).forEach(r => { const d2 = upDates[docKey(r.name)]; d2 && d2.date && (r.date = d2.date); d2 && d2.time && (r.time = d2.time); }); audit(p, "Registered businesses added", n + " added"); }, "Registered businesses added");
 }
 async function regOne(p) {
-  const nm = I("", { list: "pcc-vendors-reg", placeholder: "Business name" }), date = o("input", { type: "date", value: today() });
-  if (!(await form("Add a registered business", [o("datalist", { id: "pcc-vendors-reg" }, [...new Set(PRJ().flatMap(pr => [...regOf(pr).map(r => r.name), ...(pr.bidders || []).map(b => b.vendor), pr.vendor]).filter(Boolean))].map(v => o("option", { value: v }))), ["Name", nm], ["Registration date", date]], { check: () => { if (!nm.value.trim()) throw err("Type the business name"); if (regHas(p, nm.value)) throw err(nm.value.trim() + " is already registered"); } }))) return;
-  save(() => { need("pdocs"); regAdd(p, [nm.value], date.value || today()); audit(p, "Registered business added", nm.value.trim()); }, "Added");
+  const nm = I("", { list: "pcc-vendors-reg", placeholder: "Business name" }), date = o("input", { type: "date", value: today() }), time = TM(nowHM());
+  if (!(await form("Add a registered business", [o("datalist", { id: "pcc-vendors-reg" }, [...new Set(PRJ().flatMap(pr => [...regOf(pr).map(r => r.name), ...(pr.bidders || []).map(b => b.vendor), pr.vendor]).filter(Boolean))].map(v => o("option", { value: v }))), ["Name", nm], ["Registration date", date], ["Registration time", time]], { check: () => { if (!nm.value.trim()) throw err("Type the business name"); if (regHas(p, nm.value)) throw err(nm.value.trim() + " is already registered"); } }))) return;
+  save(() => { need("pdocs"); regAdd(p, [nm.value], date.value || today(), time.value || ""); audit(p, "Registered business added", nm.value.trim()); }, "Added");
+}
+async function regWhenEdit(p, r) {
+  const date = o("input", { type: "date", value: r.date || today() }), time = TM(r.time || "");
+  if (!(await form("Registered — " + r.name, [["Registration date", date], ["Registration time", time]]))) return;
+  save(() => { need("pdocs"); r.date = date.value || r.date; r.time = time.value || ""; audit(p, "Registration time changed", r.name + " · " + regWhen(r)); }, "Saved");
 }
 async function regExport(p) {
   const bid = new Set((p.bidders || []).map(b => docKey(b.vendor)));
-  const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date", "Bid submitted"], rows: regOf(p).map((r, i) => [i + 1, r.name, r.date ? fd(r.date) : "", bid.has(docKey(r.name)) ? "Yes" : "No"]), widths: [6, 40, 18, 14] });
+  const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date", "Registration time", "Bid submitted"], rows: regOf(p).map((r, i) => [i + 1, r.name, r.date ? fd(r.date) : "", hm12(r.time), bid.has(docKey(r.name)) ? "Yes" : "No"]), widths: [6, 40, 18, 16, 14] });
   ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`);
 }
 // Design C: progress bar, then Submitted / Not submitted yet lists side by side.
@@ -86,7 +96,7 @@ function regCard(p) {
   if (!R.length && !ED) return null;
   const S1 = R.map((r, i) => [r, i]).filter(([r]) => bid.has(docKey(r.name))), S2 = R.map((r, i) => [r, i]).filter(([r]) => !bid.has(docKey(r.name)));
   const rm = r => ED ? o("button", { type: "button", class: "x", title: "Remove " + r.name, onclick: () => save(() => { need("pdocs"); p.registered = regOf(p).filter(x => x !== r); audit(p, "Registered business removed", r.name); }, "Removed") }, "✕") : null;
-  const row = ([r, i], ok) => o("div", { class: "pcc-rg-row", title: r.date ? "Registered " + fd(r.date) : "" }, o("span", { class: "n" }, String(i + 1)), o("span", { class: "nm", dir: "auto" }, r.name), r.date ? o("span", { class: "d" }, fd(r.date)) : null, ok ? o("span", { class: "tick" }, "✓") : o("span", { class: "dot" }), rm(r));
+  const row = ([r, i], ok) => o("div", { class: "pcc-rg-row" }, o("span", { class: "n" }, String(i + 1)), o("span", { class: "nm", dir: "auto" }, r.name), r.date || r.time ? (ED ? o("button", { type: "button", class: "d", title: "Change the registration date / time", onclick: () => regWhenEdit(p, r) }, regWhen(r)) : o("span", { class: "d" }, regWhen(r))) : null, ok ? o("span", { class: "tick" }, "✓") : o("span", { class: "dot" }), rm(r));
   const pct = R.length ? Math.round(S1.length / R.length * 100) : 0;
   return o("div", { class: "card pcc-rg" }, o("div", { class: "row", style: { alignItems: "center" } }, o("h3", { style: { margin: 0 } }, "Registered businesses"),
       o("div", { class: "grow right pcc-acts" }, R.length ? btn("⤓ Excel", () => regExport(p).catch(e => xt(e.message, "err")), "small") : null, ED ? btn("+ Add one", () => regOne(p), "small") : null, ED ? btn("+ Add in bulk", () => regBulk(p), "small primary") : null)),

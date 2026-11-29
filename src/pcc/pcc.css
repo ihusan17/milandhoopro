@@ -634,3 +634,4 @@ body.pcc-noscroll{overflow:hidden}
 @media(hover:none){.pcc-rg-row .x{opacity:1}}
 .pcc-rg-empty{padding:14px;font-size:12.5px;color:#94a3b8;border-top:1px solid var(--line,#f1f5f9)}
 .pcc-rg-row .nm{font-family:'Faruma','Noto Sans Thaana',inherit;font-size:16px;line-height:1.5}
+.pcc-rg-row .d{font-size:11.5px;color:#94a3b8;direction:ltr;white-space:nowrap;border:0;background:none;padding:2px 4px;border-radius:6px;font-family:inherit}button.d{cursor:pointer}button.d:hover{background:rgba(15,118,110,.08);color:#0f766e}

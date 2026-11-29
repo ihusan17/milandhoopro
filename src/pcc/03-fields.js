@@ -51,7 +51,7 @@ const FIELDS = [
     ["retender_reason_dv", "Why it was re-advertised (also retender_decision_ref)", ""],
     ["registered_count", "Number of businesses registered for the Iulaan (also fills interest_count when that is not typed)", "8"],
     ["not_submitted_count", "Registered businesses that did not submit a bid", "3"],
-    ["{#registered}", "Loop: registered businesses — {no}, {name}, {name_dv}, {registered_date}, {submitted_text_dv} … {/registered}", ""],
+    ["{#registered}", "Loop: registered businesses — {no}, {name}, {name_dv}, {registered_date}, {registered_time}, {submitted_text_dv} … {/registered}", ""],
     ["retender_reason", "Re-advertise reason in English: No bids received, All bidders disqualified, All bids above the estimate, Only one bid received, Specification or scope change, Other", ""],
     ["iulaan_count", "How many times the Iulaan was announced: 01, 02… (from the rounds)", "02"], ["prev_meeting_no", "Previous round: decision / meeting reference, or -", "(IUL)351-PRO/2026/BM001"], ["prev_meeting_date", "Previous round: decision date, or -", "12.11.2026"], ["prev_decision_dv", "Previous round: what was decided (Dhivehi), or -", ""], ["agenda_no", "The project's number on the Bid Committee meeting agenda", "2"],
     ["invite_date", "Meeting invitation date: today, or the day before the meeting when made later (also _dv_dmy, _dv_ymd, _hijri)", "19.08.2026"],
@@ -177,7 +177,7 @@ function dataFor(p, extra = {}) {
     d.__proj = { id: p.id, ref: p.ref, progress: Number(p.progress || 0), time: d.time_percent === "" ? null : d.time_percent };
   }
   // Registered businesses: count, list and whether each submitted a bid.
-  { const RG = regOf(p), sb = new Set((p.bidders || []).map(b => docKey(b.vendor))); d.registered_count = RG.length; d.registered = RG.map((r, i) => { const v = (Z().vendors || []).find(x => x.name === r.name) || {}; return { no: i + 1, name: r.name, name_dv: v.nameDv || r.name, registered_date: r.date ? Xt(r.date) : "", submitted: sb.has(docKey(r.name)), submitted_text_dv: sb.has(docKey(r.name)) ? "ހުށަހަޅާފައި" : "ހުށަނާޅާ" }; }); d.not_submitted_count = RG.filter(r => !sb.has(docKey(r.name))).length; RG.length && (p.fields || {}).interest_count == null && (d.interest_count = RG.length); }
+  { const RG = regOf(p), sb = new Set((p.bidders || []).map(b => docKey(b.vendor))); d.registered_count = RG.length; d.registered = RG.map((r, i) => { const v = (Z().vendors || []).find(x => x.name === r.name) || {}; return { no: i + 1, name: r.name, name_dv: v.nameDv || r.name, registered_date: r.date ? Xt(r.date) : "", registered_time: hm12(r.time), submitted: sb.has(docKey(r.name)), submitted_text_dv: sb.has(docKey(r.name)) ? "ހުށަހަޅާފައި" : "ހުށަނާޅާ" }; }); d.not_submitted_count = RG.filter(r => !sb.has(docKey(r.name))).length; RG.length && (p.fields || {}).interest_count == null && (d.interest_count = RG.length); }
   // Values typed on the project for template placeholders the program has no field for.
   Object.entries(p.fields || {}).forEach(([k, val]) => { d[k] === undefined && (d[k] = isISO(val) ? Xt(val) : val); });
   // Own fields of kind "date" get the usual _dv, _dv_dmy, _dash… variants (addYMD below); numbers fill Excel as numbers.
