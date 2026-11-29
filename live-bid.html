@@ -157,28 +157,20 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .hcrc{display:flex}.hcrc>div{flex:1;text-align:center;padding:4px 8px}.hcrc>div+div{border-right:1px solid #ffffff26}
 .hcrc b{display:block;font:800 76px/1 Sora,sans-serif;direction:ltr}.hcrc b span{display:inline;font:inherit;margin:0}.hcrc b i{font-style:normal;font-size:32px;opacity:.7;margin-left:2px}
 .hcrc>div>span{display:block;font-size:27px;margin-top:10px}.hcrc em{display:block;height:7px;border-radius:4px;margin:14px auto 0;width:58%}
-/* registered */
-.reghead{display:flex;align-items:center;gap:40px}
-.ring{width:190px;height:190px;flex:none;position:relative}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:16}
-.ring .bgc{stroke:#ffffff1a}.ring .fg{stroke:url(#rg);stroke-linecap:round;transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
-.ring b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:800 46px Sora;direction:ltr}
-.ring b small{font-size:15px;font-weight:400;opacity:.7}
-.cnts{display:flex;gap:16px;margin-inline-start:auto}
-.cnt{padding:14px 24px;border-radius:16px;background:#ffffff10;text-align:center;min-width:170px}
-.cnt b{display:block;font:800 52px/1 Sora;direction:ltr}
-.cnt.s b{color:var(--gold2)}.cnt.r b{color:var(--mint)}
-.cnt span{font-size:19px;opacity:.8}
-.grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(10,1fr);gap:10px 26px;margin-top:22px;height:620px}
-.card{display:flex;align-items:center;gap:16px;padding:0 20px;border-radius:14px;background:#ffffff0c;border:1px solid #ffffff14;perspective:600px;font-size:27px}
-.card .no{font:700 22px Sora;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;flex:none}
-.card .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pill{font-size:19px;padding:5px 16px;border-radius:30px;background:#ffffff14;color:#ffffffa0;white-space:nowrap}
-.card.sub{background:linear-gradient(90deg,#c9961a22,#12c9a822);border-color:#f2c14e66}
-.card.sub .no{background:var(--gold2);color:#2b1d00}
-.card.sub .pill{background:var(--gold2);color:#2b1d00;font-weight:600}
-.card.flip{animation:flip .8s ease}
+/* registered (design C: number cards, segment bar, name board) */
+.rgk{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:22px}
+.rgk .k{border-radius:24px;padding:20px 30px;background:#ffffff0a;border:1px solid #ffffff14;display:flex;align-items:center;justify-content:space-between}
+.rgk .k b{font:800 92px/1 Sora;direction:ltr}.rgk .k span{font-size:30px;font-weight:700}.rgk .k span small{display:block;font:600 15px Sora;letter-spacing:3px;opacity:.6;margin-top:6px}
+.rgk .k.g{background:linear-gradient(135deg,#f2c14e2a,#f2c14e08);border-color:#f2c14e70}.rgk .k.g b{color:var(--gold2)}
+.rgk .k.m b{color:var(--mint)}.rgk .k.d b{opacity:.55}
+.rgseg{display:flex;gap:6px;margin:24px 0 20px;height:16px}.rgseg i{flex:1;border-radius:9px;background:#ffffff16;transition:background .6s}.rgseg i.s{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.board{display:grid;grid-auto-flow:column;gap:0 50px}
+.ln{display:flex;align-items:center;gap:20px;border-bottom:1px solid #ffffff12;font-size:var(--fs,31px);font-weight:600;min-width:0;perspective:600px}
+.ln .n{font:700 .78em Sora;opacity:.5;width:44px;direction:ltr;text-align:center;flex:none}
+.ln .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln .ic{width:1.5em;height:1.5em;border-radius:50%;display:grid;place-items:center;font-size:.78em;flex:none;background:var(--gold2);color:#2b1d00;font-weight:800}
+.ln.x{opacity:.45}.ln.x .ic{background:transparent;border:2px solid #ffffff40;color:#ffffff80}
+.ln.flip{animation:flip .8s ease}
 
 /* evaluation */
 .evtop{display:flex;align-items:flex-end;gap:30px}
@@ -340,16 +332,14 @@ body.tvonly .screen{height:100%;aspect-ratio:auto;border-radius:0;background:#00
         </section>
 
         <section class="scene" id="s-reg">
-          <div class="reghead">
-            <div class="ring rise" style="--i:0"><svg viewBox="0 0 200 200"><circle class="bgc" cx="100" cy="100" r="88"/><circle class="fg" id="ringFg" cx="100" cy="100" r="88" stroke-dasharray="553" stroke-dashoffset="553"/></svg><b><span id="pct">0%</span><small>SUBMITTED</small></b></div>
-            <h2 class="h2 rise" style="--i:1">ރަޖިސްޓްރީވި ފަރާތްތައް<span class="en">REGISTERED &amp; SUBMITTED PARTIES</span></h2>
-            <div class="cnts rise" style="--i:2">
-              <div class="cnt r"><b id="cR">0</b><span>ރަޖިސްޓްރީވި</span></div>
-              <div class="cnt s"><b id="cS">0</b><span>ބިޑް ހުށަހެޅި</span></div>
-              <div class="cnt"><b id="cN">0</b><span>ބިޑް ހުށަނާޅާ</span></div>
-            </div>
+          <h2 class="h2 rise" style="--i:0">ރަޖިސްޓްރީވި ފަރާތްތައް<span class="en">REGISTERED &amp; SUBMITTED PARTIES</span></h2>
+          <div class="rgk rise" style="--i:1">
+            <div class="k m"><span>ރަޖިސްޓްރީވި<small>REGISTERED</small></span><b id="cR">0</b></div>
+            <div class="k g"><span>ބިޑް ހުށަހެޅި<small>SUBMITTED</small></span><b id="cS">0</b></div>
+            <div class="k d"><span>ބިޑް ހުށަނާޅާ<small>NOT SUBMITTED</small></span><b id="cN">0</b></div>
           </div>
-          <div class="grid rise" style="--i:3" id="grid"></div>
+          <div class="rgseg rise" style="--i:2" id="rgSeg"></div>
+          <div class="board rise" style="--i:3" id="grid"></div>
         </section>
 
         <section class="scene" id="s-eval">
@@ -436,12 +426,11 @@ function renderTv(){
   [["kcP",w.p],["kcD",w.d],["kcE",w.e]].forEach(([id,v])=>{const e=$(id);if(e){e.textContent=v;$(id+"w").style.display=v>0?"":"none"}});
   $("kP").textContent=w.p;$("kD").textContent=w.d;$("kE").textContent=w.e;
   count($("cR"),C.reg);count($("cS"),C.sub);count($("cN"),C.reg-C.sub);
-  const pc=C.reg?Math.round(C.sub/C.reg*100):0;$("pct").textContent=pc+"%";
-  $("ringFg").style.strokeDashoffset=553*(1-pc/100);
-  // registered grid
-  const g=$("grid");
-  g.style.gridTemplateRows=`repeat(${Math.max(10,Math.ceil(C.reg/2))},1fr)`;
-  g.innerHTML=S.bids.map(b=>{const fl=lastSub[b.id]!==undefined&&lastSub[b.id]!==b.sub;return`<div class="card${b.sub?" sub":""}${fl?" flip":""}"><span class="no en">${b.id}</span><span class="nm">${esc(b.name)}</span><span class="pill">${b.sub?"✓ ބިޑް ހުށަހެޅި":"✗ ބިޑް ހުށަނާޅާ"}</span></div>`}).join("");
+  // registered: segment bar and name board (2 columns, 3 when long; rows shrink to fit)
+  $("rgSeg").innerHTML=S.bids.map(b=>`<i class="${b.sub?"s":""}"></i>`).join("");
+  const g=$("grid"),nb=S.bids.length,cols=nb>24?3:2,rows=Math.max(1,Math.ceil(nb/cols)),rh=Math.min(72,Math.floor(500/rows));
+  g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;g.style.gridTemplateRows=`repeat(${rows},${rh}px)`;g.style.setProperty("--fs",Math.round(Math.min(31,rh*.5))+"px");
+  g.innerHTML=S.bids.map(b=>{const fl=lastSub[b.id]!==undefined&&lastSub[b.id]!==b.sub;return`<div class="ln${b.sub?"":" x"}${fl?" flip":""}"><span class="n">${b.id}</span><span class="nm">${esc(b.name)}</span><span class="ic">${b.sub?"✓":"✗"}</span></div>`}).join("");
   S.bids.forEach(b=>lastSub[b.id]=b.sub);
   // evaluation
   const trs=$("trs");
