@@ -645,3 +645,8 @@ Each project keeps the list of businesses that registered for its Iulaan.
 - **① Opening**: a short table — registered businesses listed, **Yes / No** for bid submitted (typing any value sets Yes), amount, days and the other criteria values. Rows marked No are dimmed and not saved as bids. + Add row for a bidder not on the list.
 - **② Documents check**: documents down the side, only the bidders who submitted across. "All ✓" per bidder; a missing compulsory (★) document is shaded red; the **Result** row shows Responsive / Not responsive (follows the compulsory documents; untick by hand for other reasons).
 - Excel upload, paste and the Excel template work as before.
+
+## Live display: evaluation table and saving bids back
+- Live display → **Bidders** tab → **⊞ Evaluation table — quick entry**: one wide table (party, Submitted, price, days, docs, points per criterion, total, rank). Typing a value ticks Submitted; Enter moves down the column; points and ranks update live and on the TV. Esc or Close returns to the console.
+- **⇪ Save bids to portal** (in the Bidders tab and the table) hands the bids back to the project the display was opened from.
+- In the portal, the project's **Bid evaluation** tab shows a gold "Bids from the live display" card → **Import from live display** opens Bids received with the submitted bids filled in (Yes) and the others marked No. Tick the documents in step ② and Save bids. The bids table also has a **⇩ Import from live display** button.

@@ -645,3 +645,4 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-tag.ok{background:#dcfce7;color:#166534}.pcc-tag.bad{background:#fee2e2;color:#991b1b}
 .pcc-bulk:not(.pcc-bk2) tr.pcc-bk-dq td{background:none}.pcc-bk2 td.req,.pcc-bk2 .pcc-bk-c.req{background:none}.pcc-bk2 td.req.miss{background:rgba(239,68,68,.08)!important}.pcc-bk2 .t td.pcc-bk-dn,.pcc-bk2 .t th.pcc-bk-dn{text-align:left}.pcc-bk2 .t th{text-transform:none;letter-spacing:0}
 .pcc-bulk.pcc-bk2 td.pcc-bk-c.req{background:none}.pcc-bulk.pcc-bk2 td.pcc-bk-c.req.miss{background:rgba(239,68,68,.08)}
+.pcc-livebk{border-color:#f2c14e;background:linear-gradient(90deg,rgba(242,193,78,.12),transparent)}

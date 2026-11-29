@@ -257,7 +257,7 @@ const docKey = s2 => String(s2 || "").toLowerCase().replace(/\s+/g, " ").trim();
 // Bids received for a project, as one table: existing bids are shown and can be changed, new rows
 // added, typed, pasted or imported from Excel (a bidder already in the table is updated, not added
 // twice). One tick-box column per document, with editable headings and tick / untick all.
-async function bidsBulk(p) {
+async function bidsBulk(p, opt = {}) {
   if (needCrit(p)) return;
   // Headings in Dhivehi (the document headings come from the template as written).
   const SHORT = { vendor: ["ބިޑް ހުށައެޅި ފަރާތް", "190px"], amount: ["ހުށައެޅި އަގު (ރ.)", "120px"], duration: ["މުއްދަތު (ދުވަސް)", "70px"], validity: ["މުއްދަތު", "86px"], experience: ["ތަޖުރިބާ (ލިޔުން)", "76px"], tech: ["ޓެކްނިކަލް", "64px"], fin: ["ފައިނޭންޝަލް", "64px"] };
@@ -375,26 +375,33 @@ async function bidsBulk(p) {
       xt(`Sheet "${best.sh.name}": ${add} added, ${up} updated — check them, then Save bids`);
     } catch (e) { xt(e.message, "err"); }
   };
-  let step = 1;
+  let step = 1, liveAt = null;
+  // Bids saved from the live display: submitted ones fill their rows (Yes), the others are marked No.
+  const fromLive = () => { const L = liveBack(p); if (!L) return xt("Nothing saved from the live display for " + p.ref, "err");
+    const list = L.bids.filter(b => b.sub).map(b => ({ vendor: b.name, amount: b.price, duration: b.days, experience: b.docs }));
+    const [up, add] = merge(list); list.forEach(v => { const r = findRow(v.vendor); r && setSub(r, true); });
+    L.bids.filter(b => !b.sub).forEach(b => { const r = findRow(b.name); r && !r.b && setSub(r, false); });
+    liveAt = L.at; renum(); step === 2 && drawDocs(); xt(`Live display: ${add} added, ${up} updated — tick the documents in step ② and Save bids`); };
   const openPane = o("div", { class: "pcc-bulk", dir: "rtl" }, o("table", { class: "t", dir: "rtl" }, head, body));
   const s1 = o("button", { type: "button", class: "pcc-bk-step on" }, "① Opening — who submitted, amount, days"), s2 = o("button", { type: "button", class: "pcc-bk-step" }, "② Documents check");
   const go = n => { step = n; s1.classList.toggle("on", n === 1); s2.classList.toggle("on", n === 2); openPane.style.display = n === 1 ? "" : "none"; docsPane.style.display = n === 2 ? "" : "none"; if (n === 2) { autoAll(); drawDocs(); } s2.textContent = "② Documents check — " + rows.filter(r => r.sub && r.els.vendor.value.trim()).length + " bidders"; };
   s1.onclick = () => go(1); s2.onclick = () => go(2);
   const stepBar = o("div", { class: "pcc-bk-steps" }, s1, s2);
-  docsPane.style.display = "none"; setTimeout(() => go(1), 0);
+  docsPane.style.display = "none"; setTimeout(() => { go(1); opt.live && fromLive(); }, 0);
   const ok = await form("Bids received — " + p.ref, [o("div", { style: { gridColumn: "1/-1" } },
     o("datalist", { id: "pcc-vendors3" }, K.sa().map(v => o("option", { value: v }))),
     o("p", { class: "muted small" }, "① At the opening: mark Yes / No for each registered business and type the amount and days (typing a value sets Yes; + Add row for anyone not listed). ② Documents check: tick what each bidder submitted — Responsive follows the compulsory ★ documents; untick it by hand for other reasons (e.g. a late bid) and give the reason in Remarks."),
     stepBar,
     openPane,
     docsPane,
-    o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap" } }, btn("+ Add row", () => addRow(), "small"), regOf(p).length ? btn("+ Registered businesses", () => { dropEmpty(); const n = regRows(); renum(); xt(n ? n + " added" : "All registered businesses are already listed"); }, "small") : null, btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), o("span", { class: "muted small" }, "Upload reads your Bid Evaluation Form or the template; a bidder already listed is updated.")),
+    o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap" } }, btn("+ Add row", () => addRow(), "small"), liveBack(p) ? btn("⇩ Import from live display", () => fromLive(), "small") : null, regOf(p).length ? btn("+ Registered businesses", () => { dropEmpty(); const n = regRows(); renum(); xt(n ? n + " added" : "All registered businesses are already listed"); }, "small") : null, btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), o("span", { class: "muted small" }, "Upload reads your Bid Evaluation Form or the template; a bidder already listed is updated.")),
     o("details", { style: { marginTop: "10px" } }, o("summary", { style: { cursor: "pointer", fontWeight: 600 } }, "Paste from Excel"), paste, o("div", { class: "row", style: { marginTop: "6px" } }, btn("Add the pasted rows", usePaste, "small"))))], { one: true, ok: "Save bids",
     check: () => { autoAll(); const L = rows.filter(r => r.els.vendor.value.trim() && !noBid(r)); if (!L.length) throw err("Type at least one bid (registered businesses left empty are treated as not submitted)"); L.forEach(r => parseMoney(r.els.amount, r.els.vendor.value.trim() + ": bid amount")); if (rows.some(r => !r.els.vendor.value.trim() && Object.values(r.els).some(e => e.value.trim()))) throw err("A row has values but no bidder name"); if (DOCS.some(d => !d.name.trim())) throw err("A document column has no name"); const seen = new Set(); L.forEach(r => { const k = docKey(r.els.vendor.value); if (seen.has(k)) throw err(r.els.vendor.value.trim() + " is listed twice"); seen.add(k); }); } });
   if (!ok) return;
   save(() => {
     need("pdocs");
     const num = el => { if (!el) return null; const t = el.value.trim().replace(/,/g, ""); return t === "" || Number.isNaN(Number(t)) ? null : Number(t); };
+    liveAt && (p.liveImportedAt = liveAt);
     p.bidDocs = DOCS.map(d => d.name.trim()); p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name.trim());
     const keep = new Set(), added = [], changed = [];
     rows.filter(r => r.els.vendor.value.trim() && !noBid(r)).forEach(r => {
@@ -473,7 +480,7 @@ function tBid(n, p) {
 function tEval(n, p) {
   const sel = roundSel(p);
   if (sel) { const v = roundView(p, sel); n.append(...[roundPills(p), roundInfo(v, sel), critCard(v), overBudgetCard(v), bidsCard(v)].filter(Boolean)); return; }
-  n.append(...[roundPills(p), retenderBanner(p), readvertCard(p), critCard(p), overBudgetCard(p), regCard(p), bidsCard(p), roundsCard(p)].filter(Boolean));
+  n.append(...[roundPills(p), retenderBanner(p), readvertCard(p), critCard(p), overBudgetCard(p), liveBackCard(p), regCard(p), bidsCard(p), roundsCard(p)].filter(Boolean));
 }
 // Bids received (used by the evaluation templates through {#bidders}); shown on the Bid evaluation tab.
 function bidsCard(p) {
