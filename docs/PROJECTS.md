@@ -623,3 +623,6 @@ In the console: tick submitted parties and correct figures, choose what the TV s
 Evaluation, Award; optional auto-rotate), and **Announce award**. **TV window** opens the TV screen in its own window
 to drag onto the TV (or **TV full screen**); the screen follows the console live in the same browser.
 **Open with sample data** shows the original sample tender. The link is hidden in the phone bottom bar.
+
+## Add to plan from the project page
+A project that is not linked to a procurement plan item shows a **+ Add to plan** button next to its "Not in plan" chip. It opens the same form as the plan page's "Projects started that are not in the plan" list: enter a reason and the project becomes a plan item marked "Added later", counted under "Added during the year" for the year of its Iulaan date.
