@@ -269,33 +269,50 @@ async function bidsBulk(p) {
   const autoAll = () => rows.forEach(autoResp);
   const head = o("thead", {}), body = o("tbody", {}), rows = [];
   const renum = () => [...body.children].forEach((t, i) => { t.firstChild.textContent = String(i + 1); });
-  const docCell = (r, d) => { const cb = r.dk[d.id] || (r.dk[d.id] = o("input", { type: "checkbox", checked: !!r.init[d.orig] || !!r.init[d.name] })); cb.onchange = () => autoResp(r); return o("td", { class: "pcc-bk-c" + (d.req ? " req" : "") }, cb); };
-  const rowEl = r => { const tr = o("tr", {}, o("td", { class: "muted small" }, ""), COLS.map(([k]) => o("td", {}, r.els[k])), o("td", { class: "pcc-bk-c" }, r.resp), DOCS.map(d => docCell(r, d)), o("td", {}, btn("✕", () => { r.tr.remove(); rows.splice(rows.indexOf(r), 1); renum(); }, "small"))); r.tr = tr; return tr; };
+  // One tick box per document for each row; kept while the documents change so ticks are not lost.
+  const ensureDk = r => DOCS.forEach(d => { const cb = r.dk[d.id] || (r.dk[d.id] = o("input", { type: "checkbox", checked: !!r.init[d.orig] || !!r.init[d.name] })); cb.onchange = () => { autoResp(r); resLbl(r); }; });
+  const docCell = (r, d) => { ensureDk(r); return o("td", { class: "pcc-bk-c" + (d.req ? " req" : "") + (d.req && !r.dk[d.id].checked ? " miss" : "") }, r.dk[d.id]); };
+  // Bid submitted: Yes / No. A registered business starts at No and turns Yes when a value is typed.
+  const setSub = (r, v) => { r.sub = v; if (r.subEl) { r.subEl.y.classList.toggle("on", v); r.subEl.n.classList.toggle("off", !v); } r.tr && r.tr.classList.toggle("pcc-bk-nobid", !v); };
+  const resLbl = r => { if (!r.resEl) return; const ok = r.resp.checked; r.resEl.textContent = ok ? "Responsive" : "Not responsive"; r.resEl.className = "pcc-tag " + (ok ? "ok" : "bad"); };
+  const rowEl = r => { const y = o("button", { type: "button", onclick: () => setSub(r, true) }, "Yes"), n = o("button", { type: "button", onclick: () => setSub(r, false) }, "No"); r.subEl = { y, n };
+    const tr = o("tr", {}, o("td", { class: "muted small" }, ""), COLS.map(([k]) => o("td", {}, r.els[k])), o("td", { class: "pcc-bk-c" }, o("span", { class: "pcc-yn", dir: "ltr" }, y, n)), o("td", {}, btn("✕", () => { r.tr.remove(); rows.splice(rows.indexOf(r), 1); renum(); }, "small"))); r.tr = tr; setSub(r, r.sub !== false); return tr; };
   const addRow = (vals = {}, b = null) => {
     const els = {}; COLS.forEach(([k, , w]) => { els[k] = k === "vendor" ? I(vals[k] || "", { list: "pcc-vendors3", style: { width: w } }) : k === "amount" ? (() => { const e = MI(""); e.value = fmtAcc(vals[k]); e.style.width = w; e.classList.add("pcc-acc"); e.addEventListener("blur", () => { e.value = fmtAcc(e.value); }); return e; })() : I(vals[k] ?? "", { style: { width: w }, inputmode: k === "validity" ? "text" : "decimal" }); });
-    const r = { b, els, resp: o("input", { type: "checkbox", checked: vals.responsive !== false }), dk: {}, init: vals.docs || {}, remarks: vals.remarks ?? (b ? b.remarks || "" : ""), manualOff: vals.responsive === false && !!vals.dq };
+    const r = { b, els, resp: o("input", { type: "checkbox", checked: vals.responsive !== false }), dk: {}, init: vals.docs || {}, remarks: vals.remarks ?? (b ? b.remarks || "" : ""), manualOff: vals.responsive === false && !!vals.dq, sub: vals.sub !== false };
+    COLS.forEach(([k]) => { k !== "vendor" && els[k].addEventListener("input", () => { els[k].value.trim() && !r.sub && setSub(r, true); }); });
     r.resp.onchange = () => { r.manualOff = !r.resp.checked && DOCS.filter(d => d.req).every(d => r.dk[d.id] && r.dk[d.id].checked); r.tr && r.tr.classList.toggle("pcc-bk-dq", !r.resp.checked); };
     if (vals.alldocs) DOCS.forEach(d => { r.init[d.name] = true; });
-    rows.push(r); body.append(rowEl(r)); renum(); if (vals.vendor || b) autoResp(r); return r;
+    rows.push(r); ensureDk(r); body.append(rowEl(r)); renum(); if (vals.vendor || b) autoResp(r); return r;
   };
   const fill = (r, vals) => { COLS.forEach(([k]) => { const v = vals[k]; if (v != null && String(v).trim() !== "") r.els[k].value = k === "amount" ? fmtAcc(v) : String(v); }); vals.responsive != null && (r.resp.checked = vals.responsive); vals.remarks && (r.remarks = vals.remarks);
     DOCS.forEach(d => { const v = (vals.docs || {})[d.name]; if (v != null) (r.dk[d.id] || (r.dk[d.id] = o("input", { type: "checkbox" }))).checked = !!v; else if (vals.alldocs != null && r.dk[d.id]) r.dk[d.id].checked = !!vals.alldocs; }); };
   const findRow = name => rows.find(r => docKey(r.els.vendor.value) === docKey(name));
-  // A registered business left without a bid amount, documents or other values did not submit a bid.
-  const noBid = r => r.reg && !r.b && COLS.every(([k]) => k === "vendor" || !r.els[k].value.trim()) && !DOCS.some(d => r.dk[d.id] && r.dk[d.id].checked);
+  // A row marked "No" (no bid submitted) is not saved as a bid.
+  const noBid = r => r.sub === false;
   const dropEmpty = () => rows.filter(r => !r.b && !Object.values(r.els).some(e => e.value.trim())).forEach(r => { r.tr.remove(); rows.splice(rows.indexOf(r), 1); });
   // Add new rows or update the rows of bidders already in the table.
   const merge = list => { dropEmpty(); let up = 0, add = 0; list.forEach(v => { const r = findRow(v.vendor); if (r) { fill(r, v); v.responsive === false && v.dq && (r.manualOff = true); autoResp(r); up++; } else { addRow(v); add++; } }); renum(); return [up, add]; };
   // Heading: tick-all boxes, and document names that can be renamed or removed.
   const tickAll = get => { const cb = o("input", { type: "checkbox", title: "Tick / untick all" }); cb.onchange = () => { rows.forEach(r => { const x = get(r); x && (x.checked = cb.checked); x && x === r.resp && (r.manualOff = false); }); autoAll(); }; return cb; };
-  const drawHead = () => head.replaceChildren(o("tr", {}, o("th", {}, "#"), COLS.map(([, l]) => o("th", { class: "pcc-bk-dvh", lang: "dv", dir: "rtl" }, l)), o("th", { class: "pcc-bk-h" }, o("div", { class: "pcc-bk-lab pcc-bk-dvh", lang: "dv", dir: "rtl" }, "ޝަރުތު ފުރިހަމަ")),
-    DOCS.map(d => o("th", { class: "pcc-bk-h" + (d.req ? " req" : ""), title: d.req ? "Compulsory — a bid without it is not responsive" : "" }, o("div", { class: "pcc-bk-name", dir: "auto" }, d.name, d.req ? o("b", { class: "pcc-req" }, " ★") : null))),
-    o("th", {})));
-  const redraw = () => { drawHead(); body.replaceChildren(...rows.map(rowEl)); rows.forEach(r => r.tr.classList.toggle("pcc-bk-dq", !r.resp.checked)); renum(); };
+  const drawHead = () => head.replaceChildren(o("tr", {}, o("th", {}, "#"), COLS.map(([, l]) => o("th", { class: "pcc-bk-dvh", lang: "dv", dir: "rtl" }, l)), o("th", { class: "pcc-bk-dvh", lang: "dv", dir: "rtl" }, "ބިޑް ހުށަހެޅި"), o("th", {})));
+  // Step 2: the documents check — documents down, the bidders who submitted across.
+  const docsPane = o("div", { class: "pcc-bulk pcc-bk2" });
+  const drawDocs = () => {
+    const B = rows.filter(r => r.sub && r.els.vendor.value.trim()); B.forEach(ensureDk);
+    if (!B.length) return docsPane.replaceChildren(o("p", { class: "muted small", style: { padding: "14px" } }, "No bids yet — mark who submitted in step 1."));
+    const allBtn = r => btn("All ✓", () => { const on = !DOCS.every(d => r.dk[d.id].checked); DOCS.forEach(d => { r.dk[d.id].checked = on; }); r.manualOff = false; autoResp(r); drawDocs(); }, "small");
+    const T = o("table", { class: "t" }, o("thead", {}, o("tr", {}, o("th", { class: "pcc-bk-dn" }, "Document"), B.map(r => o("th", { class: "pcc-bk-bn", dir: "auto" }, r.els.vendor.value.trim())))),
+      o("tbody", {}, DOCS.map(d => o("tr", {}, o("td", { class: "pcc-bk-dn", dir: "auto", title: d.req ? "Compulsory — a bid without it is not responsive" : "" }, d.name, d.req ? o("b", { class: "pcc-req" }, " ★") : null), B.map(r => { const td = docCell(r, d); r.dk[d.id].onchange = () => { autoResp(r); resLbl(r); td.classList.toggle("miss", d.req && !r.dk[d.id].checked); }; return td; }))),
+        o("tr", { class: "pcc-bk-all" }, o("td", { class: "pcc-bk-dn" }, "Tick all"), B.map(r => o("td", { class: "pcc-bk-c" }, allBtn(r)))),
+        o("tr", { class: "pcc-bk-res" }, o("td", { class: "pcc-bk-dn" }, "Result"), B.map(r => { autoResp(r); r.resEl = o("span", {}); resLbl(r); r.resp.onchange = () => { r.manualOff = !r.resp.checked && DOCS.filter(d => d.req).every(d => r.dk[d.id] && r.dk[d.id].checked); resLbl(r); }; return o("td", { class: "pcc-bk-c" }, o("label", { class: "pcc-bk-rl", title: "Untick for other reasons (e.g. a late bid) and type the reason in Remarks" }, r.resp, " ", r.resEl)); }))));
+    docsPane.replaceChildren(T);
+  };
+  const redraw = () => { drawHead(); body.replaceChildren(...rows.map(rowEl)); rows.forEach(ensureDk); renum(); step === 2 && drawDocs(); };
   // Existing bids first (they are updated on save), then empty rows.
   (p.bidders || []).forEach(b => addRow({ ...Object.fromEntries(COLS.map(([k]) => [k, bidGet(b, k) ?? ""])), responsive: b.responsive !== false, dq: b.responsive === false && docsComplete(p, b.docs), docs: b.docs || {}, remarks: b.remarks || "" }, b));
   // Registered businesses that have no bid yet are listed, ready for their bid details.
-  const regRows = () => { let n = 0; regOf(p).forEach(rg => { if (!findRow(rg.name)) { addRow({ vendor: rg.name }).reg = true; n++; } }); return n; };
+  const regRows = () => { let n = 0; regOf(p).forEach(rg => { if (!findRow(rg.name)) { const r = addRow({ vendor: rg.name, sub: false }); r.reg = true; n++; } }); return n; };
   const nReg = regRows();
   for (let i = 0; i < (rows.length ? (nReg ? 1 : 2) : 5); i++) addRow();
   drawHead(); rows.forEach(r => r.tr.classList.toggle("pcc-bk-dq", !r.resp.checked && !!(r.b || r.els.vendor.value)));
@@ -358,10 +375,19 @@ async function bidsBulk(p) {
       xt(`Sheet "${best.sh.name}": ${add} added, ${up} updated — check them, then Save bids`);
     } catch (e) { xt(e.message, "err"); }
   };
+  let step = 1;
+  const openPane = o("div", { class: "pcc-bulk", dir: "rtl" }, o("table", { class: "t", dir: "rtl" }, head, body));
+  const s1 = o("button", { type: "button", class: "pcc-bk-step on" }, "① Opening — who submitted, amount, days"), s2 = o("button", { type: "button", class: "pcc-bk-step" }, "② Documents check");
+  const go = n => { step = n; s1.classList.toggle("on", n === 1); s2.classList.toggle("on", n === 2); openPane.style.display = n === 1 ? "" : "none"; docsPane.style.display = n === 2 ? "" : "none"; if (n === 2) { autoAll(); drawDocs(); } s2.textContent = "② Documents check — " + rows.filter(r => r.sub && r.els.vendor.value.trim()).length + " bidders"; };
+  s1.onclick = () => go(1); s2.onclick = () => go(2);
+  const stepBar = o("div", { class: "pcc-bk-steps" }, s1, s2);
+  docsPane.style.display = "none"; setTimeout(() => go(1), 0);
   const ok = await form("Bids received — " + p.ref, [o("div", { style: { gridColumn: "1/-1" } },
     o("datalist", { id: "pcc-vendors3" }, K.sa().map(v => o("option", { value: v }))),
-    o("p", { class: "muted small" }, "One row per bidder; existing bids are listed and can be changed. Empty rows are ignored. Registered businesses are listed already — type the bid details for those that submitted and leave the others empty (they are saved as not submitted). Tick the documents each bidder submitted. The document columns come from the Excel template: change, add or remove document headings in the template and upload it; a heading ending in * is compulsory (★ here) and Responsive is ticked automatically only when all compulsory documents are ticked (untick Responsive by hand for other reasons, e.g. a late bid, and type the reason in Remarks). Importing or pasting a bidder already listed updates that row."),
-    o("div", { class: "pcc-bulk", dir: "rtl" }, o("table", { class: "t", dir: "rtl" }, head, body)),
+    o("p", { class: "muted small" }, "① At the opening: mark Yes / No for each registered business and type the amount and days (typing a value sets Yes; + Add row for anyone not listed). ② Documents check: tick what each bidder submitted — Responsive follows the compulsory ★ documents; untick it by hand for other reasons (e.g. a late bid) and give the reason in Remarks."),
+    stepBar,
+    openPane,
+    docsPane,
     o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap" } }, btn("+ Add row", () => addRow(), "small"), regOf(p).length ? btn("+ Registered businesses", () => { dropEmpty(); const n = regRows(); renum(); xt(n ? n + " added" : "All registered businesses are already listed"); }, "small") : null, btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), o("span", { class: "muted small" }, "Upload reads your Bid Evaluation Form or the template; a bidder already listed is updated.")),
     o("details", { style: { marginTop: "10px" } }, o("summary", { style: { cursor: "pointer", fontWeight: 600 } }, "Paste from Excel"), paste, o("div", { class: "row", style: { marginTop: "6px" } }, btn("Add the pasted rows", usePaste, "small"))))], { one: true, ok: "Save bids",
     check: () => { autoAll(); const L = rows.filter(r => r.els.vendor.value.trim() && !noBid(r)); if (!L.length) throw err("Type at least one bid (registered businesses left empty are treated as not submitted)"); L.forEach(r => parseMoney(r.els.amount, r.els.vendor.value.trim() + ": bid amount")); if (rows.some(r => !r.els.vendor.value.trim() && Object.values(r.els).some(e => e.value.trim()))) throw err("A row has values but no bidder name"); if (DOCS.some(d => !d.name.trim())) throw err("A document column has no name"); const seen = new Set(); L.forEach(r => { const k = docKey(r.els.vendor.value); if (seen.has(k)) throw err(r.els.vendor.value.trim() + " is listed twice"); seen.add(k); }); } });
