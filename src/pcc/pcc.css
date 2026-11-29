@@ -619,3 +619,4 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-reg-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border:1px solid var(--line,#e2e8f0);border-radius:999px;font-size:13px;background:var(--card,#fff)}
 .pcc-reg-chip.sub{border-color:#86efac;background:rgba(34,197,94,.08)}.pcc-reg-chip .ok{color:#16a34a}
 .pcc-reg-chip .x{border:0;background:none;cursor:pointer;color:var(--muted,#94a3b8);font-size:12px;padding:0 4px}.pcc-reg-chip .x:hover{color:#dc2626}
+.pcc-reg-note{margin-top:8px;padding:8px 12px;border-radius:10px;font-size:13px}.pcc-reg-note.ok{display:block!important;background:rgba(34,197,94,.1);border:1px solid #86efac;color:#166534}.pcc-reg-note.bad{display:block!important;background:rgba(239,68,68,.08);border:1px solid #fca5a5;color:#991b1b}

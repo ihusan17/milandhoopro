@@ -33,6 +33,7 @@ async function regBulk(p) {
   const allBtn = btn("Tick all shown", () => { shown().forEach(v => { const c = ticks.get(v); c.disabled || (c.checked = true); }); upd(); }, "small"), noneBtn = btn("Untick all", () => { ticks.forEach(c => { c.disabled || (c.checked = false); }); upd(); }, "small");
   const upDates = {}; // registration dates read from an uploaded sheet, by name
   const NAMEH = /business|company|bidder|contractor|supplier|party|firm|vendor|name|ނަން|ފަރާތ|ކުންފުނި|ވިޔަފާރި/i, DATEH = /date|ތާރީޚް|ތާރީހް/i;
+  const upNote = o("div", { class: "pcc-reg-note", style: { display: "none" } });
   const fromExcel = async () => {
     const f = await pickFile(".xlsx,.xlsm"); if (!f) return;
     try {
@@ -47,8 +48,9 @@ async function regBulk(p) {
       // Names from earlier projects are ticked; the rest go in the box below.
       const left = add.filter(nm => { const v = V.find(x => docKey(x.name) === docKey(nm) || docKey(x.nameDv || "") === docKey(nm)); if (v) { ticks.get(v).checked = true; return false; } return true; });
       paste.value = [paste.value.trim(), ...left].filter(Boolean).join("\n"); upd();
-      xt(`Sheet "${best.sh.name}": ${add.length} name${add.length === 1 ? "" : "s"} read (${add.length - left.length} ticked from earlier projects, ${left.length} new) — check them, then Add` + (got.length > add.length ? ` · ${got.length - add.length} already registered or repeated` : ""));
-    } catch (e) { xt(e.message, "err"); }
+      const skip = got.length - add.length;
+      upNote.className = "pcc-reg-note ok"; upNote.replaceChildren(o("b", {}, `✓ ${add.length} business${add.length === 1 ? "" : "es"} read from the file`), add.length ? o("div", { class: "small", dir: "auto" }, add.join(" · ")) : null, o("div", { class: "small" }, add.length ? "Press Add below to save them to this project." : "Nothing new to add.", skip ? ` ${skip} skipped (already registered or listed twice).` : ""));
+    } catch (e) { upNote.className = "pcc-reg-note bad"; upNote.textContent = e.message; }
   };
   const tplDl = async () => { try { const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date", "Phone", "Remarks"], rows: Array.from({ length: 20 }, (_, i) => [i + 1, "", "", "", ""]), widths: [6, 40, 18, 16, 30] }); ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`); } catch (e) { xt(e.message, "err"); } };
   const paste = o("textarea", { rows: 4, dir: "auto", placeholder: "Or paste names here, one per line, or upload an Excel file below (e.g. copied from an Excel column)." });
@@ -58,6 +60,7 @@ async function regBulk(p) {
     list,
     o("div", { style: { marginTop: "10px" } }, paste),
     o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap", alignItems: "center" } }, btn("Upload Excel file…", fromExcel, "small primary"), btn("Download Excel template", tplDl, "small"), o("span", { class: "muted small" }, "Reads the column headed Business name / Name / ނަން (and Registration date if there is one).")),
+    upNote,
     o("div", { class: "row", style: { marginTop: "8px", alignItems: "center", gap: "8px" } }, o("label", { class: "small" }, "Registration date"), date))], { one: true, ok: "Add",
     check: () => { if (![...ticks.values()].some(c => c.checked && !c.disabled) && !paste.value.trim()) throw err("Tick at least one business or paste names"); } });
   if (!ok) return;
