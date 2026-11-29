@@ -145,6 +145,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .hmeta b.dvb{font:700 34px "MV Iyyu Formal","Noto Sans Thaana",sans-serif;direction:rtl}
 .hside{display:flex;flex-direction:column;gap:24px}
 .hst{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:26px 36px;border-radius:24px;background:linear-gradient(160deg,#ffffff18,#ffffff06);border:1px solid #ffffff22}
+.hst{position:relative;overflow:hidden}
+.hst::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff2e 50%,transparent 70%);transform:translateX(-100%);animation:shine10 10s ease-in-out infinite;pointer-events:none}
+.hst.hcr::after{animation-delay:.6s}
+@keyframes shine10{0%{transform:translateX(-100%)}14%,100%{transform:translateX(100%)}}
 .hst span{display:block;font-size:32px}.hst small{display:block;font-size:16px;letter-spacing:3px;opacity:.6;margin-top:4px}
 .hst .v{font:800 112px/1 Sora,sans-serif;direction:ltr;color:var(--mint)}.hst.g .v{color:var(--gold2)}
 .hst .w{font:800 66px/1 Sora,sans-serif;direction:ltr;color:#fff}
