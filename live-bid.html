@@ -248,9 +248,7 @@ body.tvonly .screen{height:100%;aspect-ratio:auto;border-radius:0;background:#00
   <h1>Bid opening · Live TV display<small id="hdrSub"></small></h1>
   <span class="sp"></span>
   <a class="btn ghost" href="./#/live" style="text-decoration:none;display:inline-flex;align-items:center">← Portal</a>
-  <button class="btn ghost" id="openTv">TV-only view</button>
-  <button class="btn ghost" id="tvWin" title="Open the TV screen in its own window (drag it to the TV)">TV window</button>
-  <button class="btn gold" id="fs">TV full screen</button>
+  <button class="btn gold" id="tvWin" title="Open the TV screen in its own window (drag it to the TV)">TV window</button>
 </header>
 
 <main class="wrap">
@@ -538,10 +536,7 @@ $("ival").addEventListener("change",e=>{S.ival=+e.target.value;setAuto();save()}
 $("annc").addEventListener("click",()=>{const v=+$("awSel").value;if(!v)return;S.award=v;S.scene="award";curScene=null;save()});
 $("undo").addEventListener("click",()=>{S.award=null;S.scene="eval";save()});
 $("reset").addEventListener("click",()=>{S=fresh();loadCrit();renderList();curScene=null;$("auto").checked=false;setAuto();save()});
-$("fs").addEventListener("click",()=>{const el=$("screen");(el.requestFullscreen?el.requestFullscreen():Promise.reject()).catch(()=>{document.body.classList.add("tvonly");fit()})});
 $("tvWin").addEventListener("click",()=>{window.open(location.pathname+"#tv","shmcBidTv","width=1280,height=720")});
-$("openTv").addEventListener("click",()=>{document.body.classList.toggle("tvonly");$("openTv").textContent=document.body.classList.contains("tvonly")?"Back to console":"TV-only view";requestAnimationFrame(fit)});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("tvonly")&&!isTv){document.body.classList.remove("tvonly");$("openTv").textContent="TV-only view";requestAnimationFrame(fit)}});
 if(ch)ch.onmessage=e=>{S=e.data;if(!isTv){loadCrit();renderList()}renderTv();renderSum();renderAwSel()};
 
 loadCrit();renderList();renderSum();renderAwSel();$("auto").checked=!!S.auto;$("ival").value=S.ival;setAuto();renderTv();
