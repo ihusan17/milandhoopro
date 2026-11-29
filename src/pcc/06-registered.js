@@ -38,10 +38,13 @@ async function regBulk(p) {
     const f = await pickFile(".xlsx,.xlsm"); if (!f) return;
     try {
       const book = await readBook(await toU8(f)); let best = null;
-      book.forEach(sh => sh.rows.slice(0, 20).forEach((r, ri) => { if (!r) return; const c = r.findIndex(h => NAMEH.test(String(h || "")) && !/signature|ސޮއި|designation/i.test(String(h))); if (c >= 0 && !best) best = { sh, ri, c, dc: r.findIndex(h => DATEH.test(String(h || ""))) }; }));
+      // The heading row: a short cell such as "Business name" in a row with other headings (not a
+      // title line like "Registered businesses — …"). An exact "Business name" / "Name" wins.
+      book.forEach(sh => sh.rows.slice(0, 25).forEach((r, ri) => { if (!r) return; const filled = r.filter(v => String(v || "").trim()).length; if (filled < 2) return;
+        r.forEach((h, c) => { const t = String(h || "").trim(); if (!t || t.length > 30 || !NAMEH.test(t) || /signature|ސޮއި|designation|registered|ރަޖިސްޓްރީވި/i.test(t)) return; const sc = (/^(business|company|bidder|contractor|party|vendor)?\s*name$|^ނަން$/i.test(t) ? 10 : 5) + filled; if (!best || sc > best.sc) best = { sh, ri, c, sc, dc: r.findIndex(x => DATEH.test(String(x || "")) && String(x).trim().length <= 30) }; }); }));
       // No heading: take the first column that holds text in the first sheet.
       if (!best) { const sh = book[0]; const c = sh && (sh.rows.find(r => r && r.some(v => /[^\d\s.,-]/.test(String(v || "")))) || []).findIndex(v => /[^\d\s.,-]/.test(String(v || ""))); if (!sh || c < 0) throw err("No business names found in the file"); best = { sh, ri: -1, c, dc: -1 }; }
-      const got = best.sh.rows.slice(best.ri + 1).filter(r => r && String(r[best.c] || "").trim() && !/^(total|ޖުމްލަ|ޖުމުލަ)/i.test(String(r[best.c]).trim()) && /[^\d\s.,-]/.test(String(r[best.c])));
+      const got = best.sh.rows.slice(best.ri + 1).filter(r => r && String(r[best.c] || "").trim() && !/^(total|ޖުމްލަ|ޖުމުލަ)/i.test(String(r[best.c]).trim()) && /[A-Za-z\u0780-\u07BF]/.test(String(r[best.c])));
       if (!got.length) throw err("No business names found under the heading in sheet " + best.sh.name);
       const have = new Set(paste.value.split(/\r?\n/).map(docKey)), add = [];
       got.forEach(r => { const nm = String(r[best.c]).trim(); if (best.dc >= 0) { const iso = toISO(r[best.dc]); iso && (upDates[docKey(nm)] = iso); } if (!have.has(docKey(nm)) && !regHas(p, nm)) { have.add(docKey(nm)); add.push(nm); } });
