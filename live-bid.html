@@ -521,7 +521,6 @@ function loadCrit(){$("wP").value=S.w.p;$("wD").value=S.w.d;$("wE").value=S.w.e;
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
   document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id===b.dataset.p));
-  const map={pc:"eval",pb:"reg"};if(map[b.dataset.p]&&!S.auto){S.scene=map[b.dataset.p];save()}
 }));
 [["wP","p"],["wD","d"],["wE","e"],["mD","m"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{S.w[k]=Math.max(0,+e.target.value||0);save()}));
 $("blist").addEventListener("input",e=>{
