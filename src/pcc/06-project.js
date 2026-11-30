@@ -451,6 +451,12 @@ async function bidsBulk(p, opt = {}) {
       xt(`Sheet "${best.sh.name}": ${add} added, ${up} updated — check them, then Save bids`);
     } catch (e) { xt(e.message, "err"); }
   };
+  // Buttons under the table go in the Save / Cancel row: + Add row, and the rest in a "More" menu.
+  const bkTools = (main, items) => { const list = o("div", { class: "pcc-bk-menu", hidden: true }, ...items.filter(Boolean)), more = btn("More ▾", e => { e.stopPropagation(); list.hidden = !list.hidden; }, "small");
+    list.addEventListener("click", () => { list.hidden = true; }); document.addEventListener("click", e => { if (!list.hidden && !list.contains(e.target) && e.target !== more) list.hidden = true; });
+    const t = o("div", { class: "pcc-bk-tools" }, main, o("span", { class: "pcc-bk-morew" }, more, list));
+    setTimeout(() => { const act = t.closest(".modal") && t.closest(".modal").querySelector(".modal-actions"); act && act.prepend(t); }, 0); return t; };
+  const pasteDlg = async () => { paste.value = ""; if (await form("Paste from Excel", [o("div", { style: { gridColumn: "1/-1" } }, paste)], { one: true, ok: "Add the pasted rows" })) usePaste(); };
   let step = 1, liveAt = null;
   // Bids saved from the live display: submitted ones fill their rows (Yes), the others are marked No.
   const fromLive = () => { const L = liveBack(p); if (!L) return xt("Nothing saved from the live display for " + p.ref, "err");
@@ -466,15 +472,14 @@ async function bidsBulk(p, opt = {}) {
   docsPane.style.display = "none"; setTimeout(() => { go(1); opt.live && fromLive(); }, 0);
   const ok = await form("Bids received — " + p.ref, [o("div", { style: { gridColumn: "1/-1" } },
     o("datalist", { id: "pcc-vendors3" }, K.sa().map(v => o("option", { value: v }))),
-    o("p", { class: "muted small" }, "① At the opening: mark Yes / No for each registered business and type the amount and days (typing a value sets Yes; + Add row for anyone not listed). ② Documents check: tick what each bidder submitted — Responsive follows the compulsory ★ documents; untick it by hand for other reasons (e.g. a late bid) and give the reason in Remarks."),
     stepBar,
     openPane,
     listHost,
     docsPane,
-    o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap" } }, btn("+ Add row", () => addRow(), "small"), btn("Clear all bids", () => { if (!confirm("Clear the bid details of every row? Registered businesses stay (set to No); rows added by hand are removed. Nothing is saved until you press Save bids.")) return;
+    bkTools(btn("+ Add row", () => addRow(), "small"), [btn("Clear all bids", () => { if (!confirm("Clear the bid details of every row? Registered businesses stay (set to No); rows added by hand are removed. Nothing is saved until you press Save bids.")) return;
       rows.slice().forEach(r => { if (!r.reg && !regHas(p, r.els.vendor.value)) { r.tr.remove(); rows.splice(rows.indexOf(r), 1); return; } COLS.forEach(([k]) => { k !== "vendor" && (r.els[k].value = ""); }); Object.values(r.dk).forEach(c => { c.checked = false; }); r.remarks = ""; r.manualOff = false; r.reg = true; setSub(r, false); });
-      rows.length || addRow(); renum(); autoAll(); step === 2 && drawDocs(); xt("Cleared — press Save bids to keep it, or Cancel to undo"); }, "small danger"), liveBack(p) ? btn("⇩ Import from live display", () => fromLive(), "small") : null, regOf(p).length ? btn("+ Registered businesses", () => { dropEmpty(); const n = regRows(); renum(); xt(n ? n + " added" : "All registered businesses are already listed"); }, "small") : null, btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), o("span", { class: "muted small" }, "Upload reads your Bid Evaluation Form or the template; a bidder already listed is updated.")),
-    o("details", { style: { marginTop: "10px" } }, o("summary", { style: { cursor: "pointer", fontWeight: 600 } }, "Paste from Excel"), paste, o("div", { class: "row", style: { marginTop: "6px" } }, btn("Add the pasted rows", usePaste, "small"))))], { one: true, ok: "Save bids",
+      rows.length || addRow(); renum(); autoAll(); step === 2 && drawDocs(); xt("Cleared — press Save bids to keep it, or Cancel to undo"); }, "small danger"), liveBack(p) ? btn("⇩ Import from live display", () => fromLive(), "small") : null, regOf(p).length ? btn("+ Registered businesses", () => { dropEmpty(); const n = regRows(); renum(); xt(n ? n + " added" : "All registered businesses are already listed"); }, "small") : null, btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), btn("Paste from Excel…", pasteDlg, "small")]),
+    )], { one: true, ok: "Save bids",
     check: () => { autoAll(); const L = rows.filter(r => r.els.vendor.value.trim() && !noBid(r)); if (!L.length) throw err("Type at least one bid (registered businesses left empty are treated as not submitted)"); L.forEach(r => parseMoney(r.els.amount, r.els.vendor.value.trim() + ": bid amount")); if (rows.some(r => !r.els.vendor.value.trim() && Object.values(r.els).some(e => e.value.trim()))) throw err("A row has values but no bidder name"); if (DOCS.some(d => !d.name.trim())) throw err("A document column has no name"); const seen = new Set(); L.forEach(r => { const k = docKey(r.els.vendor.value); if (seen.has(k)) throw err(r.els.vendor.value.trim() + " is listed twice"); seen.add(k); }); } });
   if (!ok) return;
   save(() => {

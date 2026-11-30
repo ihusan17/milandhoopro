@@ -778,3 +778,15 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk2 .t tr.pcc-bk-resbot .pcc-tag{font-size:10.5px;padding:1px 7px;white-space:nowrap}
 .pcc-bk2 .t tr.pcc-bk-resbot input[type=checkbox]{width:15px;height:15px}
 .pcc-bk2 .t tr.pcc-bk-resbot .pcc-bk-rl{gap:5px}
+/* Bids received: no outer scroll (only the table scrolls), buttons in the Save / Cancel row with a More menu */
+.modal:has(.pcc-bulk) .modal-body{overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.modal:has(.pcc-bulk) .modal-body>*{min-height:0}
+.modal .pcc-bulk:not(.pcc-bk2),.modal .pcc-bulk.pcc-bk2{max-height:calc(96vh - 250px)}
+.modal:has(.pcc-bulk) .modal-actions{display:flex;align-items:center;gap:8px}
+.pcc-bk-tools{display:flex;align-items:center;gap:8px;margin-inline-end:auto}
+.pcc-bk-morew{position:relative}
+.pcc-bk-menu{position:absolute;bottom:calc(100% + 6px);left:0;z-index:20;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.18);padding:6px;display:flex;flex-direction:column;gap:2px;min-width:230px}
+.pcc-bk-menu[hidden]{display:none}
+.pcc-bk-menu .btn{border:0;background:none;justify-content:flex-start;text-align:start;width:100%;border-radius:8px;padding:8px 10px;box-shadow:none}
+.pcc-bk-menu .btn:hover{background:#f1f5f9}.pcc-bk-menu .btn.danger{color:#b91c1c}.pcc-bk-menu .btn.primary{background:none;color:inherit}
+.modal .pcc-bulk:not(.pcc-bk2){max-height:calc(96vh - 200px)}
