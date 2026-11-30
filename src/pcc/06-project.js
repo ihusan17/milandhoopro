@@ -342,11 +342,13 @@ async function bidsBulk(p, opt = {}) {
     return o("tr", { class: "pcc-bk-add" }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, inp, btn("Add", go, "small"))), o("td", { colspan: 99 })); };
   const drawDocs = () => {
     const B = rows.filter(r => r.sub && r.els.vendor.value.trim()); B.forEach(ensureDk);
-    const allBtn = r => btn("All ✓", () => { const on = !DOCS.every(d => r.dk[d.id].checked); DOCS.forEach(d => { r.dk[d.id].checked = on; }); r.manualOff = false; autoResp(r); drawDocs(); }, "small");
+    // Per bidder: tick (or untick) only the compulsory ★ items — the ones highlighted red.
+    const allBtn = r => { const R2 = DOCS.filter(d => d.req); if (!R2.length) return o("span", { class: "muted small" }, "—"); const on = R2.every(d => r.dk[d.id].checked);
+      const bb = btn(on ? "✓ ★ " + R2.length : "★ " + R2.length, () => { R2.forEach(d => { r.dk[d.id].checked = !on; }); r.manualOff = false; autoResp(r); drawDocs(); }, "small" + (on ? " pcc-bk-reqon" : "")); bb.title = on ? "Untick the compulsory items" : "Tick the " + R2.length + " compulsory (★) items"; return bb; };
     const T = o("table", { class: "t" }, o("thead", {}, o("tr", {}, o("th", { class: "pcc-bk-dn" }, "Document / checklist item"), B.length ? B.map(r => o("th", { class: "pcc-bk-bn", dir: "auto" }, r.els.vendor.value.trim())) : o("th", { class: "muted" }, "No bids yet — mark who submitted in step ①"))),
       o("tbody", {}, DOCS.map(d => o("tr", {}, nameCell(d), B.map(r => { const td = docCell(r, d); r.dk[d.id].onchange = () => { autoResp(r); resLbl(r); td.classList.toggle("miss", d.req && !r.dk[d.id].checked); }; return td; }))),
         addItem(),
-        B.length ? o("tr", { class: "pcc-bk-all" }, o("td", { class: "pcc-bk-dn" }, "Tick all"), B.map(r => o("td", { class: "pcc-bk-c" }, allBtn(r)))) : null,
+        B.length ? o("tr", { class: "pcc-bk-all" }, o("td", { class: "pcc-bk-dn" }, o("span", {}, "Select compulsory ", o("b", { class: "pcc-req" }, "★"))), B.map(r => o("td", { class: "pcc-bk-c" }, allBtn(r)))) : null,
         B.length ? o("tr", { class: "pcc-bk-res" }, o("td", { class: "pcc-bk-dn" }, "Result"), B.map(r => { autoResp(r); r.resEl = o("span", {}); resLbl(r); r.resp.onchange = () => { r.manualOff = !r.resp.checked && DOCS.filter(d => d.req).every(d => r.dk[d.id] && r.dk[d.id].checked); resLbl(r); }; return o("td", { class: "pcc-bk-c" }, o("label", { class: "pcc-bk-rl", title: "Untick for other reasons (e.g. a late bid) and type the reason in Remarks" }, r.resp, " ", r.resEl)); })) : null));
     listHost.replaceChildren(listBar()); docsPane.replaceChildren(T);
   };
