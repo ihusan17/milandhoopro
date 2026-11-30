@@ -764,3 +764,10 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk-topc .pcc-bk-rl{gap:4px}.pcc-bk-topc .pcc-tag{font-size:10.5px;padding:2px 7px}.pcc-bk-topc input[type=checkbox]{width:16px;height:16px}
 .pcc-bk-toplab{font-size:12px;font-weight:600;color:var(--muted,#64748b)}
 .pcc-bk-topc .pcc-tag{white-space:nowrap}
+/* Two short rows under the names: small ★ button, small Responsive tag and tick box */
+.pcc-bk2 .t thead tr.pcc-bk-all td,.pcc-bk2 .t thead tr.pcc-bk-res td{padding-top:3px;padding-bottom:3px;font-size:12px}
+.pcc-bk2 .t thead tr.pcc-bk-all td{border-bottom:0}
+.pcc-bk2 .t thead tr.pcc-bk-all .btn{padding:1px 8px;min-height:24px;font-size:11.5px}
+.pcc-bk2 .t thead tr.pcc-bk-res .pcc-tag{font-size:10.5px;padding:1px 7px;white-space:nowrap}
+.pcc-bk2 .t thead tr.pcc-bk-res input[type=checkbox]{width:15px;height:15px}
+.pcc-bk2 .t thead tr.pcc-bk-res .pcc-bk-rl{gap:4px}
