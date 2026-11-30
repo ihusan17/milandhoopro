@@ -680,3 +680,7 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bulk.pcc-bk2::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 2h8L4 7z' fill='%23777'/%3E%3C/svg%3E")}
 @supports (-moz-appearance:none){html.dark .pcc-bulk.pcc-bk2,[data-theme=dark] .pcc-bulk.pcc-bk2{scrollbar-color:#9aa4a3 #1d2b2a}}
 .pcc-bk-reqon{background:#dcfce7!important;border-color:#86efac!important;color:#166534!important}
+/* ① Opening table: sized to its content (columns together on the right) instead of stretched */
+.pcc-bulk:not(.pcc-bk2) > .t{width:auto;margin-inline-start:0}
+.pcc-bulk:not(.pcc-bk2) .t th,.pcc-bulk:not(.pcc-bk2) .t td{padding-inline:6px}
+.pcc-bulk:not(.pcc-bk2) .t td:first-child{width:28px}
