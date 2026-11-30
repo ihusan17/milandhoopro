@@ -336,23 +336,40 @@ async function bidsBulk(p, opt = {}) {
   const listHost = o("div", { class: "pcc-bk-listhost", style: { display: "none" } });
   const LISTS = () => (Z().docLists = Z().docLists || []);
   const loadList = items => { const old = DOCS; DOCS = items.map(it => { const prev = old.find(d => docKey(d.name) === docKey(it.name)); return prev ? { ...prev, req: !!it.req, g: it.g || stdGroup(it.name) || 1 } : { id: uid(), name: it.name, orig: it.name, req: !!it.req, g: it.g || stdGroup(it.name) || 1 }; }); rows.forEach(ensureDk); autoAll(); drawDocs(); };
-  const listBar = () => { const sel = S([["", "Load a checklist…"], ["__std", "Standard — Jadhuvalu 1 (" + BIDDOCS.length + ")"], ["__en", "Short English list (" + BIDDOCS_EN.length + ")"], ...LISTS().map((l, i) => [String(i), `${l.name} (${l.items.length})`])], "", { style: { width: "auto", minWidth: "200px" } });
-    sel.onchange = () => { const v = sel.value; if (!v) return; if (v === "__std") loadList(BIDDOCS_STD.map(([n, r, g]) => ({ name: n, req: !!r, g }))); else if (v === "__en") loadList(BIDDOCS_EN.map(n => ({ name: n, req: false }))); else { const l = LISTS()[Number(v)]; l && loadList(l.items); } xt("Checklist loaded — " + DOCS.length + " items"); };
-    const saveAs = btn("Save as checklist…", async () => { const nm = I("", { placeholder: "e.g. Works — Bid Committee" }); const L0 = LISTS();
-      if (!(await form("Save this checklist", [["Name", nm], o("p", { class: "muted small", style: { gridColumn: "1/-1" } }, DOCS.length + " items: " + DOCS.map(d => d.name + (d.req ? " ★" : "")).join(" · "))], { check: () => { if (!nm.value.trim()) throw err("Type a name"); } }))) return;
-      save(() => { const it = DOCS.map(d => ({ name: d.name.trim(), req: !!d.req, g: d.g || 1 })), k = L0.findIndex(l => docKey(l.name) === docKey(nm.value)); k >= 0 ? (L0[k].items = it) : L0.push({ name: nm.value.trim(), items: it }); }, "Checklist saved"); drawDocs(); }, "small");
-    return o("div", { class: "row pcc-bk-lists" }, o("b", { class: "small" }, "Checklist:"), sel, saveAs, kbToggle(), btn("Clear all ticks", () => { rows.forEach(r => { Object.values(r.dk).forEach(c => { c.checked = false; }); r.manualOff = false; }); autoAll(); drawDocs(); }, "small"), o("span", { class: "muted small" }, "Type items in Dhivehi or English · ★ = compulsory · saved with this project when you Save bids")); };
-  const nameCell = d => { const inp = DVI(d.name, { dir: "auto", class: "dv pcc-bk-dname" }); inp.oninput = () => { d.name = inp.value; };
-    const star = o("button", { type: "button", class: "pcc-bk-star" + (d.req ? " on" : ""), title: d.req ? "Compulsory — click to make optional" : "Optional — click to make compulsory" }, "★");
-    star.onclick = () => { d.req = !d.req; rows.forEach(r => { r.manualOff = false; }); autoAll(); drawDocs(); };
-    const x = o("button", { type: "button", class: "pcc-bk-del", title: "Remove this item" }, "✕");
-    x.onclick = () => { if (rows.some(r => r.dk[d.id] && r.dk[d.id].checked) && !confirm(`Remove "${d.name}"? Its ticks are removed too.`)) return; DOCS = DOCS.filter(z => z !== d); autoAll(); drawDocs(); };
-    const gs = o("select", { class: "pcc-bk-gsel", title: "Move to another heading" }, DOC_GROUPS.map(([g, , en]) => o("option", { value: g, selected: (d.g || 1) === g }, g + " · " + en)));
-    gs.onchange = () => { d.g = Number(gs.value); drawDocs(); };
-    return o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, star, inp, gs, x)); };
-  const addItem = g => { const inp = DVI("", { dir: "auto", class: "dv pcc-bk-dname", placeholder: "+ ލިޔުމެއް އިތުރުކުރައްވާ / add an item" }); const go = () => { const v = inp.value.trim(); if (!v) return; if (DOCS.some(d => docKey(d.name) === docKey(v))) return xt(v + " is already in the list", "err"); DOCS.push({ id: uid(), name: v, orig: v, req: g === 1, g }); rows.forEach(ensureDk); autoAll(); drawDocs(); setTimeout(() => { const n = docsPane.querySelector(`.pcc-bk-add.pcc-g${g} input`); n && n.focus(); }, 0); };
-    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
-    return o("tr", { class: "pcc-bk-add pcc-g" + g }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, inp, btn("Add", go, "small"))), o("td", { colspan: 99 })); };
+  // The checklist is read-only in the table; "Edit checklist…" opens the editor with the saved checklists.
+  const BUILTIN = () => [["Standard — Jadhuvalu 1", BIDDOCS_STD.map(([n, r, g]) => ({ name: n, req: !!r, g }))], ["Short English list", BIDDOCS_EN.map(n => ({ name: n, req: false, g: 1 }))]];
+  const listBar = () => o("div", { class: "row pcc-bk-lists" }, o("b", { class: "small" }, "Checklist:"), o("span", { class: "pcc-bk-cur" }, `${DOCS.length} items · ${DOCS.filter(d => d.req).length} compulsory ★`),
+    btn("✎ Edit checklist…", () => editList(), "small primary"), btn("Clear all ticks", () => { rows.forEach(r => { Object.values(r.dk).forEach(c => { c.checked = false; }); r.manualOff = false; }); autoAll(); drawDocs(); }, "small"));
+  async function editList() {
+    let W = DOCS.map(d => ({ id: d.id, name: d.name, req: !!d.req, g: d.g || 1 }));
+    const savedBox = o("div", { class: "pcc-ck-saved" }), body = o("div", { class: "pcc-ck-ed" });
+    const useList = items => { W = items.map(it => { const prev = W.find(d => docKey(d.name) === docKey(it.name)); return { id: prev ? prev.id : uid(), name: it.name, req: !!it.req, g: it.g || stdGroup(it.name) || 1 }; }); draw(); };
+    const drawSaved = () => savedBox.replaceChildren(o("div", { class: "pcc-ck-sh" }, "Saved checklists — click one to use it"),
+      ...BUILTIN().map(([nm, it]) => o("div", { class: "pcc-ck-card" }, o("div", { class: "grow" }, o("b", {}, nm), o("div", { class: "muted small" }, `${it.length} items · ${it.filter(x => x.req).length} ★ · built in`)), btn("Use", () => { useList(it); xt(nm + " loaded — Apply to use it on this project"); }, "small"))),
+      ...LISTS().map((l, i) => o("div", { class: "pcc-ck-card" }, o("div", { class: "grow" }, o("b", { dir: "auto" }, l.name), o("div", { class: "muted small" }, `${l.items.length} items · ${l.items.filter(x => x.req).length} ★`)), btn("Use", () => { useList(l.items); xt(l.name + " loaded — Apply to use it on this project"); }, "small"),
+        btn("✕", () => { if (!confirm(`Delete the saved checklist "${l.name}"? Projects that already use it keep their list.`)) return; save(() => { LISTS().splice(i, 1); }, "Checklist deleted"); drawSaved(); }, "small"))),
+      LISTS().length ? null : o("p", { class: "muted small" }, "No checklists of your own yet — edit the list below and press Save as checklist."));
+    const draw = () => body.replaceChildren(...DOC_GROUPS.map(([g, dv, en]) => { const its = W.filter(d => d.g === g);
+      const add = DVI("", { dir: "auto", class: "dv", placeholder: "+ ލިޔުމެއް އިތުރުކުރައްވާ / add an item" }), go = () => { const v = add.value.trim(); if (!v) return; if (W.some(d => docKey(d.name) === docKey(v))) return xt(v + " is already in the list", "err"); W.push({ id: uid(), name: v, req: g === 1, g }); draw(); setTimeout(() => { const n = body.querySelector(`.pcc-ck-g${g} .pcc-ck-add input`); n && n.focus(); }, 0); };
+      add.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
+      return o("div", { class: "pcc-ck-grp pcc-ck-g" + g }, o("div", { class: "pcc-ck-gh" }, o("span", { class: "pcc-bk-gn" }, String(g)), o("b", { class: "dv", dir: "rtl" }, dv), o("small", {}, en + " · " + its.length)),
+        ...its.map(d => { const inp = DVI(d.name, { dir: "auto", class: "dv" }); inp.oninput = () => { d.name = inp.value; };
+          const star = o("button", { type: "button", class: "pcc-bk-star" + (d.req ? " on" : ""), title: d.req ? "Compulsory — click to make optional" : "Optional — click to make compulsory" }, "★"); star.onclick = () => { d.req = !d.req; draw(); };
+          const mv = o("select", { title: "Move to another heading", dir: "ltr" }, DOC_GROUPS.map(([k, , e2]) => o("option", { value: k, selected: k === d.g, title: e2 }, "Heading " + k))); mv.onchange = () => { d.g = Number(mv.value); draw(); };
+          const up = btn("↑", () => { const a2 = W.indexOf(d), prev = W.slice(0, a2).reverse().find(z => z.g === d.g); if (!prev) return; const b2 = W.indexOf(prev); [W[a2], W[b2]] = [W[b2], W[a2]]; draw(); }, "small");
+          const x = btn("✕", () => { W = W.filter(z => z !== d); draw(); }, "small");
+          return o("div", { class: "pcc-ck-row" }, star, inp, mv, up, x); }),
+        o("div", { class: "pcc-ck-add" }, add, btn("Add", go, "small"))); }));
+    drawSaved(); draw();
+    const nm = I("", { placeholder: "Name, e.g. Works — Bid Committee" });
+    const saveAs = btn("Save as checklist", () => { const n2 = nm.value.trim(); if (!n2) return xt("Type a name for the checklist", "err"); if (W.some(d => !d.name.trim())) return xt("An item has no text", "err"); const L0 = LISTS(), it = W.map(d => ({ name: d.name.trim(), req: d.req, g: d.g })), k = L0.findIndex(l => docKey(l.name) === docKey(n2)); save(() => { k >= 0 ? (L0[k].items = it) : L0.push({ name: n2, items: it }); }, k >= 0 ? "Checklist updated" : "Checklist saved"); nm.value = ""; drawSaved(); }, "small");
+    const ok = await form("Edit checklist — " + p.ref, [o("div", { class: "pcc-ck-wrap", style: { gridColumn: "1/-1" } }, savedBox, o("div", {}, o("div", { class: "row", style: { gap: "8px", alignItems: "center", marginBottom: "8px", flexWrap: "wrap" } }, o("b", {}, "This project's checklist"), kbToggle(), o("span", { class: "muted small" }, "★ = compulsory · ↑ moves an item up")), body, o("div", { class: "row pcc-ck-saveas" }, nm, saveAs)))], { one: true, ok: "Apply to this project", check: () => { if (!W.length) throw err("The checklist is empty"); if (W.some(d => !d.name.trim())) throw err("An item has no text"); } });
+    if (!ok) return;
+    DOCS = W.map(d => ({ id: d.id, name: d.name.trim(), orig: (DOCS.find(z => z.id === d.id) || {}).orig || d.name.trim(), req: d.req, g: d.g }));
+    rows.forEach(r => { ensureDk(r); r.manualOff = false; }); autoAll(); drawDocs(); xt("Checklist updated — press Save bids to keep it");
+  }
+  // Read-only item name in the table: ★ for compulsory, then the text.
+  const nameCell = d => o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, o("span", { class: "pcc-bk-star ro" + (d.req ? " on" : ""), title: d.req ? "Compulsory" : "Optional" }, "★"), o("span", { class: "pcc-bk-dtxt", dir: "auto" }, d.name)));
   const drawDocs = () => {
     const B = rows.filter(r => r.sub && r.els.vendor.value.trim()); B.forEach(ensureDk);
     // Per bidder: tick (or untick) only the compulsory ★ items — the ones highlighted red.
@@ -362,7 +379,7 @@ async function bidsBulk(p, opt = {}) {
       o("tbody", {}, DOC_GROUPS.map(([g, dv, en]) => { const L = DOCS.filter(d => (d.g || 1) === g); return [
           o("tr", { class: "pcc-bk-gh pcc-g" + g }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-ghl" }, o("span", { class: "pcc-bk-gn" }, String(g)), o("b", { dir: "rtl", lang: "dv", class: "dv" }, dv), o("small", {}, en + " · " + L.length))), B.length ? o("td", { colspan: B.length }) : o("td", {})),
           ...L.map(d => o("tr", { class: "pcc-g" + g }, nameCell(d), B.map(r => { const td = docCell(r, d); r.dk[d.id].onchange = () => { autoResp(r); resLbl(r); td.classList.toggle("miss", d.req && !r.dk[d.id].checked); }; return td; }))),
-          addItem(g)]; }),
+          ]; }),
         B.length ? o("tr", { class: "pcc-bk-all" }, o("td", { class: "pcc-bk-dn" }, o("span", {}, "Select compulsory ", o("b", { class: "pcc-req" }, "★"))), B.map(r => o("td", { class: "pcc-bk-c" }, allBtn(r)))) : null,
         B.length ? o("tr", { class: "pcc-bk-res" }, o("td", { class: "pcc-bk-dn" }, "Result"), B.map(r => { autoResp(r); r.resEl = o("span", {}); resLbl(r); r.resp.onchange = () => { r.manualOff = !r.resp.checked && DOCS.filter(d => d.req).every(d => r.dk[d.id] && r.dk[d.id].checked); resLbl(r); }; return o("td", { class: "pcc-bk-c" }, o("label", { class: "pcc-bk-rl", title: "Untick for other reasons (e.g. a late bid) and type the reason in Remarks" }, r.resp, " ", r.resEl)); })) : null));
     listHost.replaceChildren(listBar()); docsPane.replaceChildren(T);

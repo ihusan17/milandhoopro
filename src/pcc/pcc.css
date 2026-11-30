@@ -733,3 +733,21 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk2 .t tr.pcc-bk-gh td,.pcc-bk2 .t tr.pcc-bk-gh td.pcc-bk-dn{background:#fff!important;border-top:1px solid #e2e8f0;padding-top:14px;padding-bottom:6px;box-shadow:none}
 .pcc-bk-ghl b{font-size:15.5px}.pcc-bk-ghl small{margin-inline-start:6px}
 .pcc-bk2 .t tr.pcc-bk-add td{background:#fff!important}
+/* Read-only checklist in the table */
+.pcc-bk-cur{font-size:12.5px;color:var(--muted,#64748b)}
+.pcc-bk-star.ro{cursor:default;font-size:15px}
+.pcc-bk-dtxt{flex:1;font-family:'Faruma','Noto Sans Thaana',inherit;font-size:14.5px;line-height:1.5;text-align:right;white-space:normal;padding:2px 4px;unicode-bidi:plaintext}
+/* Checklist editor */
+.modal:has(.pcc-ck-wrap){width:min(1180px,96vw);max-width:96vw}
+.pcc-ck-wrap{display:grid;grid-template-columns:300px 1fr;gap:18px;direction:rtl}.pcc-ck-wrap>*{direction:ltr}
+.pcc-ck-saved{display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow:auto}
+.pcc-ck-sh{font-weight:700;font-size:13px;margin-bottom:2px}
+.pcc-ck-card{display:flex;align-items:center;gap:8px;border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:9px 10px;background:var(--card,#fff)}
+.pcc-ck-ed{max-height:56vh;overflow:auto;border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:6px 10px}
+.pcc-ck-grp{--gc:#dc2626;padding:6px 0 10px;border-bottom:1px solid #f1f5f9}.pcc-ck-g2{--gc:#d97706}.pcc-ck-g3{--gc:#2563eb}.pcc-ck-g4{--gc:#7c3aed}
+.pcc-ck-gh{display:flex;align-items:center;gap:8px;direction:rtl;margin:6px 0}.pcc-ck-gh b{color:var(--gc);font-size:15px}.pcc-ck-gh small{color:var(--muted,#64748b);font-size:11.5px;margin-inline-start:auto;direction:ltr}
+.pcc-ck-grp .pcc-bk-gn{background:var(--gc)}
+.pcc-ck-row{display:flex;align-items:center;gap:6px;direction:rtl;padding:3px 0;border-right:3px solid var(--gc);padding-right:6px;margin-bottom:3px}
+.pcc-ck-row input.dv{flex:1;min-height:34px}.pcc-ck-row select{max-width:120px;font-size:12px;min-height:32px}.pcc-ck-row .btn{min-width:32px}
+.pcc-ck-add{display:flex;gap:6px;direction:rtl;margin-top:6px}.pcc-ck-add input{flex:1;border-style:dashed!important}
+.pcc-ck-saveas{gap:8px;margin-top:10px}.pcc-ck-saveas input{flex:1;max-width:340px}
