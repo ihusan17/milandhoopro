@@ -7,6 +7,14 @@ const regHas = (p, name) => regOf(p).some(r => docKey(r.name) === docKey(name));
 const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 // "10:30", "10.30 am", an Excel time fraction (0.4375) or the time part of "05/11/2026 10:30".
 const cellHM = v => { const t = String(v ?? "").trim(); if (!t) return ""; if (/^0?\.\d+$/.test(t) || /^\d{5}\.\d+$/.test(t)) { const f = Number(t) % 1, m = Math.round(f * 1440); return f ? String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") : ""; } const m = t.match(/(\d{1,2}[:.]\d{2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?)\s*$/i); return m ? toHM(m[1].replace(/^(\d{1,2}[:.]\d{2}):\d{2}/, "$1")) : toHM(t); };
+// A date-and-time cell: "11/4/2026, 5:45:23 AM", "04.11.2026 17:45", "2026-11-04 05:45" or an Excel
+// date number (46330.24). order: "mdy" or "dmy" for slashed dates (worked out per column).
+const cellDT = (v, order) => { const t = String(v ?? "").trim(); if (!t) return { date: "", time: "" };
+  if (/^\d{5}(\.\d+)?$/.test(t)) return { date: toISO(String(Math.floor(Number(t)))) || "", time: /\./.test(t) ? cellHM(t) : "" };
+  const m = t.match(/^(\d{1,4})[./-](\d{1,2})[./-](\d{2,4})\s*,?\s*(.*)$/); if (!m) return { date: toISO(t) || "", time: "" };
+  let [, a, b, c, rest] = m, y, mo, d; if (a.length === 4) { y = a; mo = b; d = c; } else { y = c.length === 2 ? "20" + c : c; [mo, d] = order === "mdy" ? [a, b] : [b, a]; }
+  const iso = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`; return { date: isISO(iso) ? iso : "", time: rest ? cellHM(rest) : "" }; };
+const dtOrder = vals => { let md = false, dm = false; vals.forEach(v => { const m = String(v ?? "").trim().match(/^(\d{1,2})[./-](\d{1,2})[./-]\d{2,4}/); if (m) { +m[2] > 12 && (md = true); +m[1] > 12 && (dm = true); } }); return md && !dm ? "mdy" : "dmy"; };
 const hm12 = t => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const regWhen = r => [r.date ? fd(r.date) : "", hm12(r.time)].filter(Boolean).join(" · ");
 function regAdd(p, names, date, time) {
@@ -52,7 +60,8 @@ async function regBulk(p) {
       const got = best.sh.rows.slice(best.ri + 1).filter(r => r && String(r[best.c] || "").trim() && !/^(total|ޖުމްލަ|ޖުމުލަ)/i.test(String(r[best.c]).trim()) && /[A-Za-z\u0780-\u07BF]/.test(String(r[best.c])));
       if (!got.length) throw err("No business names found under the heading in sheet " + best.sh.name);
       const have = new Set(paste.value.split(/\r?\n/).map(docKey)), add = [];
-      got.forEach(r => { const nm = String(r[best.c]).trim(); { const dv = best.dc >= 0 ? String(r[best.dc] ?? "").trim() : "", iso = dv ? toISO(dv.split(/[ T]/)[0]) || toISO(String(Math.floor(Number(dv)) || "")) : "", tm = best.tc >= 0 ? cellHM(r[best.tc]) : (dv ? cellHM(/[ T]/.test(dv) ? dv.split(/[ T]/).slice(1).join(" ") : /^\d{5}\.\d+$/.test(dv) ? dv : "") : ""); (iso || tm) && (upDates[docKey(nm)] = { date: iso, time: tm }); } if (!have.has(docKey(nm)) && !regHas(p, nm)) { have.add(docKey(nm)); add.push(nm); } });
+      const ord = best.dc >= 0 ? dtOrder(got.map(r => r[best.dc])) : "dmy";
+      got.forEach(r => { const nm = String(r[best.c]).trim(); { const x = best.dc >= 0 ? cellDT(r[best.dc], ord) : { date: "", time: "" }, tm = best.tc >= 0 ? cellHM(r[best.tc]) || x.time : x.time; (x.date || tm) && (upDates[docKey(nm)] = { date: x.date, time: tm }); } if (!have.has(docKey(nm)) && !regHas(p, nm)) { have.add(docKey(nm)); add.push(nm); } });
       // Names from earlier projects are ticked; the rest go in the box below.
       const left = add;
       paste.value = [paste.value.trim(), ...left].filter(Boolean).join("\n");
@@ -60,12 +69,12 @@ async function regBulk(p) {
       upNote.className = "pcc-reg-note ok"; upNote.replaceChildren(o("b", {}, `✓ ${add.length} business${add.length === 1 ? "" : "es"} read from the file`), add.length ? o("div", { class: "small", dir: "auto" }, add.join(" · ")) : null, o("div", { class: "small" }, add.length ? "Press Add below to save them to this project." : "Nothing new to add.", skip ? ` ${skip} skipped (already registered or listed twice).` : ""));
     } catch (e) { upNote.className = "pcc-reg-note bad"; upNote.textContent = e.message; }
   };
-  const tplDl = async () => { try { const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date", "Registration time", "Phone", "Remarks"], rows: Array.from({ length: 20 }, (_, i) => [i + 1, "", "", "", "", ""]), widths: [6, 40, 18, 16, 16, 30] }); ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`); } catch (e) { xt(e.message, "err"); } };
+  const tplDl = async () => { try { const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date & time", "Phone", "Remarks"], rows: Array.from({ length: 20 }, (_, i) => [i + 1, "", "", "", ""]), widths: [6, 40, 26, 16, 30] }); ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`); } catch (e) { xt(e.message, "err"); } };
   const paste = o("textarea", { rows: 8, dir: "auto", placeholder: "Paste names here, one per line (e.g. copied from an Excel column) — or upload an Excel file below." });
   const ok = await form("Registered businesses — " + p.ref, [o("div", { style: { gridColumn: "1/-1" } },
     o("p", { class: "muted small" }, "Upload the registration list from Excel, or paste the names (one per line). They are listed in the bids table so only the bid amount and documents need typing. A business that registered but did not submit a bid can be left empty there."),
     o("div", { style: { marginTop: "10px" } }, paste),
-    o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap", alignItems: "center" } }, btn("Upload Excel file…", fromExcel, "small primary"), btn("Download Excel template", tplDl, "small"), o("span", { class: "muted small" }, "Reads the column headed Business name / Name / ނަން (and Registration date / time if there).")),
+    o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap", alignItems: "center" } }, btn("Upload Excel file…", fromExcel, "small primary"), btn("Download Excel template", tplDl, "small"), o("span", { class: "muted small" }, "Reads the column headed Business name / Name / ނަން (and Registration date & time if there — one column, e.g. 11/4/2026, 5:45 AM).")),
     upNote,
     o("div", { class: "row", style: { marginTop: "8px", alignItems: "center", gap: "8px" } }, o("label", { class: "small" }, "Registration date"), date, o("label", { class: "small" }, "Time"), time, o("span", { class: "muted small" }, "(times from the Excel file are used when given)")))], { one: true, ok: "Add",
     check: () => { if (!paste.value.trim()) throw err("Upload an Excel file or paste the names"); } });
@@ -85,7 +94,7 @@ async function regWhenEdit(p, r) {
 }
 async function regExport(p) {
   const bid = new Set((p.bidders || []).map(b => docKey(b.vendor)));
-  const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date", "Registration time", "Bid submitted"], rows: regOf(p).map((r, i) => [i + 1, r.name, r.date ? fd(r.date) : "", hm12(r.time), bid.has(docKey(r.name)) ? "Yes" : "No"]), widths: [6, 40, 18, 16, 14] });
+  const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date & time", "Bid submitted"], rows: regOf(p).map((r, i) => [i + 1, r.name, [r.date ? fd(r.date) : "", hm12(r.time)].filter(Boolean).join(" "), bid.has(docKey(r.name)) ? "Yes" : "No"]), widths: [6, 40, 26, 14] });
   ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`);
 }
 // Before the bid opening: one list of everyone registered. After bids are entered: a progress bar and Submitted a bid / Did not submit lists.
