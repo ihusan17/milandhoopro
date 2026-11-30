@@ -682,5 +682,7 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk-reqon{background:#dcfce7!important;border-color:#86efac!important;color:#166534!important}
 /* ① Opening table: sized to its content (columns together on the right) instead of stretched */
 .pcc-bulk:not(.pcc-bk2) > .t{width:auto;margin-inline-start:0}
-.pcc-bulk:not(.pcc-bk2) .t th,.pcc-bulk:not(.pcc-bk2) .t td{padding-inline:6px}
+.pcc-bulk:not(.pcc-bk2) .t th,.pcc-bulk:not(.pcc-bk2) .t td{padding-inline:18px}
+.pcc-bulk:not(.pcc-bk2) .t td input[list]{min-width:240px}.pcc-bulk:not(.pcc-bk2) .t td input.pcc-acc{min-width:150px}
+.pcc-bulk:not(.pcc-bk2) .t td input:not([list]):not(.pcc-acc):not([type=checkbox]){min-width:90px}
 .pcc-bulk:not(.pcc-bk2) .t td:first-child{width:28px}
