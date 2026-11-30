@@ -47,6 +47,11 @@ async function regBulk(p) {
   const upDates = {}; // registration date and time read from an uploaded sheet, by name
   const NAMEH = /business|company|bidder|contractor|supplier|party|firm|vendor|name|ނަން|ފަރާތ|ކުންފުނި|ވިޔަފާރި/i, DATEH = /date|ތާރީޚް|ތާރީހް/i, TIMEH = /time|ގަޑި/i;
   const upNote = o("div", { class: "pcc-reg-note", style: { display: "none" } });
+  // Date and time for names without one (typed or pasted). Hidden when the file gives every name its own.
+  const dtLbl = o("div", { class: "small", style: { fontWeight: 600 } }, "Registration date and time");
+  const dtBox = o("div", { class: "pcc-reg-dt" }, dtLbl, o("div", { class: "row", style: { gap: "8px", alignItems: "center", flexWrap: "wrap" } }, date, time));
+  const dtSync = () => { const L = paste.value.split(/\r?\n/).map(l => l.split("\t")[0].replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean), miss = L.filter(nm => !(upDates[docKey(nm)] || {}).date).length;
+    dtBox.style.display = L.length && !miss ? "none" : ""; dtLbl.textContent = Object.keys(upDates).length && miss ? `Date and time for the ${miss} name${miss === 1 ? "" : "s"} without one in the file` : "Registration date and time"; };
   const fromExcel = async () => {
     const f = await pickFile(".xlsx,.xlsm"); if (!f) return;
     try {
@@ -64,19 +69,20 @@ async function regBulk(p) {
       got.forEach(r => { const nm = String(r[best.c]).trim(); { const x = best.dc >= 0 ? cellDT(r[best.dc], ord) : { date: "", time: "" }, tm = best.tc >= 0 ? cellHM(r[best.tc]) || x.time : x.time; (x.date || tm) && (upDates[docKey(nm)] = { date: x.date, time: tm }); } if (!have.has(docKey(nm)) && !regHas(p, nm)) { have.add(docKey(nm)); add.push(nm); } });
       // Names from earlier projects are ticked; the rest go in the box below.
       const left = add;
-      paste.value = [paste.value.trim(), ...left].filter(Boolean).join("\n");
+      paste.value = [paste.value.trim(), ...left].filter(Boolean).join("\n"); dtSync();
       const skip = got.length - add.length;
-      upNote.className = "pcc-reg-note ok"; upNote.replaceChildren(o("b", {}, `✓ ${add.length} business${add.length === 1 ? "" : "es"} read from the file`), add.length ? o("div", { class: "small", dir: "auto" }, add.join(" · ")) : null, o("div", { class: "small" }, add.length ? "Press Add below to save them to this project." : "Nothing new to add.", skip ? ` ${skip} skipped (already registered or listed twice).` : ""));
+      upNote.className = "pcc-reg-note ok"; upNote.replaceChildren(o("b", {}, `✓ ${add.length} business${add.length === 1 ? "" : "es"} read from the file`), add.length ? o("div", { class: "small pcc-reg-list2" }, add.map(nm => { const u = upDates[docKey(nm)] || {}; return o("div", {}, o("span", { dir: "auto" }, nm), u.date || u.time ? o("span", { class: "muted" }, " — " + [u.date ? fd(u.date) : "", hm12(u.time)].filter(Boolean).join(" · ")) : o("span", { class: "muted" }, " — no date in the file")); })) : null, o("div", { class: "small" }, add.length ? (add.every(nm => (upDates[docKey(nm)] || {}).date) ? "Dates and times are taken from the file. " : "") + "Press Add below to save them to this project." : "Nothing new to add.", skip ? ` ${skip} skipped (already registered or listed twice).` : ""));
     } catch (e) { upNote.className = "pcc-reg-note bad"; upNote.textContent = e.message; }
   };
   const tplDl = async () => { try { const u8 = await xlsxSimple({ sheet: "Registered", title: [`Registered businesses — ${p.ref}`, (p.nameDv || p.name || "") + (p.advertNo ? "  ·  Iulaan " + p.advertNo : "")], head: ["#", "Business name", "Registration date & time", "Phone", "Remarks"], rows: Array.from({ length: 20 }, (_, i) => [i + 1, "", "", "", ""]), widths: [6, 40, 26, 16, 30] }); ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`); } catch (e) { xt(e.message, "err"); } };
   const paste = o("textarea", { rows: 8, dir: "auto", placeholder: "Paste names here, one per line (e.g. copied from an Excel column) — or upload an Excel file below." });
+  paste.addEventListener("input", () => dtSync());
   const ok = await form("Registered businesses — " + p.ref, [o("div", { style: { gridColumn: "1/-1" } },
     o("p", { class: "muted small" }, "Upload the registration list from Excel, or paste the names (one per line). They are listed in the bids table so only the bid amount and documents need typing. A business that registered but did not submit a bid can be left empty there."),
     o("div", { style: { marginTop: "10px" } }, paste),
     o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap", alignItems: "center" } }, btn("Upload Excel file…", fromExcel, "small primary"), btn("Download Excel template", tplDl, "small"), o("span", { class: "muted small" }, "Reads the column headed Business name / Name / ނަން (and Registration date & time if there — one column, e.g. 11/4/2026, 5:45 AM).")),
     upNote,
-    o("div", { class: "row", style: { marginTop: "8px", alignItems: "center", gap: "8px" } }, o("label", { class: "small" }, "Registration date"), date, o("label", { class: "small" }, "Time"), time, o("span", { class: "muted small" }, "(times from the Excel file are used when given)")))], { one: true, ok: "Add",
+    dtBox)], { one: true, ok: "Add",
     check: () => { if (!paste.value.trim()) throw err("Upload an Excel file or paste the names"); } });
   if (!ok) return;
   const names = [...paste.value.split(/\r?\n/).map(l => l.split("\t")[0].replace(/^\s*\d+[.)]\s*/, "").trim())];

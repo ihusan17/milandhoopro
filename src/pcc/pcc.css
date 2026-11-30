@@ -655,3 +655,4 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk-del{border:0;background:none;cursor:pointer;color:#cbd5e1;font-size:12px;opacity:0}.pcc-bk2 tr:hover .pcc-bk-del{opacity:1}.pcc-bk-del:hover{color:#dc2626}@media(hover:none){.pcc-bk-del{opacity:1}}
 .pcc-bk2 .t td.pcc-bk-dn{min-width:300px}
 .pcc-bk2 input.pcc-bk-dname{text-align:start;unicode-bidi:plaintext}
+.pcc-reg-dt{margin-top:10px;display:grid;gap:6px}.pcc-reg-list2{display:grid;gap:2px;margin:4px 0;max-height:160px;overflow:auto}
