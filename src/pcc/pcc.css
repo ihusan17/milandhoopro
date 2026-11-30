@@ -823,3 +823,4 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk2 .t tr.pcc-bk-op input.pcc-acc{width:175px;max-width:none;font-variant-numeric:tabular-nums}
 .pcc-bulk input.pcc-acc{min-width:175px;font-variant-numeric:tabular-nums}
 .pcc-bk2 .t th.pcc-bk-bn,.pcc-bk2 .t td.pcc-bk-c{min-width:195px}
+.pcc-bk-tl{display:inline-flex;gap:8px}

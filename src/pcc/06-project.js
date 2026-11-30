@@ -471,6 +471,14 @@ async function bidsBulk(p, opt = {}) {
   const addBidder = async () => { const nm = I("", { list: "pcc-vendors3", placeholder: "Business name" });
     if (!(await form("Add a bidder", [["Name", nm], o("p", { class: "muted small", style: { gridColumn: "1/-1" } }, "For a business that is not on the registered list. It is added to the registered businesses when you save.")], { check: () => { const v = nm.value.trim(); if (!v) throw err("Type the business name"); if (findRow(v)) throw err(v + " is already in the table"); } }))) return;
     const r = addRow({ vendor: nm.value.trim() }); setSub(r, true); renum(); step === 2 && drawDocs(); setTimeout(() => { r.els.amount && r.els.amount.focus(); }, 50); };
+  // Evaluation view of what is typed in the box now (not yet saved): a read-only copy of the project with these bids.
+  const viewNow = () => { const num = el => { if (!el) return null; const t = el.value.trim().replace(/,/g, ""); return t === "" || isNaN(Number(t)) ? null : Number(t); };
+    const bids = rows.filter(r => r.els.vendor.value.trim() && r.sub !== false).map(r => ({ vendor: r.els.vendor.value.trim(), amount: num(r.els.amount) == null ? null : Math.round(num(r.els.amount) * 100), duration: num(r.els.duration), experience: num(r.els.experience), tech: num(r.els.tech), fin: num(r.els.fin), scores: Object.fromEntries(COLS.filter(([k]) => k.startsWith("sc:")).map(([k]) => [k.slice(3), num(r.els[k])])), responsive: r.resp.checked, remarks: r.remarks || "" }));
+    if (!bids.length) return xt("No bids yet — mark who submitted and type the amounts", "err");
+    const v = Object.create(p); v.bidders = bids; critApply(v);
+    const R = bids.filter(b => b.responsive !== false), byScore = R.some(b => b.total != null);
+    R.sort((a, b) => (byScore ? (b.total ?? -1) - (a.total ?? -1) : (a.amount ?? Infinity) - (b.amount ?? Infinity))).forEach((b, i) => { b.rank = i + 1; });
+    evalView(v); };
   let step = 1, liveAt = null;
   // Bids saved from the live display: submitted ones fill their rows (Yes), the others are marked No.
   const fromLive = () => { const L = liveBack(p); if (!L) return xt("Nothing saved from the live display for " + p.ref, "err");
@@ -490,7 +498,7 @@ async function bidsBulk(p, opt = {}) {
     openPane,
     listHost,
     docsPane,
-    bkTools(btn("+ Add bidder", () => addBidder(), "small"), [btn("Clear all bids", () => { if (!confirm("Clear the bid details of every row? Registered businesses stay (set to No); rows added by hand are removed. Nothing is saved until you press Save bids.")) return;
+    bkTools(o("span", { class: "pcc-bk-tl" }, btn("+ Add bidder", () => addBidder(), "small"), critsOf(p).length ? btn("👁 View evaluation", () => viewNow(), "small") : null), [btn("Clear all bids", () => { if (!confirm("Clear the bid details of every row? Registered businesses stay (set to No); rows added by hand are removed. Nothing is saved until you press Save bids.")) return;
       rows.slice().forEach(r => { if (!r.reg && !regHas(p, r.els.vendor.value)) { r.tr.remove(); rows.splice(rows.indexOf(r), 1); return; } COLS.forEach(([k]) => { k !== "vendor" && (r.els[k].value = ""); }); Object.values(r.dk).forEach(c => { c.checked = false; }); r.remarks = ""; r.manualOff = false; r.reg = true; setSub(r, false); });
       renum(); autoAll(); step === 2 && drawDocs(); xt("Cleared — press Save bids to keep it, or Cancel to undo"); }, "small danger"), liveBack(p) ? btn("⇩ Import from live display", () => fromLive(), "small") : null, regOf(p).length ? btn("+ Registered businesses", () => { dropEmpty(); const n = regRows(); renum(); redrawAll && redrawAll(); xt(n ? n + " added" : "All registered businesses are already listed"); }, "small") : null, btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), btn("Paste from Excel…", pasteDlg, "small")]),
     )], { one: true, ok: "Save bids",
