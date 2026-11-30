@@ -73,9 +73,9 @@ input:disabled{opacity:.4}
 .bid .r2 input{min-height:38px;padding:6px 8px}
 .add{display:flex;gap:8px;margin-top:10px}
 .evx{position:fixed;inset:0;z-index:50;background:#021412cc;display:grid;place-items:center;padding:24px}.evx[hidden]{display:none}
-.evx-box{background:var(--card,#fff);color:var(--ink);border-radius:18px;width:min(1200px,100%);max-height:100%;display:flex;flex-direction:column;padding:18px 20px;box-shadow:0 20px 60px #0008}
+.evx-box{background:var(--card,#fff);color:var(--ink);border-radius:18px;width:min(1200px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;padding:18px 20px;box-shadow:0 20px 60px #0008}
 .evx-h{display:flex;align-items:center;gap:12px;justify-content:space-between}.evx-h b{font-size:20px}.evx-h span{margin-inline-start:10px;color:var(--mute);font-size:13px}
-.evx-w{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.evx-w{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px;flex:1;min-height:0}
 .evx-t{width:100%;border-collapse:collapse}.evx-t th{position:sticky;top:0;background:var(--card,#fff);font-size:12px;color:var(--mute);padding:9px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
 .evx-t td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:center}.evx-t td.nm{text-align:right;min-width:220px}
 .evx-t input.mny{width:140px;min-height:36px;padding:4px 8px;text-align:right;font-variant-numeric:tabular-nums}.evx-t input[type=number]{width:120px;min-height:36px;padding:4px 8px;text-align:right}.evx-t input.sm{width:72px}
@@ -202,10 +202,10 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .tot .bar{flex:1;height:14px;border-radius:8px;background:#ffffff14;overflow:hidden}
 .tot .bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--teal2),var(--aqua),var(--mint));transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
 .tot b{font:800 30px Sora;width:100px;text-align:right}
-.tr.top{background:linear-gradient(90deg,#f2c14e33,#c9961a22)!important;box-shadow:inset 0 0 0 2px #f2c14e88;overflow:hidden}
-.tr.top .rk{background:var(--gold2);color:#2b1d00}
-.tr.top .tot i{background:linear-gradient(90deg,var(--gold),var(--gold2))}
-.tr.top::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff3 50%,transparent 70%);animation:shine 3.5s ease-in-out infinite}
+.tr.lead{background:linear-gradient(90deg,#f2c14e33,#c9961a22)!important;box-shadow:inset 0 0 0 2px #f2c14e88;overflow:hidden}
+.tr.lead .rk{background:var(--gold2);color:#2b1d00}
+.tr.lead .tot i{background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.tr.lead::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff3 50%,transparent 70%);animation:shine 3.5s ease-in-out infinite}
 .fml{position:absolute;bottom:0;inset-inline:0;font-size:19px;opacity:.7;text-align:center}
 .empty{display:grid;place-items:center;height:400px;font-size:34px;opacity:.6}
 
@@ -224,7 +224,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 
 /* TV-only mode (#tv) */
 body.tvonly{background:#000}
-body.tvonly .top,body.tvonly .console,body.tvonly .cap,body.tvonly .foot{display:none}
+body.tvonly > header.top,body.tvonly .console,body.tvonly .cap,body.tvonly .foot{display:none}
 body.tvonly .wrap{display:block;padding:0;max-width:none}
 body.tvonly .stage{position:fixed;inset:0}
 body.tvonly .bezel{padding:0;border-radius:0;height:100%;background:#000;box-shadow:none}
@@ -460,7 +460,7 @@ function renderTv(){
       let row=trs.querySelector(`[data-id="${x.id}"]`);
       if(!row){row=document.createElement("div");row.dataset.id=x.id;row.className="tr";row.style.transform=`translateY(${i*62+300}px)`;trs.appendChild(row)}
       have.add(String(x.id));
-      row.className="tr"+(i===0?" top":"");
+      row.className="tr"+(i===0?" lead":"");
       row.innerHTML=`<div class="rk">${x.rank}</div><div class="nm">${esc(x.name)}</div><div class="num">${fmt(x.price)}</div><div class="pt">${f2(x.pp)}</div><div class="num">${esc(x.days)}</div><div class="pt">${f2(x.dp)}</div><div class="num">${esc(x.docs||0)}</div><div class="pt">${f2(x.ep)}</div><div class="tot"><span class="bar"><i style="width:${x.tot}%"></i></span><b>${f2(x.tot)}</b></div>`;
       requestAnimationFrame(()=>row.style.transform=`translateY(${i*62}px)`);
     });
