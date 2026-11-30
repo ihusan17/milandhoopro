@@ -771,3 +771,4 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk2 .t thead tr.pcc-bk-res .pcc-tag{font-size:10.5px;padding:1px 7px;white-space:nowrap}
 .pcc-bk2 .t thead tr.pcc-bk-res input[type=checkbox]{width:15px;height:15px}
 .pcc-bk2 .t thead tr.pcc-bk-res .pcc-bk-rl{gap:4px}
+.pcc-bk2 .t thead tr.pcc-bk-res .pcc-bk-rl{display:inline-flex;flex-direction:column;align-items:center;gap:2px;line-height:1.1}
