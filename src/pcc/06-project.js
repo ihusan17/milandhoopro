@@ -545,13 +545,35 @@ function bidsChecklist(p) {
   setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(() => f.remove(), 60000); }, 400);
   xt("Choose “Save as PDF” in the print window to download the checklist");
 }
+// "Documents submitted" in the bid box (design A): summary bar, then the four headings with ✓ ހުށަހަޅާފައި / ✗ ނެތް per item.
+// docs: [[name, checkbox], …]; resp: the Responsive select, set from the compulsory items.
+function docsPanel(p, docs, resp) {
+  const REQ = reqDocsOf(p), isReq = d => REQ.includes(d);
+  const cnt = o("span", { class: "pcc-dp-cnt" }), chip = o("span", { class: "pcc-dp-chip" }), rtag = o("span", { class: "pcc-dp-res" }), heads = {};
+  const sync = () => { const done = docs.filter(([, c]) => c.checked).length, rq = docs.filter(([d]) => isReq(d)), rqd = rq.filter(([, c]) => c.checked).length;
+    cnt.textContent = `${done} of ${docs.length} ticked`; chip.textContent = rq.length ? `★ ${rqd} / ${rq.length} compulsory${rqd === rq.length ? " ✓" : ""}` : "No compulsory items"; chip.classList.toggle("bad", rqd < rq.length);
+    const ok = resp.value === "yes"; rtag.textContent = ok ? "Responsive" : "Not responsive"; rtag.classList.toggle("bad", !ok);
+    Object.entries(heads).forEach(([g, el]) => { const L = docs.filter(([d]) => docGroupOf(p, d) === Number(g)); el.textContent = `${L.filter(([, c]) => c.checked).length}/${L.length}`; }); };
+  const auto = () => { if (REQ.length) resp.value = docs.filter(([d]) => isReq(d)).every(([, c]) => c.checked) ? "yes" : "no"; sync(); };
+  resp.addEventListener("change", sync);
+  const row = ([d, c]) => { const y = o("button", { type: "button", class: "y" }, "✓ ހުށަހަޅާފައި"), n = o("button", { type: "button", class: "n" }, "✗ ނެތް");
+    const paint = () => { y.classList.toggle("on", c.checked); n.classList.toggle("on", !c.checked); };
+    y.onclick = () => { c.checked = true; paint(); auto(); }; n.onclick = () => { c.checked = false; paint(); auto(); }; c.__paint = paint; paint();
+    return o("div", { class: "pcc-dp-row" }, o("span", { class: "pcc-dp-t", dir: "auto" }, d, isReq(d) ? o("b", { class: "pcc-req" }, " ★") : null), o("span", { class: "pcc-yn2", dir: "ltr" }, n, y), o("span", { hidden: true }, c)); };
+  const selReq = btn("★ Select compulsory", () => { docs.forEach(([d, c]) => { if (isReq(d)) { c.checked = true; c.__paint && c.__paint(); } }); auto(); }, "small");
+  const box = o("div", { class: "pcc-dp", style: { gridColumn: "1/-1" } },
+    o("div", { class: "pcc-dp-sum" }, o("div", {}, o("b", {}, "Documents submitted"), " ", cnt), o("div", { class: "pcc-dp-sr" }, REQ.length ? chip : null, rtag, REQ.length ? selReq : null)),
+    ...DOC_GROUPS.map(([g, dv, en]) => { const L = docs.filter(([d]) => docGroupOf(p, d) === g); if (!L.length) return null; heads[g] = o("span", {});
+      return o("div", { class: "pcc-dp-grp pcc-ck-g" + g }, o("div", { class: "pcc-ck-gh" }, o("span", { class: "pcc-bk-gn" }, String(g)), o("b", { class: "dv", dir: "rtl" }, dv), o("small", {}, en, " · ", heads[g])), ...L.map(row)); }));
+  sync(); return box;
+}
 async function bidderEdit(p, b) {
   if (!b && needCrit(p)) return;
   const x = b || {}, ven = I(x.vendor, { list: "pcc-vendors2" }), amt = MI(x.amount), val = I(x.validity, { placeholder: "e.g. 90 days" }), dur = N(x.duration, { min: 0 }), exper = N(x.experience, { min: 0, placeholder: "e.g. 3" }), tech = N(x.tech, { step: .01 }), fin = N(x.fin, { step: .01 }), tot = N(x.total, { step: .01, placeholder: "auto: technical + financial" }), rank = N(x.rank, { min: 1, placeholder: "auto" }), resp = S([["yes", "Responsive"], ["no", "Not responsive"]], x.responsive === false ? "no" : "yes"), rem = o("textarea", { rows: 2, dir: "auto" }), docs = docsOf(p).map(d => [d, o("input", { type: "checkbox", checked: !!(x.docs || {})[d] })]);
   rem.value = x.remarks || "";
   const oth = critsOf(p).filter(c => c.type === "other").map(c => [c, N((x.scores || {})[c.key], { step: .01, min: 0, max: c.weight, placeholder: "out of " + c.weight })]);
   const full = !critsOf(p).length, has = t => full || critHas(p, t);
-  if (!(await form(b ? "Edit bid" : "Add bid", [o("datalist", { id: "pcc-vendors2" }, K.sa().map(v => o("option", { value: v }))), ["Bidder", ven], ["Bid amount (MVR)", amt], has("duration") ? ["Duration offered (days)", dur] : null, has("experience") ? ["Experience (number of similar-work documents)", exper] : null, has("technical") ? [full ? "Technical score" : `Technical (points, out of ${critsOf(p).find(c => c.type === "technical").weight})`, tech] : null, has("financial") ? [full ? "Financial score" : `Financial (points, out of ${critsOf(p).find(c => c.type === "financial").weight})`, fin] : null, ...oth.map(([c, el]) => [`${c.label} (points, out of ${c.weight})`, el]), full ? ["Total score", tot] : null, full ? ["Rank", rank] : null, ["Responsive", resp], ["Remarks", rem], o("div", { class: "pcc-docs", style: { gridColumn: "1/-1" } }, o("label", {}, "Documents submitted"), o("div", { class: "pcc-chks" }, docs.map(([d, c]) => { reqDocsOf(p).includes(d) && (c.onchange = () => { resp.value = docs.filter(([dd]) => reqDocsOf(p).includes(dd)).every(([, cc]) => cc.checked) ? "yes" : "no"; }); return o("label", { class: "pcc-chk" }, c, " ", d, reqDocsOf(p).includes(d) ? o("b", { class: "pcc-req" }, " ★") : null); })), reqDocsOf(p).length ? o("p", { class: "muted small" }, "★ Compulsory — Responsive changes to Not responsive when one of these is not ticked.") : null)], { check: () => { if (!ven.value.trim()) throw err("Type the bidder"); parseMoney(amt, "Bid amount"); } }))) return;
+  if (!(await form(b ? "Edit bid" : "Add bid", [o("datalist", { id: "pcc-vendors2" }, K.sa().map(v => o("option", { value: v }))), ["Bidder", ven], ["Bid amount (MVR)", amt], has("duration") ? ["Duration offered (days)", dur] : null, has("experience") ? ["Experience (number of similar-work documents)", exper] : null, has("technical") ? [full ? "Technical score" : `Technical (points, out of ${critsOf(p).find(c => c.type === "technical").weight})`, tech] : null, has("financial") ? [full ? "Financial score" : `Financial (points, out of ${critsOf(p).find(c => c.type === "financial").weight})`, fin] : null, ...oth.map(([c, el]) => [`${c.label} (points, out of ${c.weight})`, el]), full ? ["Total score", tot] : null, full ? ["Rank", rank] : null, ["Responsive", resp], ["Remarks", rem], docsPanel(p, docs, resp)], { check: () => { if (!ven.value.trim()) throw err("Type the bidder"); parseMoney(amt, "Bid amount"); } }))) return;
   save(() => {
     need("pdocs");
     const nn = el => (el.value === "" ? null : Number(el.value)), v = { vendor: ven.value.trim(), amount: parseMoney(amt, "Bid amount"), validity: val.value.trim(), duration: nn(dur), experience: nn(exper), tech: nn(tech), fin: nn(fin), total: nn(tot), rank: nn(rank), responsive: resp.value === "yes", remarks: rem.value.trim(), docs: Object.fromEntries(docs.map(([d, c]) => [d, c.checked])) };

@@ -806,3 +806,16 @@ body.pcc-noscroll{overflow:hidden}
 .modal .pcc-bulk.pcc-bk2{max-height:calc(96vh - 165px)}
 .pcc-bulk.pcc-bk2 .t th.pcc-bk-bn,.pcc-bulk.pcc-bk2 .t th.pcc-bk-off{opacity:1!important;color:#0f172a}
 .modal:has(.pcc-evview){width:min(1300px,96vw);max-width:96vw}.pcc-evview{max-height:72vh;overflow:auto}
+/* Bid box — Documents submitted (design A) */
+.modal:has(.pcc-dp){width:min(980px,96vw);max-width:96vw}
+.pcc-dp{margin-top:6px}
+.pcc-dp-sum{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f8fafc;border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.pcc-dp-sum b{font-size:15px}.pcc-dp-cnt{color:var(--muted,#64748b);font-size:12px;margin-inline-start:6px}
+.pcc-dp-sr{display:flex;gap:6px;align-items:center}
+.pcc-dp-chip,.pcc-dp-res{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;background:#dcfce7;color:#166534}.pcc-dp-res{background:#16a34a;color:#fff}
+.pcc-dp-chip.bad{background:#fee2e2;color:#991b1b}.pcc-dp-res.bad{background:#dc2626;color:#fff}
+.pcc-dp-grp{border-top:1px solid #f1f5f9;padding:4px 0 8px}
+.pcc-dp-row{display:flex;align-items:center;gap:10px;direction:rtl;padding:6px 8px;border-radius:10px;border-right:3px solid var(--gc);margin-bottom:2px}
+.pcc-dp-row:nth-child(even){background:#f8fafc}
+.pcc-dp-t{flex:1;font-family:'Faruma','Noto Sans Thaana',inherit;font-size:14px;text-align:right;unicode-bidi:plaintext}
+.pcc-dp-grp{--gc:#dc2626}.pcc-dp-grp.pcc-ck-g2{--gc:#d97706}.pcc-dp-grp.pcc-ck-g3{--gc:#2563eb}.pcc-dp-grp.pcc-ck-g4{--gc:#7c3aed}.pcc-dp-grp .pcc-bk-gn{background:var(--gc)}
