@@ -6,7 +6,7 @@ function livePayload(p) {
   return {
     meta: { ref: p.ref, title: `${p.ref} · ${p.nameEn || p.name || ""}`.trim(), office: f.nameDv, iul: p.advertNo || "", proj: p.nameDv || p.name || "", date: d, time: p.bidOpeningTime || "", place: f.placeDv, sample: false },
     w: C.length ? { p: w("price"), d: w("duration"), e: w("experience"), m: isFinite(per) && per > 0 ? per : 2 } : { p: 75, d: 15, e: 10, m: 2 },
-    bids: [...(p.bidders || []).map(b => ({ name: b.vendor || "", sub: true, price: b.amount == null ? "" : b.amount / 100, days: b.duration ?? "", docs: b.experience ?? "" })), ...regOf(p).filter(r => !(p.bidders || []).some(b => docKey(b.vendor) === docKey(r.name))).map(r => ({ name: r.name, sub: false, price: "", days: "", docs: "" }))].map((b, i) => ({ id: i + 1, ...b }))
+    bids: [...(p.bidders || []).map(b => ({ name: b.vendor || "", sub: true, price: b.amount == null ? "" : b.amount / 100, days: b.duration ?? "", docs: b.experience ?? "", ...(b.responsive === false ? { dq: true, dqr: b.remarks || "" } : {}) })), ...regOf(p).filter(r => !(p.bidders || []).some(b => docKey(b.vendor) === docKey(r.name))).map(r => ({ name: r.name, sub: false, price: "", days: "", docs: "" }))].map((b, i) => ({ id: i + 1, ...b }))
   };
 }
 const liveUrl = (q = "", h = "") => new URL("live-bid.html" + q + h, location.href).href;

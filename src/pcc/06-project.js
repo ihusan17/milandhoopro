@@ -378,7 +378,7 @@ async function bidsBulk(p, opt = {}) {
   let step = 1, liveAt = null;
   // Bids saved from the live display: submitted ones fill their rows (Yes), the others are marked No.
   const fromLive = () => { const L = liveBack(p); if (!L) return xt("Nothing saved from the live display for " + p.ref, "err");
-    const list = L.bids.filter(b => b.sub).map(b => ({ vendor: b.name, amount: b.price, duration: b.days, experience: b.docs }));
+    const list = L.bids.filter(b => b.sub).map(b => ({ vendor: b.name, amount: b.price, duration: b.days, experience: b.docs, ...(b.dq ? { responsive: false, dq: true, remarks: b.dqr || "Disqualified" } : { responsive: true }) }));
     const [up, add] = merge(list); list.forEach(v => { const r = findRow(v.vendor); r && setSub(r, true); });
     L.bids.filter(b => !b.sub).forEach(b => { const r = findRow(b.name); r && !r.b && setSub(r, false); });
     liveAt = L.at; renum(); step === 2 && drawDocs(); xt(`Live display: ${add} added, ${up} updated — tick the documents in step ② and Save bids`); };
