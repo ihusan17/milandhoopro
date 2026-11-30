@@ -711,3 +711,8 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk-gn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--gc);color:#fff;font-weight:800;font-size:13px;flex:none}
 .pcc-bk-gsel{font-size:11px;padding:2px 4px;min-height:28px;max-width:120px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--muted,#64748b);opacity:0}.pcc-bk2 tr:hover .pcc-bk-gsel,.pcc-bk-gsel:focus{opacity:1}@media(hover:none){.pcc-bk-gsel{opacity:1}}
 .pcc-bk2 .t tr.pcc-bk-add td.pcc-bk-dn{padding-top:4px;padding-bottom:8px}
+/* Documents check: sized to its content (not stretched), document column fixed, bidder columns even */
+.pcc-bk2 .t{width:max-content!important;min-width:0!important;table-layout:auto}
+.pcc-bk2 .t td.pcc-bk-dn,.pcc-bk2 .t th.pcc-bk-dn{width:460px;min-width:460px;max-width:460px}
+.pcc-bk2 .t th.pcc-bk-bn,.pcc-bk2 .t td.pcc-bk-c{width:150px;min-width:150px;max-width:180px}
+.pcc-bk2 .t th.pcc-bk-bn{white-space:normal;line-height:1.3}
