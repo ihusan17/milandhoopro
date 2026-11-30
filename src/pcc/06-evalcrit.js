@@ -88,7 +88,7 @@ async function critEdit(p) {
 // Card on the Summary: the criteria as chips, and the actions.
 function critCard(p) {
   const C = critsOf(p), ed = can("pdocs") && !p.__ro;
-  return o("div", { class: "card pcc-crit" }, o("div", { class: "row", style: { alignItems: "center" } }, o("h3", { style: { margin: 0 } }, "Evaluation criteria"), o("div", { class: "grow right pcc-acts" }, ed ? btn(C.length ? "Change criteria" : "Set criteria", () => critEdit(p), C.length ? "small" : "small primary") : null, C.length && (p.bidders || []).length ? (() => { const sel = S(EVAL_DESIGNS, evalDesign(), { class: "pcc-evd", title: "Sheet design" }); sel.onchange = () => save(() => { Z().evalDesign = sel.value; }, "Sheet design: " + sel.selectedOptions[0].textContent); return o("span", { class: "pcc-evd-w" }, sel, btn("Evaluation sheet (Excel)", () => critSheet(p, sel.value).catch(e => xt(e.message, "err")), "small primary")); })() : null)),
+  return o("div", { class: "card pcc-crit" }, o("div", { class: "row", style: { alignItems: "center" } }, o("h3", { style: { margin: 0 } }, "Evaluation criteria"), o("div", { class: "grow right pcc-acts" }, ed ? btn(C.length ? "Change criteria" : "Set criteria", () => critEdit(p), C.length ? "small" : "small primary") : null, C.length && (p.bidders || []).length ? (() => { const sel = S(EVAL_DESIGNS, evalDesign(), { class: "pcc-evd", title: "Sheet design" }); sel.onchange = () => save(() => { Z().evalDesign = sel.value; }, "Sheet design: " + sel.selectedOptions[0].textContent); return o("span", { class: "pcc-evd-w" }, btn("👁 View evaluation", () => evalView(p), "small"), sel, btn("Evaluation sheet (Excel)", () => critSheet(p, sel.value).catch(e => xt(e.message, "err")), "small primary")); })() : null)),
     C.length ? o("div", { class: "pcc-crit-chips" }, C.map(c => o("span", { class: "pcc-crit-chip t-" + c.type }, o("b", {}, c.weight + "%"), o("span", {}, c.label || critType(c.type)[1]), o("span", { dir: "rtl", lang: "dv" }, c.labelDv || critType(c.type)[2]), critType(c.type)[3] === "per" ? o("small", {}, `${c.per || 1} marks / document`) : null)))
       : o("p", { class: "muted small" }, "No criteria yet. Set them (e.g. Price 75%, Duration 15%, Experience 10%) and each bidder's points and rank are worked out from the bids received."));
 }
@@ -104,6 +104,34 @@ function critData(p, d) {
   (d.bidders || []).forEach((r, i) => { const b = B[i]; if (!b) return; C.forEach(c => { const v = (b.points || {})[c.key]; r[c.key + "_points"] = v == null ? "" : Number(v).toFixed(2); r.__num && (r.__num[c.key + "_points"] = v ?? null); }); });
 }
 
+// Evaluation on screen (no download): the council form layout — right to left, # and bidder, then per
+// criterion the value and the points, total and rank; not-responsive bids last, marked ޑިސްކޮލިފައި.
+function evalViewHtml(p) {
+  const C = critsOf(p); critApply(p);
+  const resp = (p.bidders || []).filter(b => b.responsive !== false).sort((a, b) => (a.rank || 99) - (b.rank || 99)), dq = (p.bidders || []).filter(b => b.responsive === false), B = [...resp, ...dq];
+  const esc = t => String(t ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+  const val = (b, c) => { const v = critValue(b, c); return v == null ? "—" : c.type === "price" ? ht(v * 100) : String(v); };
+  const f2 = v => v == null ? "—" : Number(v).toFixed(2);
+  const head1 = `<tr><th rowspan="2">#</th><th rowspan="2">ބިޑް ހުށަހެޅި ފަރާތް</th>${C.map(c => `<th colspan="2">${esc(c.labelDv || critType(c.type)[2] || c.label)} <span class="w">${c.weight}%</span></th>`).join("")}<th rowspan="2">ޖުމްލަ<br><span class="w">/ 100</span></th><th rowspan="2">ދަރަޖަ</th></tr>`;
+  const head2 = `<tr>${C.map(c => `<th class="s">${c.type === "price" ? "އަގު (ރ.)" : c.type === "duration" ? "ދުވަސް" : c.type === "experience" ? "ލިޔުން" : "ވެލިއު"}</th><th class="s">ޕޮއިންޓް</th>`).join("")}</tr>`;
+  const rows = B.map((b, i) => { const dqd = b.responsive === false, win = !dqd && b.rank === 1;
+    return `<tr class="${dqd ? "dq" : win ? "win" : ""}"><td>${i + 1}</td><td class="nm">${esc(b.vendor)}</td>${C.map(c => `<td class="n">${val(b, c)}</td><td class="n pt">${dqd ? "—" : f2((b.points || {})[c.key])}</td>`).join("")}<td class="n tot">${dqd ? "ޑިސްކޮލިފައި" : f2(b.total)}</td><td class="rk">${dqd ? "—" : (b.rank ?? "—")}</td></tr>` + (dqd && b.remarks ? `<tr class="dqr"><td></td><td colspan="${C.length * 2 + 3}">${esc(b.remarks)}</td></tr>` : ""); }).join("");
+  const f = OFF();
+  return `<div class="ev-doc" dir="rtl"><div class="ev-h"><div><b>${esc(f.nameDv || "")}</b><div>${esc(p.nameDv || p.name || "")}</div></div><div class="ev-meta" dir="ltr">${esc(p.ref)}${p.advertNo ? " · Iulaan " + esc(p.advertNo) : ""}<br>${esc(critLine(p))}</div></div>
+    <table class="ev-t"><thead>${head1}${head2}</thead><tbody>${rows || `<tr><td colspan="${C.length * 2 + 4}">No bids</td></tr>`}</tbody></table>
+    <div class="ev-f" dir="ltr">Responsive: ${resp.length} · Not responsive: ${dq.length}${resp[0] ? ` · Highest total: <b><bdi>${esc(resp[0].vendor)}</bdi></b> (${f2(resp[0].total)})` : ""}</div></div>`;
+}
+const EVAL_VIEW_CSS = `.ev-doc{font-family:Faruma,'Noto Sans Thaana',Inter,sans-serif;color:#0f172a}.ev-h{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:12px}.ev-h b{font-size:16px}.ev-meta{font:12px Inter,sans-serif;color:#475569;text-align:left}
+.ev-t{border-collapse:collapse;width:100%;font-size:14px}.ev-t th,.ev-t td{border:1px solid #94a3b8;padding:6px 8px;text-align:center}.ev-t th{background:#e2f2ef;font-weight:700}.ev-t th.s{background:#f1f5f9;font-size:12.5px}.ev-t .w{font:600 11px Inter,sans-serif;color:#0f766e}
+.ev-t td.nm{text-align:right;font-weight:700;min-width:180px}.ev-t td.n{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}.ev-t td.pt{color:#0f766e}.ev-t td.tot{font-weight:800}.ev-t td.rk{font:800 14px Inter,sans-serif}
+.ev-t tr.win td{background:#fef9c3}.ev-t tr.win td.rk{color:#a16207}.ev-t tr.dq td{color:#b91c1c;background:#fef2f2}.ev-t tr.dqr td{font-size:12px;color:#991b1b;text-align:right;background:#fff7f7}
+.ev-f{margin-top:10px;font:13px Inter,sans-serif;color:#334155}`;
+function evalView(p) {
+  if (!critsOf(p).length) return xt("Set the evaluation criteria first", "err");
+  const box = o("div", { class: "pcc-evview" }); box.innerHTML = `<style>${EVAL_VIEW_CSS}</style>` + evalViewHtml(p);
+  const pr = () => { const w = window.open("", "_blank"); if (!w) return xt("Allow pop-ups to print", "err"); w.document.write(`<!doctype html><meta charset="utf-8"><title>Evaluation — ${p.ref}</title><style>@page{size:A4 landscape;margin:12mm}body{margin:0}${EVAL_VIEW_CSS}</style>${evalViewHtml(p)}`); w.document.close(); setTimeout(() => { w.focus(); w.print(); }, 300); };
+  Mt("Bid evaluation — " + p.ref, [box], [{ label: "Print", value: !1, onClick: () => { pr(); return !1; } }, { label: "Close", value: !0, primary: !0 }]);
+}
 // Evaluation sheet (Excel). Laid out like the council's Bid Evaluation Form: columns read from
 // right to left (#, name, then for each criterion the value and the points, then the total), two
 // heading rows, live formulas (MIN(...)/value × weight, MIN(documents × marks, weight), SUM), the

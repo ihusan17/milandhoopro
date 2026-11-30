@@ -805,3 +805,4 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk2 .pcc-bk-oplab{align-items:flex-start;direction:rtl}.pcc-bk2 .pcc-bk-oplab small{direction:ltr}
 .modal .pcc-bulk.pcc-bk2{max-height:calc(96vh - 165px)}
 .pcc-bulk.pcc-bk2 .t th.pcc-bk-bn,.pcc-bulk.pcc-bk2 .t th.pcc-bk-off{opacity:1!important;color:#0f172a}
+.modal:has(.pcc-evview){width:min(1300px,96vw);max-width:96vw}.pcc-evview{max-height:72vh;overflow:auto}
