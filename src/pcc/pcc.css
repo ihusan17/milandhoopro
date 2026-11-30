@@ -771,4 +771,10 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk2 .t thead tr.pcc-bk-res .pcc-tag{font-size:10.5px;padding:1px 7px;white-space:nowrap}
 .pcc-bk2 .t thead tr.pcc-bk-res input[type=checkbox]{width:15px;height:15px}
 .pcc-bk2 .t thead tr.pcc-bk-res .pcc-bk-rl{gap:4px}
-.pcc-bk2 .t thead tr.pcc-bk-res .pcc-bk-rl{display:inline-flex;flex-direction:column;align-items:center;gap:2px;line-height:1.1}
+
+
+/* Result row at the bottom of the table: small tag and tick box */
+.pcc-bk2 .t tr.pcc-bk-resbot td{background:#f8fafc!important;border-top:2px solid #e2e8f0;padding-top:6px;padding-bottom:6px;font-size:12px}
+.pcc-bk2 .t tr.pcc-bk-resbot .pcc-tag{font-size:10.5px;padding:1px 7px;white-space:nowrap}
+.pcc-bk2 .t tr.pcc-bk-resbot input[type=checkbox]{width:15px;height:15px}
+.pcc-bk2 .t tr.pcc-bk-resbot .pcc-bk-rl{gap:5px}
