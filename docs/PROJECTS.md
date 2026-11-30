@@ -632,8 +632,8 @@ On the procurement plan page, click **In plan**, **Added during the year** or **
 
 ## Registered businesses (Bid evaluation tab)
 Each project keeps the list of businesses that registered for its Iulaan.
-- **+ Add in bulk**: tick businesses from earlier projects (any business that registered, bid or was contractor on another project; shops and suppliers from the purchase vendor list are not shown), with search, project-type filter and "Tick all shown"; and/or paste names one per line. Set the registration date.
-- **Upload Excel file…** (inside Add in bulk): reads the column headed Business name / Name / ނަން, and Registration date if present. Names from earlier projects are ticked, new ones go in the paste box to check before adding; repeats, already-registered names and Total rows are skipped. **Download Excel template** gives a blank sheet (#, Business name, Registration date, Phone, Remarks).
+- **+ Add in bulk**: upload the registration list from Excel or paste the names one per line (no pick list). Set the registration date and time.
+- **Upload Excel file…** (inside Add in bulk): reads the column headed Business name / Name / ނަން, and Registration date if present. The names go in the box to check before adding; repeats, already-registered names and Total rows are skipped. **Download Excel template** gives a blank sheet (#, Business name, Registration date, Phone, Remarks).
 - **+ Add one**: add a single business by hand. ✕ on a chip removes it.
 - The bids table opens with every registered business already listed. Type the bid details for those that submitted; rows left empty are saved as "not submitted". "+ Add row" still adds a bidder by hand, and a bidder typed by hand is added to the registered list.
 - Chips turn green with ✓ once a bid is entered. The live display gets registered businesses that did not bid as not submitted.
