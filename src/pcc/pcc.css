@@ -751,3 +751,9 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-ck-row input.dv{flex:1;min-height:34px}.pcc-ck-row select{max-width:120px;font-size:12px;min-height:32px}.pcc-ck-row .btn{min-width:32px}
 .pcc-ck-add{display:flex;gap:6px;direction:rtl;margin-top:6px}.pcc-ck-add input{flex:1;border-style:dashed!important}
 .pcc-ck-saveas{gap:8px;margin-top:10px}.pcc-ck-saveas input{flex:1;max-width:340px}
+/* Select compulsory + Result rows at the top: the whole heading block stays in view */
+.pcc-bk2 .t thead{position:sticky;top:0;z-index:5;background:var(--card,#fff);box-shadow:0 2px 0 #e2e8f0}
+.pcc-bk2 .t thead th,.pcc-bk2 .t thead td{position:static!important;background:var(--card,#fff)}
+.pcc-bk2 .t thead th.pcc-bk-dn,.pcc-bk2 .t thead td.pcc-bk-dn{position:sticky!important;right:0;z-index:6}
+.pcc-bk2 .t thead tr.pcc-bk-all td{background:#f8fafc;padding-top:6px;padding-bottom:6px}
+.pcc-bk2 .t thead tr.pcc-bk-res td{background:#f8fafc;border-bottom:2px solid #e2e8f0}
