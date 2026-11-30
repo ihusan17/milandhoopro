@@ -115,21 +115,22 @@ function evalViewHtml(p) {
   const head1 = `<tr><th rowspan="2">#</th><th rowspan="2">ބިޑް ހުށަހެޅި ފަރާތް</th>${C.map(c => `<th colspan="2">${esc(c.labelDv || critType(c.type)[2] || c.label)} <span class="w">${c.weight}%</span></th>`).join("")}<th rowspan="2">ޖުމްލަ<br><span class="w">/ 100</span></th><th rowspan="2">ދަރަޖަ</th></tr>`;
   const head2 = `<tr>${C.map(c => `<th class="s">${c.type === "price" ? "އަގު (ރ.)" : c.type === "duration" ? "ދުވަސް" : c.type === "experience" ? "ލިޔުން" : "ވެލިއު"}</th><th class="s">ޕޮއިންޓް</th>`).join("")}</tr>`;
   const rows = B.map((b, i) => { const dqd = b.responsive === false, win = !dqd && b.rank === 1;
-    return `<tr class="${dqd ? "dq" : win ? "win" : ""}"><td>${i + 1}</td><td class="nm">${esc(b.vendor)}</td>${C.map(c => `<td class="n">${val(b, c)}</td><td class="n pt">${dqd ? "—" : f2((b.points || {})[c.key])}</td>`).join("")}<td class="n tot">${dqd ? "ޑިސްކޮލިފައި" : f2(b.total)}</td><td class="rk">${dqd ? "—" : (b.rank ?? "—")}</td></tr>` + (dqd && b.remarks ? `<tr class="dqr"><td></td><td colspan="${C.length * 2 + 3}">${esc(b.remarks)}</td></tr>` : ""); }).join("");
+    return `<tr class="${dqd ? "dq" : win ? "win" : ""}"><td>${i + 1}</td><td class="nm">${esc(b.vendor)}</td>${C.map(c => `<td class="n">${val(b, c)}</td><td class="n pt">${dqd ? "—" : f2((b.points || {})[c.key])}</td>`).join("")}<td class="${dqd ? "tot dvt" : "n tot"}">${dqd ? "ޑިސްކޮލިފައި" : f2(b.total)}</td><td class="rk">${dqd ? "—" : (b.rank ?? "—")}</td></tr>` + (dqd && b.remarks ? `<tr class="dqr"><td></td><td colspan="${C.length * 2 + 3}">${esc(b.remarks)}</td></tr>` : ""); }).join("");
   const f = OFF();
   return `<div class="ev-doc" dir="rtl"><div class="ev-h"><div><b>${esc(f.nameDv || "")}</b><div>${esc(p.nameDv || p.name || "")}</div></div><div class="ev-meta" dir="ltr">${esc(p.ref)}${p.advertNo ? " · Iulaan " + esc(p.advertNo) : ""}<br>${esc(critLine(p))}</div></div>
     <table class="ev-t"><thead>${head1}${head2}</thead><tbody>${rows || `<tr><td colspan="${C.length * 2 + 4}">No bids</td></tr>`}</tbody></table>
-    <div class="ev-f" dir="ltr">Responsive: ${resp.length} · Not responsive: ${dq.length}${resp[0] ? ` · Highest total: <b><bdi>${esc(resp[0].vendor)}</bdi></b> (${f2(resp[0].total)})` : ""}</div></div>`;
+    <div class="ev-f" dir="ltr">Responsive: ${resp.length} · Not responsive: ${dq.length}${resp[0] ? ` · Highest total: <b><bdi class="dvt">${esc(resp[0].vendor)}</bdi></b> (${f2(resp[0].total)})` : ""}</div></div>`;
 }
 const EVAL_VIEW_CSS = `.ev-doc{font-family:Faruma,'Noto Sans Thaana',Inter,sans-serif;color:#0f172a}.ev-h{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:12px}.ev-h b{font-size:16px}.ev-meta{font:12px Inter,sans-serif;color:#475569;text-align:left}
 .ev-t{border-collapse:collapse;width:100%;font-size:14px}.ev-t th,.ev-t td{border:1px solid #94a3b8;padding:6px 8px;text-align:center}.ev-t th{background:#e2f2ef;font-weight:700}.ev-t th.s{background:#f1f5f9;font-size:12.5px}.ev-t .w{font:600 11px Inter,sans-serif;color:#0f766e}
 .ev-t td.nm{text-align:right;font-weight:700;min-width:180px}.ev-t td.n{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}.ev-t td.pt{color:#0f766e}.ev-t td.tot{font-weight:800}.ev-t td.rk{font:800 14px Inter,sans-serif}
 .ev-t tr.win td{background:#fef9c3}.ev-t tr.win td.rk{color:#a16207}.ev-t tr.dq td{color:#b91c1c;background:#fef2f2}.ev-t tr.dqr td{font-size:12px;color:#991b1b;text-align:right;background:#fff7f7}
-.ev-f{margin-top:10px;font:13px Inter,sans-serif;color:#334155}`;
+.ev-f{margin-top:10px;font:13px Inter,sans-serif;color:#334155}.ev-doc .dvt{font-family:Faruma,'Noto Sans Thaana',sans-serif;font-weight:700}`;
 function evalView(p) {
   if (!critsOf(p).length) return xt("Set the evaluation criteria first", "err");
   const box = o("div", { class: "pcc-evview" }); box.innerHTML = `<style>${EVAL_VIEW_CSS}</style>` + evalViewHtml(p);
-  const pr = () => { const w = window.open("", "_blank"); if (!w) return xt("Allow pop-ups to print", "err"); w.document.write(`<!doctype html><meta charset="utf-8"><title>Evaluation — ${p.ref}</title><style>@page{size:A4 landscape;margin:12mm}body{margin:0}${EVAL_VIEW_CSS}</style>${evalViewHtml(p)}`); w.document.close(); setTimeout(() => { w.focus(); w.print(); }, 300); };
+  const pr = () => { const w = window.open("", "_blank"); if (!w) return xt("Allow pop-ups to print", "err"); const faces = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch (e) { return []; } }).filter(r => r.type === 5 && /Faruma|Thaana/i.test(r.style.getPropertyValue("font-family"))).map(r => r.cssText).join("\n");
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>Evaluation — ${p.ref}</title><style>${faces}@page{size:A4 landscape;margin:12mm}body{margin:0}${EVAL_VIEW_CSS}</style>${evalViewHtml(p)}`); w.document.close(); (w.document.fonts ? w.document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => { w.focus(); w.print(); }, 150)); };
   Mt("Bid evaluation — " + p.ref, [box], [{ label: "Print", value: !1, onClick: () => { pr(); return !1; } }, { label: "Close", value: !0, primary: !0 }]);
 }
 // Evaluation sheet (Excel). Laid out like the council's Bid Evaluation Form: columns read from
