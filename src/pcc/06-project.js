@@ -298,15 +298,34 @@ async function bidsBulk(p, opt = {}) {
   const drawHead = () => head.replaceChildren(o("tr", {}, o("th", {}, "#"), COLS.map(([, l]) => o("th", { class: "pcc-bk-dvh", lang: "dv", dir: "rtl" }, l)), o("th", { class: "pcc-bk-dvh", lang: "dv", dir: "rtl" }, "ބިޑް ހުށަހެޅި"), o("th", {})));
   // Step 2: the documents check — documents down, the bidders who submitted across.
   const docsPane = o("div", { class: "pcc-bulk pcc-bk2" });
+  // Saved checklists (e.g. "Works", "Goods") that any project can load: Z().docLists = [{ name, items: [{ name, req }] }].
+  const listHost = o("div", { class: "pcc-bk-listhost", style: { display: "none" } });
+  const LISTS = () => (Z().docLists = Z().docLists || []);
+  const loadList = items => { const old = DOCS; DOCS = items.map(it => { const prev = old.find(d => docKey(d.name) === docKey(it.name)); return prev ? { ...prev, req: !!it.req } : { id: uid(), name: it.name, orig: it.name, req: !!it.req }; }); rows.forEach(ensureDk); autoAll(); drawDocs(); };
+  const listBar = () => { const sel = S([["", "Load a checklist…"], ["__std", "Standard list"], ...LISTS().map((l, i) => [String(i), `${l.name} (${l.items.length})`])], "", { style: { width: "auto", minWidth: "200px" } });
+    sel.onchange = () => { const v = sel.value; if (!v) return; if (v === "__std") loadList(BIDDOCS.map(n => ({ name: n, req: false }))); else { const l = LISTS()[Number(v)]; l && loadList(l.items); } xt("Checklist loaded — " + DOCS.length + " items"); };
+    const saveAs = btn("Save as checklist…", async () => { const nm = I("", { placeholder: "e.g. Works — Bid Committee" }); const L0 = LISTS();
+      if (!(await form("Save this checklist", [["Name", nm], o("p", { class: "muted small", style: { gridColumn: "1/-1" } }, DOCS.length + " items: " + DOCS.map(d => d.name + (d.req ? " ★" : "")).join(" · "))], { check: () => { if (!nm.value.trim()) throw err("Type a name"); } }))) return;
+      save(() => { const it = DOCS.map(d => ({ name: d.name.trim(), req: !!d.req })), k = L0.findIndex(l => docKey(l.name) === docKey(nm.value)); k >= 0 ? (L0[k].items = it) : L0.push({ name: nm.value.trim(), items: it }); }, "Checklist saved"); drawDocs(); }, "small");
+    return o("div", { class: "row pcc-bk-lists" }, o("b", { class: "small" }, "Checklist:"), sel, saveAs, kbToggle(), o("span", { class: "muted small" }, "Type items in Dhivehi or English · ★ = compulsory · saved with this project when you Save bids")); };
+  const nameCell = d => { const inp = DVI(d.name, { dir: "auto", class: "dv pcc-bk-dname" }); inp.oninput = () => { d.name = inp.value; };
+    const star = o("button", { type: "button", class: "pcc-bk-star" + (d.req ? " on" : ""), title: d.req ? "Compulsory — click to make optional" : "Optional — click to make compulsory" }, "★");
+    star.onclick = () => { d.req = !d.req; rows.forEach(r => { r.manualOff = false; }); autoAll(); drawDocs(); };
+    const x = o("button", { type: "button", class: "pcc-bk-del", title: "Remove this item" }, "✕");
+    x.onclick = () => { if (rows.some(r => r.dk[d.id] && r.dk[d.id].checked) && !confirm(`Remove "${d.name}"? Its ticks are removed too.`)) return; DOCS = DOCS.filter(z => z !== d); autoAll(); drawDocs(); };
+    return o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, star, inp, x)); };
+  const addItem = () => { const inp = DVI("", { dir: "auto", class: "dv pcc-bk-dname", placeholder: "+ ލިޔުމެއް އިތުރުކުރައްވާ / add an item" }); const go = () => { const v = inp.value.trim(); if (!v) return; if (DOCS.some(d => docKey(d.name) === docKey(v))) return xt(v + " is already in the list", "err"); DOCS.push({ id: uid(), name: v, orig: v, req: false }); rows.forEach(ensureDk); drawDocs(); setTimeout(() => { const n = docsPane.querySelector(".pcc-bk-add input"); n && n.focus(); }, 0); };
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
+    return o("tr", { class: "pcc-bk-add" }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, inp, btn("Add", go, "small"))), o("td", { colspan: 99 })); };
   const drawDocs = () => {
     const B = rows.filter(r => r.sub && r.els.vendor.value.trim()); B.forEach(ensureDk);
-    if (!B.length) return docsPane.replaceChildren(o("p", { class: "muted small", style: { padding: "14px" } }, "No bids yet — mark who submitted in step 1."));
     const allBtn = r => btn("All ✓", () => { const on = !DOCS.every(d => r.dk[d.id].checked); DOCS.forEach(d => { r.dk[d.id].checked = on; }); r.manualOff = false; autoResp(r); drawDocs(); }, "small");
-    const T = o("table", { class: "t" }, o("thead", {}, o("tr", {}, o("th", { class: "pcc-bk-dn" }, "Document"), B.map(r => o("th", { class: "pcc-bk-bn", dir: "auto" }, r.els.vendor.value.trim())))),
-      o("tbody", {}, DOCS.map(d => o("tr", {}, o("td", { class: "pcc-bk-dn", dir: "auto", title: d.req ? "Compulsory — a bid without it is not responsive" : "" }, d.name, d.req ? o("b", { class: "pcc-req" }, " ★") : null), B.map(r => { const td = docCell(r, d); r.dk[d.id].onchange = () => { autoResp(r); resLbl(r); td.classList.toggle("miss", d.req && !r.dk[d.id].checked); }; return td; }))),
-        o("tr", { class: "pcc-bk-all" }, o("td", { class: "pcc-bk-dn" }, "Tick all"), B.map(r => o("td", { class: "pcc-bk-c" }, allBtn(r)))),
-        o("tr", { class: "pcc-bk-res" }, o("td", { class: "pcc-bk-dn" }, "Result"), B.map(r => { autoResp(r); r.resEl = o("span", {}); resLbl(r); r.resp.onchange = () => { r.manualOff = !r.resp.checked && DOCS.filter(d => d.req).every(d => r.dk[d.id] && r.dk[d.id].checked); resLbl(r); }; return o("td", { class: "pcc-bk-c" }, o("label", { class: "pcc-bk-rl", title: "Untick for other reasons (e.g. a late bid) and type the reason in Remarks" }, r.resp, " ", r.resEl)); }))));
-    docsPane.replaceChildren(T);
+    const T = o("table", { class: "t" }, o("thead", {}, o("tr", {}, o("th", { class: "pcc-bk-dn" }, "Document / checklist item"), B.length ? B.map(r => o("th", { class: "pcc-bk-bn", dir: "auto" }, r.els.vendor.value.trim())) : o("th", { class: "muted" }, "No bids yet — mark who submitted in step ①"))),
+      o("tbody", {}, DOCS.map(d => o("tr", {}, nameCell(d), B.map(r => { const td = docCell(r, d); r.dk[d.id].onchange = () => { autoResp(r); resLbl(r); td.classList.toggle("miss", d.req && !r.dk[d.id].checked); }; return td; }))),
+        addItem(),
+        B.length ? o("tr", { class: "pcc-bk-all" }, o("td", { class: "pcc-bk-dn" }, "Tick all"), B.map(r => o("td", { class: "pcc-bk-c" }, allBtn(r)))) : null,
+        B.length ? o("tr", { class: "pcc-bk-res" }, o("td", { class: "pcc-bk-dn" }, "Result"), B.map(r => { autoResp(r); r.resEl = o("span", {}); resLbl(r); r.resp.onchange = () => { r.manualOff = !r.resp.checked && DOCS.filter(d => d.req).every(d => r.dk[d.id] && r.dk[d.id].checked); resLbl(r); }; return o("td", { class: "pcc-bk-c" }, o("label", { class: "pcc-bk-rl", title: "Untick for other reasons (e.g. a late bid) and type the reason in Remarks" }, r.resp, " ", r.resEl)); })) : null));
+    listHost.replaceChildren(listBar()); docsPane.replaceChildren(T);
   };
   const redraw = () => { drawHead(); body.replaceChildren(...rows.map(rowEl)); rows.forEach(ensureDk); renum(); step === 2 && drawDocs(); };
   // Existing bids first (they are updated on save), then empty rows.
@@ -384,7 +403,7 @@ async function bidsBulk(p, opt = {}) {
     liveAt = L.at; renum(); step === 2 && drawDocs(); xt(`Live display: ${add} added, ${up} updated — tick the documents in step ② and Save bids`); };
   const openPane = o("div", { class: "pcc-bulk", dir: "rtl" }, o("table", { class: "t", dir: "rtl" }, head, body));
   const s1 = o("button", { type: "button", class: "pcc-bk-step on" }, "① Opening — who submitted, amount, days"), s2 = o("button", { type: "button", class: "pcc-bk-step" }, "② Documents check");
-  const go = n => { step = n; s1.classList.toggle("on", n === 1); s2.classList.toggle("on", n === 2); openPane.style.display = n === 1 ? "" : "none"; docsPane.style.display = n === 2 ? "" : "none"; if (n === 2) { autoAll(); drawDocs(); } s2.textContent = "② Documents check — " + rows.filter(r => r.sub && r.els.vendor.value.trim()).length + " bidders"; };
+  const go = n => { step = n; s1.classList.toggle("on", n === 1); s2.classList.toggle("on", n === 2); openPane.style.display = n === 1 ? "" : "none"; docsPane.style.display = n === 2 ? "" : "none"; listHost.style.display = n === 2 ? "" : "none"; if (n === 2) { autoAll(); drawDocs(); } s2.textContent = "② Documents check — " + rows.filter(r => r.sub && r.els.vendor.value.trim()).length + " bidders"; };
   s1.onclick = () => go(1); s2.onclick = () => go(2);
   const stepBar = o("div", { class: "pcc-bk-steps" }, s1, s2);
   docsPane.style.display = "none"; setTimeout(() => { go(1); opt.live && fromLive(); }, 0);
@@ -393,6 +412,7 @@ async function bidsBulk(p, opt = {}) {
     o("p", { class: "muted small" }, "① At the opening: mark Yes / No for each registered business and type the amount and days (typing a value sets Yes; + Add row for anyone not listed). ② Documents check: tick what each bidder submitted — Responsive follows the compulsory ★ documents; untick it by hand for other reasons (e.g. a late bid) and give the reason in Remarks."),
     stepBar,
     openPane,
+    listHost,
     docsPane,
     o("div", { class: "row", style: { marginTop: "8px", gap: "8px", flexWrap: "wrap" } }, btn("+ Add row", () => addRow(), "small"), liveBack(p) ? btn("⇩ Import from live display", () => fromLive(), "small") : null, regOf(p).length ? btn("+ Registered businesses", () => { dropEmpty(); const n = regRows(); renum(); xt(n ? n + " added" : "All registered businesses are already listed"); }, "small") : null, btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), o("span", { class: "muted small" }, "Upload reads your Bid Evaluation Form or the template; a bidder already listed is updated.")),
     o("details", { style: { marginTop: "10px" } }, o("summary", { style: { cursor: "pointer", fontWeight: 600 } }, "Paste from Excel"), paste, o("div", { class: "row", style: { marginTop: "6px" } }, btn("Add the pasted rows", usePaste, "small"))))], { one: true, ok: "Save bids",
