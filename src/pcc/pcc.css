@@ -798,3 +798,9 @@ body.pcc-noscroll{overflow:hidden}
 /* Bidder names in ① Opening are read-only (shown as text) */
 .pcc-bulk input.pcc-bk-vro{border-color:transparent!important;background:transparent!important;box-shadow:none!important;cursor:default;font-weight:600;font-family:'Faruma','Noto Sans Thaana',inherit;font-size:15px;text-align:right}
 .pcc-bulk input.pcc-bk-vro:focus{outline:none}
+.pcc-bk-oplab{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.pcc-bk-sellab{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%}
+.pcc-bulk.pcc-bk2 .t td.pcc-bk-off,.pcc-bulk.pcc-bk2 .t th.pcc-bk-off{opacity:.38}
+.pcc-bulk.pcc-bk2 .t tr.pcc-bk-op td.pcc-bk-off input{background:#f8fafc}
+.pcc-bk2 .pcc-bk-oplab{align-items:flex-start;direction:rtl}.pcc-bk2 .pcc-bk-oplab small{direction:ltr}
+.modal .pcc-bulk.pcc-bk2{max-height:calc(96vh - 165px)}
