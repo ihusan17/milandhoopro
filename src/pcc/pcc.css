@@ -680,9 +680,25 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bulk.pcc-bk2::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 2h8L4 7z' fill='%23777'/%3E%3C/svg%3E")}
 @supports (-moz-appearance:none){html.dark .pcc-bulk.pcc-bk2,[data-theme=dark] .pcc-bulk.pcc-bk2{scrollbar-color:#9aa4a3 #1d2b2a}}
 .pcc-bk-reqon{background:#dcfce7!important;border-color:#86efac!important;color:#166534!important}
-/* ① Opening table: sized to its content (columns together on the right) instead of stretched */
-.pcc-bulk:not(.pcc-bk2) > .t{width:auto;margin-inline-start:0}
-.pcc-bulk:not(.pcc-bk2) .t th,.pcc-bulk:not(.pcc-bk2) .t td{padding-inline:18px}
-.pcc-bulk:not(.pcc-bk2) .t td input[list]{min-width:240px}.pcc-bulk:not(.pcc-bk2) .t td input.pcc-acc{min-width:150px}
+/* ① Opening table: laid out like ② Documents check — full width, wide name column pinned on the right,
+   its own scroll area with the thick grey scrollbars, headings kept in view */
+.modal .pcc-bulk:not(.pcc-bk2){max-height:calc(96vh - 330px);overflow:auto}
+.pcc-bulk:not(.pcc-bk2) > .t{width:max-content;min-width:100%}
+.pcc-bulk:not(.pcc-bk2) .t th,.pcc-bulk:not(.pcc-bk2) .t td{padding:7px 10px;text-align:center}
+.pcc-bulk:not(.pcc-bk2) .t td:first-child,.pcc-bulk:not(.pcc-bk2) .t th:first-child{width:36px}
+.pcc-bulk:not(.pcc-bk2) .t td:nth-child(2),.pcc-bulk:not(.pcc-bk2) .t th:nth-child(2){position:sticky;right:0;z-index:2;background:var(--card,#fff);min-width:420px;text-align:right;box-shadow:-6px 0 8px -6px rgba(15,23,42,.18)}
+.pcc-bulk:not(.pcc-bk2) .t thead th{position:sticky;top:0;z-index:3;background:var(--card,#fff)}.pcc-bulk:not(.pcc-bk2) .t thead th:nth-child(2){z-index:4}
+.pcc-bulk:not(.pcc-bk2) .t td input[list]{width:100%;min-width:360px}.pcc-bulk:not(.pcc-bk2) .t td input.pcc-acc{min-width:150px}
 .pcc-bulk:not(.pcc-bk2) .t td input:not([list]):not(.pcc-acc):not([type=checkbox]){min-width:90px}
-.pcc-bulk:not(.pcc-bk2) .t td:first-child{width:28px}
+.pcc-bulk:not(.pcc-bk2) tr.pcc-bk-nobid td:nth-child(2){background:var(--card,#fff)}
+@supports (-moz-appearance:none){.pcc-bulk:not(.pcc-bk2){scrollbar-width:auto;scrollbar-color:#8a8a8a #f1f1f1}}
+.pcc-bulk:not(.pcc-bk2)::-webkit-scrollbar{width:16px;height:16px;background:#f1f1f1}
+.pcc-bulk:not(.pcc-bk2)::-webkit-scrollbar-track{background:#f1f1f1}
+.pcc-bulk:not(.pcc-bk2)::-webkit-scrollbar-thumb{background:#8a8a8a;border-radius:8px;border:2px solid #f1f1f1;min-width:40px;min-height:40px}
+.pcc-bulk:not(.pcc-bk2)::-webkit-scrollbar-thumb:hover{background:#6b6b6b}
+.pcc-bulk:not(.pcc-bk2)::-webkit-scrollbar-corner{background:#f1f1f1}
+.pcc-bulk:not(.pcc-bk2)::-webkit-scrollbar-button:single-button{display:block;width:16px;height:16px;background:#f1f1f1 no-repeat center/8px 8px}
+.pcc-bulk:not(.pcc-bk2)::-webkit-scrollbar-button:single-button:horizontal:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M6 0v8L1 4z' fill='%23777'/%3E%3C/svg%3E")}
+.pcc-bulk:not(.pcc-bk2)::-webkit-scrollbar-button:single-button:horizontal:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M2 0v8l5-4z' fill='%23777'/%3E%3C/svg%3E")}
+.pcc-bulk:not(.pcc-bk2)::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 6h8L4 1z' fill='%23777'/%3E%3C/svg%3E")}
+.pcc-bulk:not(.pcc-bk2)::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 2h8L4 7z' fill='%23777'/%3E%3C/svg%3E")}
