@@ -87,11 +87,11 @@ async function retender(p, hint) {
     need("projects");
     const keep = ["advertNo", "advertised", "bidOpening", "estimate", "evaluation", "evaluationTime", "award", "evalMeetingId", "evalMeetingNo", "evalMeetingDate", "bidMeetingId", "bidMeetingNo", "bidMeetingDate", "vendor", "contract", "duration"];
     (p.rounds = p.rounds || []).push({ no: n, ...Object.fromEntries(keep.map(k => [k, p[k] ?? null])), bidders: JSON.parse(JSON.stringify(p.bidders || [])), criteria: JSON.parse(JSON.stringify(p.criteria || [])), bidDocs: (p.bidDocs || []).slice(), bidDocsReq: (p.bidDocsReq || []).slice(),
-      nameDv: p.nameDv || "", nameEn: p.nameEn || "", name: p.name || "", type: p.type || "",
+      nameDv: p.nameDv || "", nameEn: p.nameEn || "", name: p.name || "", type: p.type || "", registered: JSON.parse(JSON.stringify(p.registered || [])),
       decision: { code: rs.value, label: rtLabel({ code: rs.value }), reason: why.value.trim(), ref: ref.value.trim(), date: dd.value || today(), meetingId: pend.meetingId || null, ...(scC.checked ? { scope: { note: scN.value.trim(), fromDv: p.nameDv || "", fromEn: p.nameEn || p.name || "", toDv: scDv.value.trim(), toEn: scEn.value.trim(), fromType: p.type, toType: scT.value } } : {}) }, closedAt: today(), by: me() });
     if (scC.checked) { p.nameDv = scDv.value.trim() || p.nameDv; p.nameEn = scEn.value.trim(); p.name = p.nameEn || p.nameDv; p.type = scT.value; p.scopeNote = scN.value.trim(); audit(p, "Scope changed for round " + (n + 1), [scEn.value.trim() || scDv.value.trim(), scN.value.trim()].filter(Boolean).join(" — ")); }
     const auto = p.awardSrc || {};
-    p.bidders = [];
+    p.bidders = []; p.registered = []; // each Iulaan has its own registered businesses
     if (String(p.vendor ?? "") === String(auto.vendor ?? "")) p.vendor = "";
     if (String(p.contract ?? "") === String(auto.amount ?? "")) p.contract = null;
     if (String(p.duration ?? "") === String(auto.duration ?? "")) p.duration = null;
@@ -147,6 +147,7 @@ const roundSel = p => { const n = ROUNDSEL[p.id]; return n && (p.rounds || []).f
 function roundView(p, r) {
   const v = Object.create(p);
   Object.assign(v, { __ro: true, bidders: r.bidders || [], criteria: r.criteria || [], bidDocs: r.bidDocs && r.bidDocs.length ? r.bidDocs : undefined, bidDocsReq: r.bidDocsReq || [], estimate: r.estimate, advertNo: r.advertNo, advertised: r.advertised, bidOpening: r.bidOpening, evaluation: r.evaluation, award: r.award, vendor: r.vendor, contract: r.contract, duration: r.duration, awardSrc: null, rounds: (p.rounds || []).filter(x => x.no < r.no), showDqPoints: true });
+  v.registered = r.registered || [];
   // The name and type the project had in that round (before a scope change).
   r.nameDv || r.nameEn ? Object.assign(v, { nameDv: r.nameDv, nameEn: r.nameEn, name: r.name || r.nameEn || r.nameDv, ...(r.type ? { type: r.type } : {}) }) : null;
   return v;

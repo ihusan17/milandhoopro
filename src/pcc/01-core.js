@@ -126,6 +126,9 @@ function migrate() {
     if (p.type === "Services") { p.type = "Non-consultancy"; ch = true; }
     if (p.status === "Advertised") { p.status = "Iulaan"; ch = true; }
     for (const k of ["bidders", "reports", "checklist", "letters", "payments", "eots", "activity", "retReports", "logs", "cases"]) if (!Array.isArray(p[k])) { p[k] = []; ch = true; }
+    // Registered businesses belong to their Iulaan: those registered before the last re-advertisement
+    // (older versions kept them on the project) move into that earlier round.
+    { const R = p.rounds || [], last = R[R.length - 1]; if (last && !last.registered && Array.isArray(p.registered)) { const cut = last.closedAt || (last.decision || {}).date || ""; const old = p.registered.filter(r => cut && String(r.date || "") <= cut); last.registered = old; p.registered = p.registered.filter(r => !old.includes(r)); ch = true; } }
     // Bids saved in the same moment could share an id (older uid); give repeats a new one.
     { const seen = new Set(); p.bidders.forEach(b => { if (b.id == null || seen.has(b.id)) { b.id = uid(); ch = true; } seen.add(b.id); }); }
     if (!p.committees || typeof p.committees !== "object") { p.committees = { bid: [], eval: [] }; ch = true; }
