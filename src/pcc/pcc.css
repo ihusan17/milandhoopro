@@ -716,3 +716,20 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk2 .t td.pcc-bk-dn,.pcc-bk2 .t th.pcc-bk-dn{width:460px;min-width:460px;max-width:460px}
 .pcc-bk2 .t th.pcc-bk-bn,.pcc-bk2 .t td.pcc-bk-c{width:150px;min-width:150px;max-width:180px}
 .pcc-bk2 .t th.pcc-bk-bn{white-space:normal;line-height:1.3}
+/* Documents check, design B for all bidders: ✓ ހުށަހަޅާފައި / ✗ ނެތް per bidder, B-style headings and striped rows */
+.pcc-yn2{display:inline-flex;border:1.5px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff}
+.pcc-yn2 button{border:0;background:transparent;padding:5px 10px;font:700 12.5px Faruma,'Noto Sans Thaana',Inter,sans-serif;color:#64748b;cursor:pointer;white-space:nowrap}
+.pcc-yn2 button.y.on{background:#16a34a;color:#fff}.pcc-yn2 button.n.on{background:#dc2626;color:#fff}
+.pcc-yn2 button:not(.on):hover{background:#f1f5f9}
+.pcc-bk2 .t th.pcc-bk-bn,.pcc-bk2 .t td.pcc-bk-c{width:190px;min-width:190px;max-width:210px}
+.pcc-bulk.pcc-bk2 td.pcc-bk-c.req.miss,.pcc-bk2 td.req.miss{background:transparent!important}
+/* rows: light stripes instead of tinted bands; a thin colour mark beside each item */
+.pcc-bk2 .t tr[class*=pcc-g]:not(.pcc-bk-gh):not(.pcc-bk-add) td{background:#fff}
+.pcc-bk2 .t tr[class*=pcc-g]:not(.pcc-bk-gh):not(.pcc-bk-add):nth-child(even) td{background:#f8fafc}
+.pcc-bk2 .t tr[class*=pcc-g]:not(.pcc-bk-gh) td.pcc-bk-dn{box-shadow:inset -3px 0 0 var(--gc),-6px 0 8px -6px rgba(15,23,42,.14);background:inherit}
+.pcc-bk2 .t tr[class*=pcc-g]:not(.pcc-bk-gh):not(.pcc-bk-add):nth-child(even) td.pcc-bk-dn{background:#f8fafc}
+.pcc-bk2 .t tr[class*=pcc-g]:not(.pcc-bk-gh):not(.pcc-bk-add):nth-child(odd) td.pcc-bk-dn{background:#fff}
+/* headings: white, numbered colour badge, coloured Dhivehi title, small English note */
+.pcc-bk2 .t tr.pcc-bk-gh td,.pcc-bk2 .t tr.pcc-bk-gh td.pcc-bk-dn{background:#fff!important;border-top:1px solid #e2e8f0;padding-top:14px;padding-bottom:6px;box-shadow:none}
+.pcc-bk-ghl b{font-size:15.5px}.pcc-bk-ghl small{margin-inline-start:6px}
+.pcc-bk2 .t tr.pcc-bk-add td{background:#fff!important}

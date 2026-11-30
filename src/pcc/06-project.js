@@ -298,7 +298,14 @@ async function bidsBulk(p, opt = {}) {
   const renum = () => [...body.children].forEach((t, i) => { t.firstChild.textContent = String(i + 1); });
   // One tick box per document for each row; kept while the documents change so ticks are not lost.
   const ensureDk = r => DOCS.forEach(d => { const cb = r.dk[d.id] || (r.dk[d.id] = o("input", { type: "checkbox", checked: !!r.init[d.orig] || !!r.init[d.name] })); cb.onchange = () => { autoResp(r); resLbl(r); }; });
-  const docCell = (r, d) => { ensureDk(r); return o("td", { class: "pcc-bk-c" + (d.req ? " req" : "") + (d.req && !r.dk[d.id].checked ? " miss" : "") }, r.dk[d.id]); };
+  // Each document, for each bidder: two buttons ✓ ހުށަހަޅާފައި / ✗ ނެތް (the tick box underneath keeps the value).
+  const docCell = (r, d) => { ensureDk(r); const cb = r.dk[d.id];
+    const y = o("button", { type: "button", class: "y" }, "✓ ހުށަހަޅާފައި"), n = o("button", { type: "button", class: "n" }, "✗ ނެތް");
+    const paint = () => { y.classList.toggle("on", cb.checked); n.classList.toggle("on", !cb.checked); };
+    const set = v => { if (cb.checked === v) return; cb.checked = v; cb.dispatchEvent(new Event("change")); paint(); };
+    y.onclick = () => set(true); n.onclick = () => set(false); paint();
+    const td = o("td", { class: "pcc-bk-c pcc-bk-yn" + (d.req ? " req" : "") + (d.req && !cb.checked ? " miss" : "") }, o("span", { class: "pcc-yn2", dir: "ltr" }, n, y), o("span", { hidden: true }, cb));
+    td.__paint = paint; return td; };
   // Bid submitted: Yes / No. A registered business starts at No and turns Yes when a value is typed.
   const setSub = (r, v) => { r.sub = v; if (r.subEl) { r.subEl.y.classList.toggle("on", v); r.subEl.n.classList.toggle("off", !v); } r.tr && r.tr.classList.toggle("pcc-bk-nobid", !v); };
   const resLbl = r => { if (!r.resEl) return; const ok = r.resp.checked; r.resEl.textContent = ok ? "Responsive" : "Not responsive"; r.resEl.className = "pcc-tag " + (ok ? "ok" : "bad"); };
