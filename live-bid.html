@@ -72,7 +72,7 @@ input:disabled{opacity:.4}
 .bid .r2 label{font-size:11px;color:var(--mute);display:grid;gap:2px}
 .bid .r2 input{min-height:38px;padding:6px 8px}
 .add{display:flex;gap:8px;margin-top:10px}
-.rotsel{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:4px 0 6px;font-size:13px}.rotsel .rl{color:var(--mute);font-weight:600;width:100%}.rotsel label{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer}.rotsel input{accent-color:var(--teal2)}
+.scr button{position:relative}.scr .rx{position:absolute;top:5px;right:6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;line-height:1;background:light-dark(#e6f4f1,#123532);color:var(--teal2);border:1px solid var(--line)}.scr .rx:hover{filter:brightness(.95);outline:2px solid var(--aqua)}.scr button.rot-off .rx{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}.scr button.rot-off{border-style:dashed}
 .dqtag{background:#dc2626;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
 .evx{position:fixed;inset:0;z-index:50;background:#021412cc;display:grid;place-items:center;padding:24px}.evx[hidden]{display:none}
 .evx-box{background:var(--card,#fff);color:var(--ink);border-radius:18px;width:min(1200px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;padding:18px 20px;box-shadow:0 20px 60px #0008}
@@ -310,7 +310,6 @@ body.tvonly .screen{height:100%;aspect-ratio:auto;border-radius:0;background:#00
         <button data-s="award">Award<small>ބިޑް ކާމިޔާބުވި ފަރާތް</small></button>
       </div>
       <div class="row"><label class="tog"><input type="checkbox" id="auto"> Auto-rotate every</label><select id="ival" aria-label="Rotate interval"><option value="8">8 s</option><option value="12" selected>12 s</option><option value="20">20 s</option></select></div>
-      <div class="rotsel" id="rotSel"><span class="rl">Screens to rotate:</span><label><input type="checkbox" data-r="home"> Home</label><label><input type="checkbox" data-r="reg"> Registered</label><label><input type="checkbox" data-r="eval"> Evaluation</label><label><input type="checkbox" data-r="award"> Award</label></div>
       <hr>
       <h3>Award</h3>
       <p class="note">Defaults to the rank 1 bidder. Goes to the TV only when you announce.</p>
@@ -594,15 +593,16 @@ function toPortal(){
 }
 $("toPortal").addEventListener("click",toPortal);$("toPortal2").addEventListener("click",toPortal);
 $("addF").addEventListener("submit",e=>{e.preventDefault();const n=$("newN").value.trim();if(!n)return;S.bids.push({id:Math.max(0,...S.bids.map(b=>b.id))+1,name:n,sub:false,price:"",days:"",docs:""});$("newN").value="";renderList();save()});
-$("scr").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.scene=b.dataset.s;save()});
+$("scr").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(e.target.closest(".rx")){const k=b.dataset.s;S.rot={...(S.rot||{}),[k]:!rotOn(k)};loadRot();setAuto();save();return}S.scene=b.dataset.s;save()});
 let rot=null;
 // Which screens auto-rotate (all by default; Award only once an award is announced).
 const rotOn=k=>!S.rot||S.rot[k]!==false;
-function loadRot(){document.querySelectorAll("#rotSel input").forEach(c=>{c.checked=rotOn(c.dataset.r)})}
+// A small icon in the top-right corner of each screen button: ↻ = in the rotation, ⏸ = left out.
+function loadRot(){document.querySelectorAll("#scr button[data-s]").forEach(b=>{let i=b.querySelector(".rx");if(!i){i=document.createElement("span");i.className="rx";i.setAttribute("role","button");b.appendChild(i)}const on=rotOn(b.dataset.s);i.textContent=on?"↻":"⏸";i.title=on?"In the auto-rotation — click to leave this screen out":"Left out of the auto-rotation — click to include it";b.classList.toggle("rot-off",!on)})}
 function setAuto(){clearInterval(rot);if(S.auto){const o=["home","reg","eval"].concat(S.award?["award"]:[]).filter(rotOn);if(!o.length)return;if(!o.includes(S.scene)){S.scene=o[0];curScene=null;save()}rot=setInterval(()=>{S.scene=o[(o.indexOf(S.scene)+1)%o.length];curScene=null;save()},S.ival*1000)}}
 $("auto").addEventListener("change",e=>{S.auto=e.target.checked;setAuto();save()});
 $("ival").addEventListener("change",e=>{S.ival=+e.target.value;setAuto();save()});
-$("rotSel").addEventListener("change",e=>{const k=e.target.dataset.r;if(!k)return;S.rot={...(S.rot||{}),[k]:e.target.checked};setAuto();save()});
+
 $("annc").addEventListener("click",()=>{const v=+$("awSel").value;if(!v)return;S.award=v;S.scene="award";curScene=null;save()});
 $("undo").addEventListener("click",()=>{S.award=null;S.scene="eval";save()});
 $("reset").addEventListener("click",()=>{S=fresh();loadCrit();loadRot();renderList();curScene=null;$("auto").checked=false;setAuto();save()});
