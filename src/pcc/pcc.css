@@ -795,3 +795,6 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk-head>h3{margin:0}
 .pcc-bk-head .pcc-bk-lists{padding:0}
 .modal .pcc-bulk.pcc-bk2{max-height:calc(96vh - 200px)}
+/* Bidder names in ① Opening are read-only (shown as text) */
+.pcc-bulk input.pcc-bk-vro{border-color:transparent!important;background:transparent!important;box-shadow:none!important;cursor:default;font-weight:600;font-family:'Faruma','Noto Sans Thaana',inherit;font-size:15px;text-align:right}
+.pcc-bulk input.pcc-bk-vro:focus{outline:none}

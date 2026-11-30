@@ -312,7 +312,7 @@ async function bidsBulk(p, opt = {}) {
   const rowEl = r => { const y = o("button", { type: "button", onclick: () => setSub(r, true) }, "Yes"), n = o("button", { type: "button", onclick: () => setSub(r, false) }, "No"); r.subEl = { y, n };
     const tr = o("tr", {}, o("td", { class: "muted small" }, ""), COLS.map(([k]) => o("td", {}, r.els[k])), o("td", { class: "pcc-bk-c" }, o("span", { class: "pcc-yn", dir: "ltr" }, y, n)), o("td", {}, btn("✕", () => { r.tr.remove(); rows.splice(rows.indexOf(r), 1); renum(); }, "small"))); r.tr = tr; setSub(r, r.sub !== false); return tr; };
   const addRow = (vals = {}, b = null) => {
-    const els = {}; COLS.forEach(([k, , w]) => { els[k] = k === "vendor" ? I(vals[k] || "", { list: "pcc-vendors3", style: { width: w } }) : k === "amount" ? (() => { const e = MI(""); e.value = fmtAcc(vals[k]); e.style.width = w; e.classList.add("pcc-acc"); e.addEventListener("blur", () => { e.value = fmtAcc(e.value); }); return e; })() : I(vals[k] ?? "", { style: { width: w }, inputmode: k === "validity" ? "text" : "decimal" }); });
+    const els = {}; COLS.forEach(([k, , w]) => { els[k] = k === "vendor" ? I(vals[k] || "", { readOnly: true, tabIndex: -1, class: "pcc-bk-vro", title: "Names come from the registered businesses — use + Add row for anyone else", style: { width: w } }) : k === "amount" ? (() => { const e = MI(""); e.value = fmtAcc(vals[k]); e.style.width = w; e.classList.add("pcc-acc"); e.addEventListener("blur", () => { e.value = fmtAcc(e.value); }); return e; })() : I(vals[k] ?? "", { style: { width: w }, inputmode: k === "validity" ? "text" : "decimal" }); });
     const r = { b, els, resp: o("input", { type: "checkbox", checked: vals.responsive !== false }), dk: {}, init: vals.docs || {}, remarks: vals.remarks ?? (b ? b.remarks || "" : ""), manualOff: vals.responsive === false && !!vals.dq, sub: vals.sub !== false };
     COLS.forEach(([k]) => { k !== "vendor" && els[k].addEventListener("input", () => { els[k].value.trim() && !r.sub && setSub(r, true); }); });
     r.resp.onchange = () => { r.manualOff = !r.resp.checked && DOCS.filter(d => d.req).every(d => r.dk[d.id] && r.dk[d.id].checked); r.tr && r.tr.classList.toggle("pcc-bk-dq", !r.resp.checked); };
@@ -390,7 +390,7 @@ async function bidsBulk(p, opt = {}) {
   // Registered businesses that have no bid yet are listed, ready for their bid details.
   const regRows = () => { let n = 0; regOf(p).forEach(rg => { if (!findRow(rg.name)) { const r = addRow({ vendor: rg.name, sub: false }); r.reg = true; n++; } }); return n; };
   const nReg = regRows();
-  for (let i = 0; i < (rows.length ? (nReg ? 1 : 2) : 5); i++) addRow();
+  // No blank rows: names are not typed in the table (use + Add row).
   drawHead(); rows.forEach(r => r.tr.classList.toggle("pcc-bk-dq", !r.resp.checked && !!(r.b || r.els.vendor.value)));
   const paste = o("textarea", { rows: 3, placeholder: "Paste rows copied from Excel here — columns in this order: " + COLS.map(c => c[1]).join(", ") });
   const usePaste = () => {
@@ -459,6 +459,10 @@ async function bidsBulk(p, opt = {}) {
       // The checklist bar sits in the title row, next to "Bids received — …".
       const h = md.querySelector(":scope > h3"); if (h && !h.parentElement.classList.contains("pcc-bk-head")) { const hd = o("div", { class: "pcc-bk-head" }); h.replaceWith(hd); hd.append(h, listHost); } }, 0); return t; };
   const pasteDlg = async () => { paste.value = ""; if (await form("Paste from Excel", [o("div", { style: { gridColumn: "1/-1" } }, paste)], { one: true, ok: "Add the pasted rows" })) usePaste(); };
+  // A bidder who is not on the registered list: the name is asked here, then the row is read-only like the others.
+  const addBidder = async () => { const nm = I("", { list: "pcc-vendors3", placeholder: "Business name" });
+    if (!(await form("Add a bidder", [["Name", nm], o("p", { class: "muted small", style: { gridColumn: "1/-1" } }, "For a business that is not on the registered list. It is added to the registered businesses when you save.")], { check: () => { const v = nm.value.trim(); if (!v) throw err("Type the business name"); if (findRow(v)) throw err(v + " is already in the table"); } }))) return;
+    const r = addRow({ vendor: nm.value.trim() }); setSub(r, true); renum(); step === 2 && drawDocs(); setTimeout(() => { r.els.amount && r.els.amount.focus(); }, 50); };
   let step = 1, liveAt = null;
   // Bids saved from the live display: submitted ones fill their rows (Yes), the others are marked No.
   const fromLive = () => { const L = liveBack(p); if (!L) return xt("Nothing saved from the live display for " + p.ref, "err");
@@ -478,9 +482,9 @@ async function bidsBulk(p, opt = {}) {
     openPane,
     listHost,
     docsPane,
-    bkTools(btn("+ Add row", () => addRow(), "small"), [btn("Clear all bids", () => { if (!confirm("Clear the bid details of every row? Registered businesses stay (set to No); rows added by hand are removed. Nothing is saved until you press Save bids.")) return;
+    bkTools(btn("+ Add bidder", () => addBidder(), "small"), [btn("Clear all bids", () => { if (!confirm("Clear the bid details of every row? Registered businesses stay (set to No); rows added by hand are removed. Nothing is saved until you press Save bids.")) return;
       rows.slice().forEach(r => { if (!r.reg && !regHas(p, r.els.vendor.value)) { r.tr.remove(); rows.splice(rows.indexOf(r), 1); return; } COLS.forEach(([k]) => { k !== "vendor" && (r.els[k].value = ""); }); Object.values(r.dk).forEach(c => { c.checked = false; }); r.remarks = ""; r.manualOff = false; r.reg = true; setSub(r, false); });
-      rows.length || addRow(); renum(); autoAll(); step === 2 && drawDocs(); xt("Cleared — press Save bids to keep it, or Cancel to undo"); }, "small danger"), liveBack(p) ? btn("⇩ Import from live display", () => fromLive(), "small") : null, regOf(p).length ? btn("+ Registered businesses", () => { dropEmpty(); const n = regRows(); renum(); xt(n ? n + " added" : "All registered businesses are already listed"); }, "small") : null, btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), btn("Paste from Excel…", pasteDlg, "small")]),
+      renum(); autoAll(); step === 2 && drawDocs(); xt("Cleared — press Save bids to keep it, or Cancel to undo"); }, "small danger"), liveBack(p) ? btn("⇩ Import from live display", () => fromLive(), "small") : null, regOf(p).length ? btn("+ Registered businesses", () => { dropEmpty(); const n = regRows(); renum(); xt(n ? n + " added" : "All registered businesses are already listed"); }, "small") : null, btn("Download Excel template", () => { const keep = p.bidDocsReq; p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name); bidsTemplate(p, DOCS.map(d => d.name)).catch(e => xt(e.message, "err")).finally(() => { p.bidDocsReq = keep; }); }, "small"), btn("Upload Excel file…", fromExcel, "small primary"), btn("Checklist PDF", () => bidsChecklist(p), "small"), btn("Paste from Excel…", pasteDlg, "small")]),
     )], { one: true, ok: "Save bids",
     check: () => { autoAll(); const L = rows.filter(r => r.els.vendor.value.trim() && !noBid(r)); if (!L.length) throw err("Type at least one bid (registered businesses left empty are treated as not submitted)"); L.forEach(r => parseMoney(r.els.amount, r.els.vendor.value.trim() + ": bid amount")); if (rows.some(r => !r.els.vendor.value.trim() && Object.values(r.els).some(e => e.value.trim()))) throw err("A row has values but no bidder name"); if (DOCS.some(d => !d.name.trim())) throw err("A document column has no name"); const seen = new Set(); L.forEach(r => { const k = docKey(r.els.vendor.value); if (seen.has(k)) throw err(r.els.vendor.value.trim() + " is listed twice"); seen.add(k); }); } });
   if (!ok) return;
