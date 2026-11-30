@@ -199,23 +199,28 @@ async function memberEdit(p, k, m) {
 // Items that apply only in some cases (GST if registered, 6.1 document if asked, someone else submitting) are optional,
 // as are the marks item (11) and the presentation items (12–15). The tax clearance report is checked before the agreement.
 const BIDDOCS_STD = [
-  ["ބީލަން ހުށަހަޅާ ފޯމް (ޖަދުވަލު 2)", 1],
-  ["ކުންފުނި/ޕާޓްނަރޝިޕް/ ކޯޕަރޭޓިވް ސޮސައިޓީ/ އަމިއްލަ ފަރުދުންގެ ވިޔަފާރީގެ ރެޖިސްޓްރީގެ ކޮޕީ", 1],
-  ["އަގު ހުށަހަޅާ ފޯމް / ކޯޓޭޝަން (ޖަދުވަލު 7 ގައިވާ ބައިތަކަށް ވަކިވަކިން އަގު އެނގޭގޮތަށް)", 1],
-  ["ހުށަހަޅާ ފަރާތުގެ ޕްރޮފައިލް (ޖަދުވަލު 3)", 1],
-  ["ޖީއެސްޓީ ރެޖިސްޓްރޭޝަން ސެޓްފިކެޓް ކޮޕީ (ޖީ.އެސް.ޓީއަށް ރެޖިސްޓްރީކޮށްފައިވާނަމަ)", 0],
-  ["ބީލަމުގައި ސޮއިކުރުމުގެ ހުއްދަ ލިޔުން (ޕަވަރ އޮފް އެޓާރނީ)", 1],
-  ["6.1 ވަނަ މާއްދާގައިވާ ބަޔާންކުރާ ލިޔުން ހުށަހަޅަންޖެހޭނަމަ އެލިޔުން", 0],
-  ["ސްޕެސިފިކޭޝަން", 1],
-  ["\"ބީލަން ހުށަހަޅާ ފޯމު\" ގައި ސޮއިކުރާ ފަރާތުގެ ދިވެހި ރައްޔިތެއްކަން އަންގައިދޭ ކާޑުގެ ކޮޕީ", 1],
-  ["ބީލަން ހުށަހަޅަން ވިޔަފާރި ވެރިފަރާތުގެ ބަދަލުގައި އެހެން ފަރާތެއް އަންނަ ނަމަ އެލިޔުން", 0],
-  ["މަސައްކަތާގުޅުންހުރި ތަޖްރިބާގެ ލިޔުންތައް އަދި ޖަދުވަލު 4 ފުރިހަމަކޮށް", 0],
-  ["ލިޔުންތައް ހުރީ މިލިސްޓުގައި ވާ ތަރުތީބުން ތަރުތީބުކުރެވިފައި", 0],
-  ["ޞަފްހާ ނަންބަރު ޖަހާފައި (ކިތައް ޞަފްޙާގެ ތެރެއިން ކިތައްވަނަ ޞަފްޙާކަން އެނގޭގޮތަށް)", 0],
-  ["ޞަފްހާތަކުގައި ހުރީ ސޮއިކޮށްފައި", 0],
-  ["ބީލަމުގެ ގަނޑުތައް ހުރީ ވަކިނުވާނެހެން ބައިންޑްކޮށް / ހީރަސްޖަހާފައި", 0]
+  ["ބީލަން ހުށަހަޅާ ފޯމް (ޖަދުވަލު 2)", 1, 1],
+  ["ކުންފުނި/ޕާޓްނަރޝިޕް/ ކޯޕަރޭޓިވް ސޮސައިޓީ/ އަމިއްލަ ފަރުދުންގެ ވިޔަފާރީގެ ރެޖިސްޓްރީގެ ކޮޕީ", 1, 1],
+  ["އަގު ހުށަހަޅާ ފޯމް / ކޯޓޭޝަން (ޖަދުވަލު 7 ގައިވާ ބައިތަކަށް ވަކިވަކިން އަގު އެނގޭގޮތަށް)", 1, 1],
+  ["ހުށަހަޅާ ފަރާތުގެ ޕްރޮފައިލް (ޖަދުވަލު 3)", 1, 1],
+  ["ޖީއެސްޓީ ރެޖިސްޓްރޭޝަން ސެޓްފިކެޓް ކޮޕީ (ޖީ.އެސް.ޓީއަށް ރެޖިސްޓްރީކޮށްފައިވާނަމަ)", 0, 1],
+  ["ބީލަމުގައި ސޮއިކުރުމުގެ ހުއްދަ ލިޔުން (ޕަވަރ އޮފް އެޓާރނީ)", 1, 1],
+  ["6.1 ވަނަ މާއްދާގައިވާ ބަޔާންކުރާ ލިޔުން ހުށަހަޅަންޖެހޭނަމަ އެލިޔުން", 0, 1],
+  ["ސްޕެސިފިކޭޝަން", 1, 1],
+  ["\"ބީލަން ހުށަހަޅާ ފޯމު\" ގައި ސޮއިކުރާ ފަރާތުގެ ދިވެހި ރައްޔިތެއްކަން އަންގައިދޭ ކާޑުގެ ކޮޕީ", 1, 1],
+  ["ބީލަން ހުށަހަޅަން ވިޔަފާރި ވެރިފަރާތުގެ ބަދަލުގައި އެހެން ފަރާތެއް އަންނަ ނަމަ އެލިޔުން", 0, 1],
+  ["މަސައްކަތާގުޅުންހުރި ތަޖްރިބާގެ ލިޔުންތައް އަދި ޖަދުވަލު 4 ފުރިހަމަކޮށް", 0, 2],
+  ["ލިޔުންތައް ހުރީ މިލިސްޓުގައި ވާ ތަރުތީބުން ތަރުތީބުކުރެވިފައި", 0, 3],
+  ["ޞަފްހާ ނަންބަރު ޖަހާފައި (ކިތައް ޞަފްޙާގެ ތެރެއިން ކިތައްވަނަ ޞަފްޙާކަން އެނގޭގޮތަށް)", 0, 3],
+  ["ޞަފްހާތަކުގައި ހުރީ ސޮއިކޮށްފައި", 0, 3],
+  ["ބީލަމުގެ ގަނޑުތައް ހުރީ ވަކިނުވާނެހެން ބައިންޑްކޮށް / ހީރަސްޖަހާފައި", 0, 3],
+  ["މޯލްޑިވްސް އިންލަންޑް ރެވެނިއު އޮތޯރިޓީން ދޫކުރާ ޓެކްސް ކްލިއަރެންސް ރިޕޯޓްގެ ކޮޕީ (ދޫކުރިފަހުން 3 މަސް ހަމަނުވާ)", 0, 4]
 ];
 const BIDDOCS = BIDDOCS_STD.map(x => x[0]), BIDDOCS_REQ = BIDDOCS_STD.filter(x => x[1]).map(x => x[0]);
+// The four headings of the checklist (as in Jadhuvalu 1), each with its own colour.
+const DOC_GROUPS = [[1, "ހުށަނާޅައިފިނަމަ ޑިސްކޮލިފައި ކުރެވޭނެ ލިޔުންތައް", "Missing → disqualified"], [2, "ހުށަނާޅައިފިނަމަ މާރކްސް ނުލިބޭނެ ލިޔުންތައް", "Missing → no marks"], [3, "އިރުޝާދާ އެއްގޮތަށް ހުށަހަޅަންޖެހޭ ގޮތް", "Not as instructed → bid may be cancelled"], [4, "އެއްބަސްވުމުގައި ސޮއިކުރުމުގެ ކުރިން ހުށަހަޅަންޖެހޭ ލިޔުންތައް", "Before signing the agreement"]];
+const stdGroup = n => { const x = BIDDOCS_STD.find(z => docKey(z[0]) === docKey(n)); return x ? x[2] : null; };
+const docGroupOf = (p, n) => (p.bidDocsGrp && p.bidDocsGrp[n]) || stdGroup(n) || 1;
 // The earlier short English list, still offered under Load a checklist.
 const BIDDOCS_EN = ["Bid form", "Business registration", "GST / TIN certificate", "Bid security", "Work plan / schedule", "Staff CVs", "Experience letters", "Bank statement"];
 // A small Excel file built in the browser: a title, a coloured heading row, data rows, column widths
@@ -285,7 +290,7 @@ async function bidsBulk(p, opt = {}) {
   const SHORT = { vendor: ["ބިޑް ހުށައެޅި ފަރާތް", "190px"], amount: ["ހުށައެޅި އަގު (ރ.)", "120px"], duration: ["މުއްދަތު (ދުވަސް)", "70px"], validity: ["މުއްދަތު", "86px"], experience: ["ތަޖުރިބާ (ލިޔުން)", "76px"], tech: ["ޓެކްނިކަލް", "64px"], fin: ["ފައިނޭންޝަލް", "64px"] };
   const COLS = bidFields(p).map(([k, l]) => { const oc = k.startsWith("sc:") ? critsOf(p).find(c => "sc:" + c.key === k) : null; return [k, SHORT[k] ? SHORT[k][0] : oc ? (oc.labelDv || oc.label) + ` (${oc.weight} އިން)` : l, SHORT[k] ? SHORT[k][1] : "90px"]; });
   const REQ0 = new Set(reqDocsOf(p));
-  let DOCS = docsOf(p).map(n => ({ id: uid(), name: n, orig: n, req: REQ0.has(n) }));
+  let DOCS = docsOf(p).map(n => ({ id: uid(), name: n, orig: n, req: REQ0.has(n), g: docGroupOf(p, n) }));
   // Responsive follows the compulsory documents: ticked only when all of them are ticked.
   const autoResp = r => { const R2 = DOCS.filter(d => d.req); if (!R2.length) return; r.resp.checked = r.manualOff ? false : R2.every(d => r.dk[d.id] && r.dk[d.id].checked); r.tr && r.tr.classList.toggle("pcc-bk-dq", !r.resp.checked); };
   const autoAll = () => rows.forEach(autoResp);
@@ -323,30 +328,34 @@ async function bidsBulk(p, opt = {}) {
   // Saved checklists (e.g. "Works", "Goods") that any project can load: Z().docLists = [{ name, items: [{ name, req }] }].
   const listHost = o("div", { class: "pcc-bk-listhost", style: { display: "none" } });
   const LISTS = () => (Z().docLists = Z().docLists || []);
-  const loadList = items => { const old = DOCS; DOCS = items.map(it => { const prev = old.find(d => docKey(d.name) === docKey(it.name)); return prev ? { ...prev, req: !!it.req } : { id: uid(), name: it.name, orig: it.name, req: !!it.req }; }); rows.forEach(ensureDk); autoAll(); drawDocs(); };
+  const loadList = items => { const old = DOCS; DOCS = items.map(it => { const prev = old.find(d => docKey(d.name) === docKey(it.name)); return prev ? { ...prev, req: !!it.req, g: it.g || stdGroup(it.name) || 1 } : { id: uid(), name: it.name, orig: it.name, req: !!it.req, g: it.g || stdGroup(it.name) || 1 }; }); rows.forEach(ensureDk); autoAll(); drawDocs(); };
   const listBar = () => { const sel = S([["", "Load a checklist…"], ["__std", "Standard — Jadhuvalu 1 (" + BIDDOCS.length + ")"], ["__en", "Short English list (" + BIDDOCS_EN.length + ")"], ...LISTS().map((l, i) => [String(i), `${l.name} (${l.items.length})`])], "", { style: { width: "auto", minWidth: "200px" } });
-    sel.onchange = () => { const v = sel.value; if (!v) return; if (v === "__std") loadList(BIDDOCS_STD.map(([n, r]) => ({ name: n, req: !!r }))); else if (v === "__en") loadList(BIDDOCS_EN.map(n => ({ name: n, req: false }))); else { const l = LISTS()[Number(v)]; l && loadList(l.items); } xt("Checklist loaded — " + DOCS.length + " items"); };
+    sel.onchange = () => { const v = sel.value; if (!v) return; if (v === "__std") loadList(BIDDOCS_STD.map(([n, r, g]) => ({ name: n, req: !!r, g }))); else if (v === "__en") loadList(BIDDOCS_EN.map(n => ({ name: n, req: false }))); else { const l = LISTS()[Number(v)]; l && loadList(l.items); } xt("Checklist loaded — " + DOCS.length + " items"); };
     const saveAs = btn("Save as checklist…", async () => { const nm = I("", { placeholder: "e.g. Works — Bid Committee" }); const L0 = LISTS();
       if (!(await form("Save this checklist", [["Name", nm], o("p", { class: "muted small", style: { gridColumn: "1/-1" } }, DOCS.length + " items: " + DOCS.map(d => d.name + (d.req ? " ★" : "")).join(" · "))], { check: () => { if (!nm.value.trim()) throw err("Type a name"); } }))) return;
-      save(() => { const it = DOCS.map(d => ({ name: d.name.trim(), req: !!d.req })), k = L0.findIndex(l => docKey(l.name) === docKey(nm.value)); k >= 0 ? (L0[k].items = it) : L0.push({ name: nm.value.trim(), items: it }); }, "Checklist saved"); drawDocs(); }, "small");
+      save(() => { const it = DOCS.map(d => ({ name: d.name.trim(), req: !!d.req, g: d.g || 1 })), k = L0.findIndex(l => docKey(l.name) === docKey(nm.value)); k >= 0 ? (L0[k].items = it) : L0.push({ name: nm.value.trim(), items: it }); }, "Checklist saved"); drawDocs(); }, "small");
     return o("div", { class: "row pcc-bk-lists" }, o("b", { class: "small" }, "Checklist:"), sel, saveAs, kbToggle(), btn("Clear all ticks", () => { rows.forEach(r => { Object.values(r.dk).forEach(c => { c.checked = false; }); r.manualOff = false; }); autoAll(); drawDocs(); }, "small"), o("span", { class: "muted small" }, "Type items in Dhivehi or English · ★ = compulsory · saved with this project when you Save bids")); };
   const nameCell = d => { const inp = DVI(d.name, { dir: "auto", class: "dv pcc-bk-dname" }); inp.oninput = () => { d.name = inp.value; };
     const star = o("button", { type: "button", class: "pcc-bk-star" + (d.req ? " on" : ""), title: d.req ? "Compulsory — click to make optional" : "Optional — click to make compulsory" }, "★");
     star.onclick = () => { d.req = !d.req; rows.forEach(r => { r.manualOff = false; }); autoAll(); drawDocs(); };
     const x = o("button", { type: "button", class: "pcc-bk-del", title: "Remove this item" }, "✕");
     x.onclick = () => { if (rows.some(r => r.dk[d.id] && r.dk[d.id].checked) && !confirm(`Remove "${d.name}"? Its ticks are removed too.`)) return; DOCS = DOCS.filter(z => z !== d); autoAll(); drawDocs(); };
-    return o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, star, inp, x)); };
-  const addItem = () => { const inp = DVI("", { dir: "auto", class: "dv pcc-bk-dname", placeholder: "+ ލިޔުމެއް އިތުރުކުރައްވާ / add an item" }); const go = () => { const v = inp.value.trim(); if (!v) return; if (DOCS.some(d => docKey(d.name) === docKey(v))) return xt(v + " is already in the list", "err"); DOCS.push({ id: uid(), name: v, orig: v, req: false }); rows.forEach(ensureDk); drawDocs(); setTimeout(() => { const n = docsPane.querySelector(".pcc-bk-add input"); n && n.focus(); }, 0); };
+    const gs = o("select", { class: "pcc-bk-gsel", title: "Move to another heading" }, DOC_GROUPS.map(([g, , en]) => o("option", { value: g, selected: (d.g || 1) === g }, g + " · " + en)));
+    gs.onchange = () => { d.g = Number(gs.value); drawDocs(); };
+    return o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, star, inp, gs, x)); };
+  const addItem = g => { const inp = DVI("", { dir: "auto", class: "dv pcc-bk-dname", placeholder: "+ ލިޔުމެއް އިތުރުކުރައްވާ / add an item" }); const go = () => { const v = inp.value.trim(); if (!v) return; if (DOCS.some(d => docKey(d.name) === docKey(v))) return xt(v + " is already in the list", "err"); DOCS.push({ id: uid(), name: v, orig: v, req: g === 1, g }); rows.forEach(ensureDk); autoAll(); drawDocs(); setTimeout(() => { const n = docsPane.querySelector(`.pcc-bk-add.pcc-g${g} input`); n && n.focus(); }, 0); };
     inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
-    return o("tr", { class: "pcc-bk-add" }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, inp, btn("Add", go, "small"))), o("td", { colspan: 99 })); };
+    return o("tr", { class: "pcc-bk-add pcc-g" + g }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, inp, btn("Add", go, "small"))), o("td", { colspan: 99 })); };
   const drawDocs = () => {
     const B = rows.filter(r => r.sub && r.els.vendor.value.trim()); B.forEach(ensureDk);
     // Per bidder: tick (or untick) only the compulsory ★ items — the ones highlighted red.
     const allBtn = r => { const R2 = DOCS.filter(d => d.req); if (!R2.length) return o("span", { class: "muted small" }, "—"); const on = R2.every(d => r.dk[d.id].checked);
       const bb = btn(on ? "✓ ★ " + R2.length : "★ " + R2.length, () => { R2.forEach(d => { r.dk[d.id].checked = !on; }); r.manualOff = false; autoResp(r); drawDocs(); }, "small" + (on ? " pcc-bk-reqon" : "")); bb.title = on ? "Untick the compulsory items" : "Tick the " + R2.length + " compulsory (★) items"; return bb; };
     const T = o("table", { class: "t" }, o("thead", {}, o("tr", {}, o("th", { class: "pcc-bk-dn" }, "Document / checklist item"), B.length ? B.map(r => o("th", { class: "pcc-bk-bn", dir: "auto" }, r.els.vendor.value.trim())) : o("th", { class: "muted" }, "No bids yet — mark who submitted in step ①"))),
-      o("tbody", {}, DOCS.map(d => o("tr", {}, nameCell(d), B.map(r => { const td = docCell(r, d); r.dk[d.id].onchange = () => { autoResp(r); resLbl(r); td.classList.toggle("miss", d.req && !r.dk[d.id].checked); }; return td; }))),
-        addItem(),
+      o("tbody", {}, DOC_GROUPS.map(([g, dv, en]) => { const L = DOCS.filter(d => (d.g || 1) === g); return [
+          o("tr", { class: "pcc-bk-gh pcc-g" + g }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-ghl" }, o("span", { class: "pcc-bk-gn" }, String(g)), o("b", { dir: "rtl", lang: "dv", class: "dv" }, dv), o("small", {}, en + " · " + L.length))), B.length ? o("td", { colspan: B.length }) : o("td", {})),
+          ...L.map(d => o("tr", { class: "pcc-g" + g }, nameCell(d), B.map(r => { const td = docCell(r, d); r.dk[d.id].onchange = () => { autoResp(r); resLbl(r); td.classList.toggle("miss", d.req && !r.dk[d.id].checked); }; return td; }))),
+          addItem(g)]; }),
         B.length ? o("tr", { class: "pcc-bk-all" }, o("td", { class: "pcc-bk-dn" }, o("span", {}, "Select compulsory ", o("b", { class: "pcc-req" }, "★"))), B.map(r => o("td", { class: "pcc-bk-c" }, allBtn(r)))) : null,
         B.length ? o("tr", { class: "pcc-bk-res" }, o("td", { class: "pcc-bk-dn" }, "Result"), B.map(r => { autoResp(r); r.resEl = o("span", {}); resLbl(r); r.resp.onchange = () => { r.manualOff = !r.resp.checked && DOCS.filter(d => d.req).every(d => r.dk[d.id] && r.dk[d.id].checked); resLbl(r); }; return o("td", { class: "pcc-bk-c" }, o("label", { class: "pcc-bk-rl", title: "Untick for other reasons (e.g. a late bid) and type the reason in Remarks" }, r.resp, " ", r.resEl)); })) : null));
     listHost.replaceChildren(listBar()); docsPane.replaceChildren(T);
@@ -448,7 +457,7 @@ async function bidsBulk(p, opt = {}) {
     need("pdocs");
     const num = el => { if (!el) return null; const t = el.value.trim().replace(/,/g, ""); return t === "" || Number.isNaN(Number(t)) ? null : Number(t); };
     liveAt && (p.liveImportedAt = liveAt);
-    p.bidDocs = DOCS.map(d => d.name.trim()); p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name.trim());
+    p.bidDocs = DOCS.map(d => d.name.trim()); p.bidDocsReq = DOCS.filter(d => d.req).map(d => d.name.trim()); p.bidDocsGrp = Object.fromEntries(DOCS.map(d => [d.name.trim(), d.g || 1]));
     const keep = new Set(), added = [], changed = [];
     rows.filter(r => r.els.vendor.value.trim() && !noBid(r)).forEach(r => {
       const v = { vendor: r.els.vendor.value.trim(), amount: parseMoney(r.els.amount, "Bid amount"), ...(r.els.validity ? { validity: r.els.validity.value.trim() } : {}), responsive: r.resp.checked, remarks: r.remarks || "", docs: Object.fromEntries(DOCS.map(d => [d.name.trim(), !!(r.dk[d.id] && r.dk[d.id].checked)])) };
