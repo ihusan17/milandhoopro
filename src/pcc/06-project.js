@@ -195,7 +195,29 @@ async function memberEdit(p, k, m) {
   if (!(await form((m ? "Edit " : "Add ") + (k === "bid" ? "Bid" : "Evaluation") + " Committee member", [m ? null : ["From staff list", pick], ["Name", name], ["Name (Dhivehi)", nameDv], ["Designation", des], ["Designation (Dhivehi)", desDv], ["ID card number", idc], ["Office (Dhivehi)", off], ["Role", role], o("div", { style: { gridColumn: "1/-1" } }, lf.el)], { top: kbToggle(), check: () => { if (!name.value.trim() && !nameDv.value.trim()) throw err("Type the name"); } }))) return;
   save(() => { need("pdocs"); const v = { name: name.value.trim() || nameDv.value.trim(), nameDv: nameDv.value.trim(), designation: des.value.trim(), designationDv: desDv.value.trim(), idCard: idc.value.trim(), officeDv: off.value.trim(), role: role.value, ...lf.read() }; if (m) Object.assign(m, v); else (p.committees[k] = p.committees[k] || []).push({ id: uid(), ...v }); audit(p, "Committee member " + (m ? "changed" : "added"), v.name); }, "Saved");
 }
-const BIDDOCS = ["Bid form", "Business registration", "GST / TIN certificate", "Bid security", "Work plan / schedule", "Staff CVs", "Experience letters", "Bank statement"];
+// Standard checklist (Jadhuvalu 1 — documents a bidder must submit). req = compulsory: missing it disqualifies the bid.
+// Items that apply only in some cases (GST if registered, 6.1 document if asked, someone else submitting) are optional,
+// as are the marks item (11) and the presentation items (12–15). The tax clearance report is checked before the agreement.
+const BIDDOCS_STD = [
+  ["ބީލަން ހުށަހަޅާ ފޯމް (ޖަދުވަލު 2)", 1],
+  ["ކުންފުނި/ޕާޓްނަރޝިޕް/ ކޯޕަރޭޓިވް ސޮސައިޓީ/ އަމިއްލަ ފަރުދުންގެ ވިޔަފާރީގެ ރެޖިސްޓްރީގެ ކޮޕީ", 1],
+  ["އަގު ހުށަހަޅާ ފޯމް / ކޯޓޭޝަން (ޖަދުވަލު 7 ގައިވާ ބައިތަކަށް ވަކިވަކިން އަގު އެނގޭގޮތަށް)", 1],
+  ["ހުށަހަޅާ ފަރާތުގެ ޕްރޮފައިލް (ޖަދުވަލު 3)", 1],
+  ["ޖީއެސްޓީ ރެޖިސްޓްރޭޝަން ސެޓްފިކެޓް ކޮޕީ (ޖީ.އެސް.ޓީއަށް ރެޖިސްޓްރީކޮށްފައިވާނަމަ)", 0],
+  ["ބީލަމުގައި ސޮއިކުރުމުގެ ހުއްދަ ލިޔުން (ޕަވަރ އޮފް އެޓާރނީ)", 1],
+  ["6.1 ވަނަ މާއްދާގައިވާ ބަޔާންކުރާ ލިޔުން ހުށަހަޅަންޖެހޭނަމަ އެލިޔުން", 0],
+  ["ސްޕެސިފިކޭޝަން", 1],
+  ["\"ބީލަން ހުށަހަޅާ ފޯމު\" ގައި ސޮއިކުރާ ފަރާތުގެ ދިވެހި ރައްޔިތެއްކަން އަންގައިދޭ ކާޑުގެ ކޮޕީ", 1],
+  ["ބީލަން ހުށަހަޅަން ވިޔަފާރި ވެރިފަރާތުގެ ބަދަލުގައި އެހެން ފަރާތެއް އަންނަ ނަމަ އެލިޔުން", 0],
+  ["މަސައްކަތާގުޅުންހުރި ތަޖްރިބާގެ ލިޔުންތައް އަދި ޖަދުވަލު 4 ފުރިހަމަކޮށް", 0],
+  ["ލިޔުންތައް ހުރީ މިލިސްޓުގައި ވާ ތަރުތީބުން ތަރުތީބުކުރެވިފައި", 0],
+  ["ޞަފްހާ ނަންބަރު ޖަހާފައި (ކިތައް ޞަފްޙާގެ ތެރެއިން ކިތައްވަނަ ޞަފްޙާކަން އެނގޭގޮތަށް)", 0],
+  ["ޞަފްހާތަކުގައި ހުރީ ސޮއިކޮށްފައި", 0],
+  ["ބީލަމުގެ ގަނޑުތައް ހުރީ ވަކިނުވާނެހެން ބައިންޑްކޮށް / ހީރަސްޖަހާފައި", 0]
+];
+const BIDDOCS = BIDDOCS_STD.map(x => x[0]), BIDDOCS_REQ = BIDDOCS_STD.filter(x => x[1]).map(x => x[0]);
+// The earlier short English list, still offered under Load a checklist.
+const BIDDOCS_EN = ["Bid form", "Business registration", "GST / TIN certificate", "Bid security", "Work plan / schedule", "Staff CVs", "Experience letters", "Bank statement"];
 // A small Excel file built in the browser: a title, a coloured heading row, data rows, column widths
 // and optional Yes/No drop-downs. Used for the bids template.
 async function xlsxSimple({ sheet = "Sheet1", title = [], head = [], rows = [], widths = [], yesNo = [], rtl = false, font = "Calibri", colStyle = null, foot = [], footSpread = 1 }) {
@@ -246,9 +268,9 @@ async function bidsTemplate(p, docNames) {
 }
 // The documents checked for each bid. Each project keeps its own list (renamed, added or removed in
 // the bids table); the default is the standard list.
-const docsOf = p => (Array.isArray(p.bidDocs) && p.bidDocs.length ? p.bidDocs : BIDDOCS).slice();
+const docsOf = p => { if (Array.isArray(p.bidDocs) && p.bidDocs.length) return p.bidDocs.slice(); const old = [...new Set((p.bidders || []).flatMap(b => Object.keys(b.docs || {})))]; return (old.length ? old : BIDDOCS).slice(); };
 // Compulsory documents: a bid missing any of them is not responsive.
-const reqDocsOf = p => (Array.isArray(p.bidDocsReq) ? p.bidDocsReq : []).filter(d => docsOf(p).includes(d));
+const reqDocsOf = p => (Array.isArray(p.bidDocsReq) ? p.bidDocsReq : !(Array.isArray(p.bidDocs) && p.bidDocs.length) ? BIDDOCS_REQ : []).filter(d => docsOf(p).includes(d));
 const docsComplete = (p, docs) => reqDocsOf(p).every(d => (docs || {})[d]);
 // Amounts in accounting format: 966,600.00
 const fmtAcc = v => { const t = String(v ?? "").replace(/[,\s]/g, "").replace(/^(MVR|Rf\.?|ރ\.)/i, ""); if (t === "") return ""; const n = Number(t); return Number.isNaN(n) ? String(v) : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
@@ -302,8 +324,8 @@ async function bidsBulk(p, opt = {}) {
   const listHost = o("div", { class: "pcc-bk-listhost", style: { display: "none" } });
   const LISTS = () => (Z().docLists = Z().docLists || []);
   const loadList = items => { const old = DOCS; DOCS = items.map(it => { const prev = old.find(d => docKey(d.name) === docKey(it.name)); return prev ? { ...prev, req: !!it.req } : { id: uid(), name: it.name, orig: it.name, req: !!it.req }; }); rows.forEach(ensureDk); autoAll(); drawDocs(); };
-  const listBar = () => { const sel = S([["", "Load a checklist…"], ["__std", "Standard list"], ...LISTS().map((l, i) => [String(i), `${l.name} (${l.items.length})`])], "", { style: { width: "auto", minWidth: "200px" } });
-    sel.onchange = () => { const v = sel.value; if (!v) return; if (v === "__std") loadList(BIDDOCS.map(n => ({ name: n, req: false }))); else { const l = LISTS()[Number(v)]; l && loadList(l.items); } xt("Checklist loaded — " + DOCS.length + " items"); };
+  const listBar = () => { const sel = S([["", "Load a checklist…"], ["__std", "Standard — Jadhuvalu 1 (" + BIDDOCS.length + ")"], ["__en", "Short English list (" + BIDDOCS_EN.length + ")"], ...LISTS().map((l, i) => [String(i), `${l.name} (${l.items.length})`])], "", { style: { width: "auto", minWidth: "200px" } });
+    sel.onchange = () => { const v = sel.value; if (!v) return; if (v === "__std") loadList(BIDDOCS_STD.map(([n, r]) => ({ name: n, req: !!r }))); else if (v === "__en") loadList(BIDDOCS_EN.map(n => ({ name: n, req: false }))); else { const l = LISTS()[Number(v)]; l && loadList(l.items); } xt("Checklist loaded — " + DOCS.length + " items"); };
     const saveAs = btn("Save as checklist…", async () => { const nm = I("", { placeholder: "e.g. Works — Bid Committee" }); const L0 = LISTS();
       if (!(await form("Save this checklist", [["Name", nm], o("p", { class: "muted small", style: { gridColumn: "1/-1" } }, DOCS.length + " items: " + DOCS.map(d => d.name + (d.req ? " ★" : "")).join(" · "))], { check: () => { if (!nm.value.trim()) throw err("Type a name"); } }))) return;
       save(() => { const it = DOCS.map(d => ({ name: d.name.trim(), req: !!d.req })), k = L0.findIndex(l => docKey(l.name) === docKey(nm.value)); k >= 0 ? (L0[k].items = it) : L0.push({ name: nm.value.trim(), items: it }); }, "Checklist saved"); drawDocs(); }, "small");
