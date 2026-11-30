@@ -275,7 +275,8 @@ async function bidsTemplate(p, docNames) {
 // the bids table); the default is the standard list.
 const docsOf = p => { if (Array.isArray(p.bidDocs) && p.bidDocs.length) return p.bidDocs.slice(); const old = [...new Set((p.bidders || []).flatMap(b => Object.keys(b.docs || {})))]; return (old.length ? old : BIDDOCS).slice(); };
 // Compulsory documents: a bid missing any of them is not responsive.
-const reqDocsOf = p => (Array.isArray(p.bidDocsReq) ? p.bidDocsReq : !(Array.isArray(p.bidDocs) && p.bidDocs.length) ? BIDDOCS_REQ : []).filter(d => docsOf(p).includes(d));
+// A project (or round) on the standard list without its own compulsory setting uses the standard compulsory items.
+const reqDocsOf = p => { const own = Array.isArray(p.bidDocs) && p.bidDocs.length; return (Array.isArray(p.bidDocsReq) && (own || p.bidDocsReq.length) ? p.bidDocsReq : own ? [] : BIDDOCS_REQ).filter(d => docsOf(p).includes(d)); };
 const docsComplete = (p, docs) => reqDocsOf(p).every(d => (docs || {})[d]);
 // Amounts in accounting format: 966,600.00
 const fmtAcc = v => { const t = String(v ?? "").replace(/[,\s]/g, "").replace(/^(MVR|Rf\.?|ރ\.)/i, ""); if (t === "") return ""; const n = Number(t); return Number.isNaN(n) ? String(v) : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
@@ -504,7 +505,7 @@ async function bidsBulk(p, opt = {}) {
   s1.onclick = () => go(1); s2.onclick = () => go(2);
   const stepBar = o("div", { class: "pcc-bk-steps" }, s1, s2);
   stepBar.style.display = "none"; openPane.style.display = "none"; setTimeout(() => { go(2); redrawAll = drawDocs; opt.live && fromLive(); }, 0);
-  const ok = await form("Bids received — " + p.ref, [o("div", { style: { gridColumn: "1/-1" } },
+  const ok = await form((opt.title || "Bids received") + " — " + p.ref, [o("div", { style: { gridColumn: "1/-1" } },
     o("datalist", { id: "pcc-vendors3" }, K.sa().map(v => o("option", { value: v }))),
     stepBar,
     openPane,

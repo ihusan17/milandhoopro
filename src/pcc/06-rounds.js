@@ -147,7 +147,7 @@ const roundSel = p => { const n = ROUNDSEL[p.id]; return n && (p.rounds || []).f
 function roundView(p, r) {
   const v = Object.create(p);
   Object.assign(v, { __ro: true, bidders: r.bidders || [], criteria: r.criteria || [], bidDocs: r.bidDocs && r.bidDocs.length ? r.bidDocs : undefined, bidDocsReq: r.bidDocsReq || [], estimate: r.estimate, advertNo: r.advertNo, advertised: r.advertised, bidOpening: r.bidOpening, evaluation: r.evaluation, award: r.award, vendor: r.vendor, contract: r.contract, duration: r.duration, awardSrc: null, rounds: (p.rounds || []).filter(x => x.no < r.no), showDqPoints: true });
-  v.registered = r.registered || [];
+  v.registered = r.registered || []; r.bidDocsGrp && (v.bidDocsGrp = r.bidDocsGrp);
   // The name and type the project had in that round (before a scope change).
   r.nameDv || r.nameEn ? Object.assign(v, { nameDv: r.nameDv, nameEn: r.nameEn, name: r.name || r.nameEn || r.nameDv, ...(r.type ? { type: r.type } : {}) }) : null;
   return v;
@@ -164,7 +164,7 @@ function roundInfo(v, r) {
   return o("div", { class: "card pcc-rinfo" }, o("div", { class: "pcc-rinfo-h" }, o("b", {}, `Round ${r.no} — read-only`, d.code ? " · closed: " + rtLabel(d) : ""), o("span", { class: "muted small" }, "This is how the bids stood when the round was closed. Changes are made in the current round.")),
     kvs([...(r.nameDv || r.nameEn ? [["Project name (this round)", [r.nameDv, r.nameEn].filter(Boolean).join(" · ")]] : []), ...(d.scope ? [["Scope changed after this round", (d.scope.toEn || d.scope.toDv) + (d.scope.note ? " — " + d.scope.note : "")]] : []), ["Iulaan number", r.advertNo], ["Iulaan date", r.advertised ? fd(r.advertised) : ""], ["Bid opening", r.bidOpening ? fd(r.bidOpening) : ""], ["Estimate", r.estimate != null ? mvr(r.estimate) : ""], ["Evaluation meeting", [r.evalMeetingNo, r.evalMeetingDate ? fd(r.evalMeetingDate) : ""].filter(Boolean).join(" · ")], ["Bid Committee meeting", [r.bidMeetingNo, r.bidMeetingDate ? fd(r.bidMeetingDate) : ""].filter(Boolean).join(" · ")]]),
     o("div", { class: "pcc-rinfo-d" }, o("b", {}, "Decision: "), o("span", { dir: "auto" }, d.reason || "—"), d.ref || d.date ? o("div", { class: "muted small", dir: "ltr" }, [d.ref, d.date ? fd(d.date) : ""].filter(Boolean).join(" · ")) : null),
-    o("div", { class: "row", style: { gap: "8px", marginTop: "10px" } }, critsOf(v).length && (v.bidders || []).length ? btn("Evaluation sheet (Excel)", () => critSheet(v).catch(e => xt(e.message, "err")), "small") : null, (v.bidders || []).length ? btn("Checklist PDF", () => bidsChecklist(v), "small") : null));
+    o("div", { class: "row", style: { gap: "8px", marginTop: "10px" } }, can("pdocs") && (v.bidders || []).length ? btn(`✎ Correct ticks (Round ${r.no})`, () => roundEditBids(Object.getPrototypeOf(v), r), "small primary") : null, critsOf(v).length && (v.bidders || []).length ? btn("Evaluation sheet (Excel)", () => critSheet(v).catch(e => xt(e.message, "err")), "small") : null, (v.bidders || []).length ? btn("Checklist PDF", () => bidsChecklist(v), "small") : null));
 }
 
 // ---------- Marking re-advertised projects in lists ----------
@@ -174,4 +174,12 @@ function roundChip(p) {
   const R = p.rounds || []; if (!R.length) return null;
   const n = roundNo(p), tip = [...R.map(r => `${ordinal(r.no)} Iulaan: ${r.advertNo || "—"}${r.decision && r.decision.code ? " — " + rtLabel(r.decision) : ""}`), `${ordinal(n)} Iulaan: ${p.advertNo || "—"} (current)`].join("\n");
   return o("span", { class: "pcc-plan-chip t-warn pcc-rchip", title: tip }, `${ordinal(n)} Iulaan`);
+}
+
+// Correct an earlier round's bids (ticks, amounts, responsive) in the same Bids received box; saved back into that round only.
+async function roundEditBids(p, r) {
+  const v = roundView(p, r); v.__ro = false; v.bidders = JSON.parse(JSON.stringify(r.bidders || []));
+  await bidsBulk(v, { title: `Correct Round ${r.no} (Iulaan ${r.advertNo || "—"})` });
+  if (JSON.stringify(v.bidders) === JSON.stringify(r.bidders || []) && JSON.stringify(v.bidDocs || null) === JSON.stringify(r.bidDocs || null) && JSON.stringify(v.bidDocsReq || null) === JSON.stringify(r.bidDocsReq || null)) return; // cancelled / no change
+  save(() => { need("pdocs"); r.bidders = v.bidders; v.bidDocs && (r.bidDocs = v.bidDocs); v.bidDocsReq && (r.bidDocsReq = v.bidDocsReq); v.bidDocsGrp && (r.bidDocsGrp = v.bidDocsGrp); audit(p, `Round ${r.no} bids corrected`, (r.bidders || []).length + " bids"); }, `Round ${r.no} updated`);
 }
