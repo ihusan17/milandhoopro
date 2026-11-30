@@ -658,3 +658,11 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-reg-dt{margin-top:10px;display:grid;gap:6px}.pcc-reg-list2{display:grid;gap:2px;margin:4px 0;max-height:160px;overflow:auto}
 .pcc-bk2 input.pcc-bk-dname{text-align:right}.pcc-bk2 .pcc-bk-all td.pcc-bk-dn,.pcc-bk2 .pcc-bk-res td.pcc-bk-dn{text-align:right}
 .pcc-bulk.pcc-bk2 .t th.pcc-bk-dn{text-align:right;padding-right:44px}
+/* Documents check: own scroll area (both ways) so the sideways scrollbar is always in view; documents column and headings stay put */
+.modal .pcc-bulk.pcc-bk2{max-height:calc(96vh - 300px);overflow:auto}
+.pcc-bk2 .t{width:max-content;min-width:100%}
+.pcc-bk2 .t td.pcc-bk-dn,.pcc-bk2 .t th.pcc-bk-dn{position:sticky;right:0;z-index:2;background:var(--card,#fff);box-shadow:-6px 0 8px -6px rgba(15,23,42,.18)}
+.pcc-bk2 .t thead th{position:sticky;top:0;z-index:3;background:var(--card,#fff)}.pcc-bk2 .t thead th.pcc-bk-dn{z-index:4}
+.pcc-bk2 .pcc-bk-all td.pcc-bk-dn,.pcc-bk2 .pcc-bk-res td.pcc-bk-dn{background:var(--card,#fff)}
+.pcc-bk-nav{display:inline-flex;gap:4px}.pcc-bk-nav .btn{min-width:36px}
+.pcc-bk2 .t td.pcc-bk-dn,.pcc-bk2 .t th.pcc-bk-dn{min-width:420px;max-width:460px}.pcc-bk2 input.pcc-bk-dname{min-width:340px}

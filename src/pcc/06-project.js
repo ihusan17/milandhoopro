@@ -319,7 +319,7 @@ async function bidsBulk(p, opt = {}) {
   const tickAll = get => { const cb = o("input", { type: "checkbox", title: "Tick / untick all" }); cb.onchange = () => { rows.forEach(r => { const x = get(r); x && (x.checked = cb.checked); x && x === r.resp && (r.manualOff = false); }); autoAll(); }; return cb; };
   const drawHead = () => head.replaceChildren(o("tr", {}, o("th", {}, "#"), COLS.map(([, l]) => o("th", { class: "pcc-bk-dvh", lang: "dv", dir: "rtl" }, l)), o("th", { class: "pcc-bk-dvh", lang: "dv", dir: "rtl" }, "ބިޑް ހުށަހެޅި"), o("th", {})));
   // Step 2: the documents check — documents down, the bidders who submitted across.
-  const docsPane = o("div", { class: "pcc-bulk pcc-bk2" });
+  const docsPane = o("div", { class: "pcc-bulk pcc-bk2", dir: "rtl" });
   // Saved checklists (e.g. "Works", "Goods") that any project can load: Z().docLists = [{ name, items: [{ name, req }] }].
   const listHost = o("div", { class: "pcc-bk-listhost", style: { display: "none" } });
   const LISTS = () => (Z().docLists = Z().docLists || []);
@@ -329,7 +329,8 @@ async function bidsBulk(p, opt = {}) {
     const saveAs = btn("Save as checklist…", async () => { const nm = I("", { placeholder: "e.g. Works — Bid Committee" }); const L0 = LISTS();
       if (!(await form("Save this checklist", [["Name", nm], o("p", { class: "muted small", style: { gridColumn: "1/-1" } }, DOCS.length + " items: " + DOCS.map(d => d.name + (d.req ? " ★" : "")).join(" · "))], { check: () => { if (!nm.value.trim()) throw err("Type a name"); } }))) return;
       save(() => { const it = DOCS.map(d => ({ name: d.name.trim(), req: !!d.req })), k = L0.findIndex(l => docKey(l.name) === docKey(nm.value)); k >= 0 ? (L0[k].items = it) : L0.push({ name: nm.value.trim(), items: it }); }, "Checklist saved"); drawDocs(); }, "small");
-    return o("div", { class: "row pcc-bk-lists" }, o("b", { class: "small" }, "Checklist:"), sel, saveAs, kbToggle(), o("span", { class: "muted small" }, "Type items in Dhivehi or English · ★ = compulsory · saved with this project when you Save bids")); };
+    const sc = d => () => docsPane.scrollBy({ left: d * 320, behavior: "smooth" });
+    return o("div", { class: "row pcc-bk-lists" }, o("b", { class: "small" }, "Checklist:"), sel, saveAs, kbToggle(), o("span", { class: "pcc-bk-nav" }, btn("◀", sc(-1), "small"), btn("▶", sc(1), "small")), o("span", { class: "muted small" }, "Type items in Dhivehi or English · ★ = compulsory · saved with this project when you Save bids")); };
   const nameCell = d => { const inp = DVI(d.name, { dir: "auto", class: "dv pcc-bk-dname" }); inp.oninput = () => { d.name = inp.value; };
     const star = o("button", { type: "button", class: "pcc-bk-star" + (d.req ? " on" : ""), title: d.req ? "Compulsory — click to make optional" : "Optional — click to make compulsory" }, "★");
     star.onclick = () => { d.req = !d.req; rows.forEach(r => { r.manualOff = false; }); autoAll(); drawDocs(); };
