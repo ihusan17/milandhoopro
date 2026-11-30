@@ -455,7 +455,9 @@ async function bidsBulk(p, opt = {}) {
   const bkTools = (main, items) => { const list = o("div", { class: "pcc-bk-menu", hidden: true }, ...items.filter(Boolean)), more = btn("More ▾", e => { e.stopPropagation(); list.hidden = !list.hidden; }, "small");
     list.addEventListener("click", () => { list.hidden = true; }); document.addEventListener("click", e => { if (!list.hidden && !list.contains(e.target) && e.target !== more) list.hidden = true; });
     const t = o("div", { class: "pcc-bk-tools" }, main, o("span", { class: "pcc-bk-morew" }, more, list));
-    setTimeout(() => { const act = t.closest(".modal") && t.closest(".modal").querySelector(".modal-actions"); act && act.prepend(t); }, 0); return t; };
+    setTimeout(() => { const md = t.closest(".modal"); if (!md) return; const act = md.querySelector(".modal-actions"); act && act.prepend(t);
+      // The checklist bar sits in the title row, next to "Bids received — …".
+      const h = md.querySelector(":scope > h3"); if (h && !h.parentElement.classList.contains("pcc-bk-head")) { const hd = o("div", { class: "pcc-bk-head" }); h.replaceWith(hd); hd.append(h, listHost); } }, 0); return t; };
   const pasteDlg = async () => { paste.value = ""; if (await form("Paste from Excel", [o("div", { style: { gridColumn: "1/-1" } }, paste)], { one: true, ok: "Add the pasted rows" })) usePaste(); };
   let step = 1, liveAt = null;
   // Bids saved from the live display: submitted ones fill their rows (Yes), the others are marked No.

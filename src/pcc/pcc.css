@@ -790,3 +790,8 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk-menu .btn{border:0;background:none;justify-content:flex-start;text-align:start;width:100%;border-radius:8px;padding:8px 10px;box-shadow:none}
 .pcc-bk-menu .btn:hover{background:#f1f5f9}.pcc-bk-menu .btn.danger{color:#b91c1c}.pcc-bk-menu .btn.primary{background:none;color:inherit}
 .modal .pcc-bulk:not(.pcc-bk2){max-height:calc(96vh - 200px)}
+/* Title row of Bids received: title, then the checklist bar */
+.pcc-bk-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:10px}
+.pcc-bk-head>h3{margin:0}
+.pcc-bk-head .pcc-bk-lists{padding:0}
+.modal .pcc-bulk.pcc-bk2{max-height:calc(96vh - 200px)}
