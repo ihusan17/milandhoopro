@@ -8,7 +8,9 @@ const Z = () => K.Z;
 const err = m => new St(m);
 
 // ---------- small utilities ----------
-const uid = () => Date.now() * 1000 + Math.floor(Math.random() * 1000);
+// Unique ids: always larger than the last one, so ids made in the same millisecond never repeat.
+let UIDL = 0;
+const uid = () => (UIDL = Math.max(Date.now() * 1000 + Math.floor(Math.random() * 1000), UIDL + 1));
 const today = () => Zt();
 const isISO = d => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
 const dAdd = (iso, n) => { if (!isISO(iso)) return ""; const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + Number(n || 0)); return d.toISOString().slice(0, 10); };
@@ -124,6 +126,8 @@ function migrate() {
     if (p.type === "Services") { p.type = "Non-consultancy"; ch = true; }
     if (p.status === "Advertised") { p.status = "Iulaan"; ch = true; }
     for (const k of ["bidders", "reports", "checklist", "letters", "payments", "eots", "activity", "retReports", "logs", "cases"]) if (!Array.isArray(p[k])) { p[k] = []; ch = true; }
+    // Bids saved in the same moment could share an id (older uid); give repeats a new one.
+    { const seen = new Set(); p.bidders.forEach(b => { if (b.id == null || seen.has(b.id)) { b.id = uid(); ch = true; } seen.add(b.id); }); }
     if (!p.committees || typeof p.committees !== "object") { p.committees = { bid: [], eval: [] }; ch = true; }
     if (p.dueOriginal === undefined) { p.dueOriginal = p.due || ""; ch = true; }
     if (!p.ref) { p.ref = refNext("project", p); ch = true; }
