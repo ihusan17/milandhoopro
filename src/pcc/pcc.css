@@ -646,3 +646,5 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bulk:not(.pcc-bk2) tr.pcc-bk-dq td{background:none}.pcc-bk2 td.req,.pcc-bk2 .pcc-bk-c.req{background:none}.pcc-bk2 td.req.miss{background:rgba(239,68,68,.08)!important}.pcc-bk2 .t td.pcc-bk-dn,.pcc-bk2 .t th.pcc-bk-dn{text-align:left}.pcc-bk2 .t th{text-transform:none;letter-spacing:0}
 .pcc-bulk.pcc-bk2 td.pcc-bk-c.req{background:none}.pcc-bulk.pcc-bk2 td.pcc-bk-c.req.miss{background:rgba(239,68,68,.08)}
 .pcc-livebk{border-color:#f2c14e;background:linear-gradient(90deg,rgba(242,193,78,.12),transparent)}
+.pcc-scope{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:rgba(242,193,78,.06)}.pcc-scopechg{margin-top:4px;padding:4px 8px;border-radius:8px;background:rgba(242,193,78,.12)}
+.pcc-scopechg{min-width:260px}

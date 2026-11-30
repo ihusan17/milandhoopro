@@ -68,18 +68,28 @@ async function retender(p, hint) {
   const ref = I(pend.ref || "", { placeholder: "Bid Committee meeting no., memo no. — if any" }), dd = D(pend.date || today());
   const adv = I("", { placeholder: "New Iulaan number" }), advD = D(""), open2 = D(""), est = MI(p.estimate);
   const keepC = o("input", { type: "checkbox", checked: true }), keepD = o("input", { type: "checkbox", checked: true });
+  // Scope change (e.g. Supply & Installation → Supply only): the project keeps its number and plan line;
+  // the new name, type and a note of what changed apply from this round. The old name stays with round ${n}.
+  const scC = o("input", { type: "checkbox", checked: code0 === "scope" }), scDv = DVI(p.nameDv || ""), scEn = I(p.nameEn || (p.name !== p.nameDv ? p.name : "") || ""), scT = S(["Goods", "Works", "Non-consultancy", "Consultancy"].map(t => [t, t]), p.type || "Goods");
+  const scN = DVT("", { rows: 2, placeholder: "ބަދަލުވި ގޮތް — e.g. ސަޕްލައި އެންޑް އިންސްޓޯލޭޝަން ބަދަލުކޮށް ސަޕްލައި ކުރުމަށް" });
+  const scBox = o("div", { class: "pcc-scope grid2", style: { gridColumn: "1/-1", display: scC.checked ? "" : "none" } }, L("New project name (Dhivehi)", scDv), L("New project name (English)", scEn), L("Type", scT), L("What changed (Dhivehi, for documents)", scN));
+  scC.onchange = () => { scBox.style.display = scC.checked ? "" : "none"; };
+  const rs0 = rs.onchange; rs.onchange = () => { rs0 && rs0(); if (rs.value === "scope" && !scC.checked) { scC.checked = true; scC.onchange(); } };
   const ok = await form(`Re-advertise ${p.ref} — round ${n + 1}`, [
     o("p", { class: "muted small", style: { gridColumn: "1/-1" } }, `Round ${n} (Iulaan ${p.advertNo || "—"}, ${(p.bidders || []).length} bids) is kept under Previous rounds with its bids, points and this decision. The bids table is emptied for the new proposals and the project goes back to Iulaan.`),
     ["Reason", rs], ["Reason (Dhivehi, for documents)", why], ["Decision / memo reference (optional)", ref], ["Decision date", dd], ["New Iulaan number", adv], ["New Iulaan date", advD], ["New bid opening date", open2], ["Estimate / budget (MVR)", est],
     o("label", { class: "pcc-chk", style: { gridColumn: "1/-1" } }, keepC, " Keep the evaluation criteria (" + (critLine(p) || "none set") + ")"),
-    o("label", { class: "pcc-chk", style: { gridColumn: "1/-1" } }, keepD, " Keep the document columns and compulsory documents")
-  ], { top: kbToggle(), check: () => { if (!why.value.trim()) throw err("Type the reason"); parseMoney(est, "Estimate"); } });
+    o("label", { class: "pcc-chk", style: { gridColumn: "1/-1" } }, keepD, " Keep the document columns and compulsory documents"),
+    o("label", { class: "pcc-chk", style: { gridColumn: "1/-1", fontWeight: 600 } }, scC, " Scope changed for the new round (e.g. Supply & Installation → Supply only)"), scBox
+  ], { top: kbToggle(), check: () => { if (!why.value.trim()) throw err("Type the reason"); parseMoney(est, "Estimate"); if (scC.checked && !scDv.value.trim() && !scEn.value.trim()) throw err("Type the new project name"); } });
   if (!ok) return;
   save(() => {
     need("projects");
     const keep = ["advertNo", "advertised", "bidOpening", "estimate", "evaluation", "evaluationTime", "award", "evalMeetingId", "evalMeetingNo", "evalMeetingDate", "bidMeetingId", "bidMeetingNo", "bidMeetingDate", "vendor", "contract", "duration"];
     (p.rounds = p.rounds || []).push({ no: n, ...Object.fromEntries(keep.map(k => [k, p[k] ?? null])), bidders: JSON.parse(JSON.stringify(p.bidders || [])), criteria: JSON.parse(JSON.stringify(p.criteria || [])), bidDocs: (p.bidDocs || []).slice(), bidDocsReq: (p.bidDocsReq || []).slice(),
-      decision: { code: rs.value, label: rtLabel({ code: rs.value }), reason: why.value.trim(), ref: ref.value.trim(), date: dd.value || today(), meetingId: pend.meetingId || null }, closedAt: today(), by: me() });
+      nameDv: p.nameDv || "", nameEn: p.nameEn || "", name: p.name || "", type: p.type || "",
+      decision: { code: rs.value, label: rtLabel({ code: rs.value }), reason: why.value.trim(), ref: ref.value.trim(), date: dd.value || today(), meetingId: pend.meetingId || null, ...(scC.checked ? { scope: { note: scN.value.trim(), fromDv: p.nameDv || "", fromEn: p.nameEn || p.name || "", toDv: scDv.value.trim(), toEn: scEn.value.trim(), fromType: p.type, toType: scT.value } } : {}) }, closedAt: today(), by: me() });
+    if (scC.checked) { p.nameDv = scDv.value.trim() || p.nameDv; p.nameEn = scEn.value.trim(); p.name = p.nameEn || p.nameDv; p.type = scT.value; p.scopeNote = scN.value.trim(); audit(p, "Scope changed for round " + (n + 1), [scEn.value.trim() || scDv.value.trim(), scN.value.trim()].filter(Boolean).join(" — ")); }
     const auto = p.awardSrc || {};
     p.bidders = [];
     if (String(p.vendor ?? "") === String(auto.vendor ?? "")) p.vendor = "";
@@ -103,7 +113,7 @@ function roundsCard(p) {
       o("p", { dir: "auto" }, o("b", {}, "Decision: "), r.decision.reason, r.decision.ref ? ` (${r.decision.ref}, ${fd(r.decision.date)})` : "")], [{ label: "Close", value: !0 }]); };
   return card("Previous rounds", tbl(["Round", "Iulaan", "Bid opening", "Bids", "Lowest bid", "Estimate", "Decision", ""], R.map(r => { const resp = (r.bidders || []).filter(b => b.responsive !== false && b.amount != null), low = resp.length ? Math.min(...resp.map(b => b.amount)) : null;
     return o("tr", {}, o("td", {}, o("b", {}, r.no)), o("td", { class: "nowrap" }, r.advertNo || "—", r.advertised ? o("div", { class: "muted small" }, fd(r.advertised)) : null), o("td", {}, r.bidOpening ? fd(r.bidOpening) : "—"), o("td", {}, `${(r.bidders || []).length} (${resp.length} responsive)`), o("td", { class: "money" }, money(low)), o("td", { class: "money" }, money(r.estimate)),
-      o("td", { dir: "auto", class: "small" }, r.decision.code ? o("div", {}, o("b", {}, rtLabel(r.decision))) : null, r.decision.reason, r.decision.ref ? o("div", { class: "muted", dir: "ltr" }, `${r.decision.ref} · ${fd(r.decision.date)}`) : null), o("td", {}, btn("View bids", () => view(r), "small"))); })),
+      o("td", { dir: "auto", class: "small" }, r.decision.code ? o("div", {}, o("b", {}, rtLabel(r.decision))) : null, r.decision.reason, r.decision.scope ? o("div", { class: "pcc-scopechg" }, o("b", {}, "Scope changed: "), o("span", { dir: "auto" }, (r.decision.scope.fromEn || r.decision.scope.fromDv) + " → " + (r.decision.scope.toEn || r.decision.scope.toDv)), r.decision.scope.note ? o("div", { dir: "rtl", class: "dv" }, r.decision.scope.note) : null) : null, r.decision.ref ? o("div", { class: "muted", dir: "ltr" }, `${r.decision.ref} · ${fd(r.decision.date)}`) : null), o("td", {}, btn("View bids", () => view(r), "small"))); })),
     o("p", { class: "muted small" }, `This is round ${roundNo(p)}. Earlier rounds are kept with their bids and decisions.`));
 }
 
@@ -122,6 +132,9 @@ function roundData(p, d) {
   const ms = MEETS().filter(m => m.kind === "bid" && (m.items || []).some(it => it.projectId === p.id)).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   const mm = ms.find(m => m.id === p.bidMeetingId) || ms[0];
   d.agenda_no = mm ? String(mm.items.findIndex(it => it.projectId === p.id) + 1) : "";
+  // Scope change made when this round was opened (the previous round's decision).
+  const sc = last && last.decision && last.decision.scope;
+  d.scope_changed = !!sc; d.scope_change_dv = sc ? sc.note || "" : ""; d.prev_project_name_dv = last ? last.nameDv || "" : ""; d.prev_project_name_en = last ? last.nameEn || last.name || "" : ""; d.prev_estimate = last && last.estimate != null ? ht(last.estimate) : "";
   d.previous_lowest_bid = last ? (l => (l.length ? ht(Math.min(...l)) : ""))((last.bidders || []).filter(b => b.responsive !== false && b.amount != null).map(b => b.amount)) : "";
 }
 
@@ -134,6 +147,8 @@ const roundSel = p => { const n = ROUNDSEL[p.id]; return n && (p.rounds || []).f
 function roundView(p, r) {
   const v = Object.create(p);
   Object.assign(v, { __ro: true, bidders: r.bidders || [], criteria: r.criteria || [], bidDocs: r.bidDocs && r.bidDocs.length ? r.bidDocs : undefined, bidDocsReq: r.bidDocsReq || [], estimate: r.estimate, advertNo: r.advertNo, advertised: r.advertised, bidOpening: r.bidOpening, evaluation: r.evaluation, award: r.award, vendor: r.vendor, contract: r.contract, duration: r.duration, awardSrc: null, rounds: (p.rounds || []).filter(x => x.no < r.no), showDqPoints: true });
+  // The name and type the project had in that round (before a scope change).
+  r.nameDv || r.nameEn ? Object.assign(v, { nameDv: r.nameDv, nameEn: r.nameEn, name: r.name || r.nameEn || r.nameDv, ...(r.type ? { type: r.type } : {}) }) : null;
   return v;
 }
 function roundPills(p) {
@@ -146,7 +161,7 @@ function roundPills(p) {
 function roundInfo(v, r) {
   const d = r.decision || {};
   return o("div", { class: "card pcc-rinfo" }, o("div", { class: "pcc-rinfo-h" }, o("b", {}, `Round ${r.no} — read-only`, d.code ? " · closed: " + rtLabel(d) : ""), o("span", { class: "muted small" }, "This is how the bids stood when the round was closed. Changes are made in the current round.")),
-    kvs([["Iulaan number", r.advertNo], ["Iulaan date", r.advertised ? fd(r.advertised) : ""], ["Bid opening", r.bidOpening ? fd(r.bidOpening) : ""], ["Estimate", r.estimate != null ? mvr(r.estimate) : ""], ["Evaluation meeting", [r.evalMeetingNo, r.evalMeetingDate ? fd(r.evalMeetingDate) : ""].filter(Boolean).join(" · ")], ["Bid Committee meeting", [r.bidMeetingNo, r.bidMeetingDate ? fd(r.bidMeetingDate) : ""].filter(Boolean).join(" · ")]]),
+    kvs([...(r.nameDv || r.nameEn ? [["Project name (this round)", [r.nameDv, r.nameEn].filter(Boolean).join(" · ")]] : []), ...(d.scope ? [["Scope changed after this round", (d.scope.toEn || d.scope.toDv) + (d.scope.note ? " — " + d.scope.note : "")]] : []), ["Iulaan number", r.advertNo], ["Iulaan date", r.advertised ? fd(r.advertised) : ""], ["Bid opening", r.bidOpening ? fd(r.bidOpening) : ""], ["Estimate", r.estimate != null ? mvr(r.estimate) : ""], ["Evaluation meeting", [r.evalMeetingNo, r.evalMeetingDate ? fd(r.evalMeetingDate) : ""].filter(Boolean).join(" · ")], ["Bid Committee meeting", [r.bidMeetingNo, r.bidMeetingDate ? fd(r.bidMeetingDate) : ""].filter(Boolean).join(" · ")]]),
     o("div", { class: "pcc-rinfo-d" }, o("b", {}, "Decision: "), o("span", { dir: "auto" }, d.reason || "—"), d.ref || d.date ? o("div", { class: "muted small", dir: "ltr" }, [d.ref, d.date ? fd(d.date) : ""].filter(Boolean).join(" · ")) : null),
     o("div", { class: "row", style: { gap: "8px", marginTop: "10px" } }, critsOf(v).length && (v.bidders || []).length ? btn("Evaluation sheet (Excel)", () => critSheet(v).catch(e => xt(e.message, "err")), "small") : null, (v.bidders || []).length ? btn("Checklist PDF", () => bidsChecklist(v), "small") : null));
 }
