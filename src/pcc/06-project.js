@@ -373,7 +373,9 @@ async function bidsBulk(p, opt = {}) {
   // Excel-like moving between the bid boxes (amount, days, experience …): Enter / ↓ down, ↑ up, ← / → to the
   // neighbouring bidder (at the edge of the text, or when it is all selected). Moving selects the value.
   { const grid = () => [...docsPane.querySelectorAll("tr.pcc-bk-op")].map(tr => [...tr.querySelectorAll("td.pcc-bk-c")].map(td => td.querySelector("input"))).filter(rw => rw.some(Boolean));
-    const go2 = el => { if (!el) return false; el.focus(); try { el.select(); } catch (e) {} return true; };
+    const reveal = el => { const td = el.closest("td") || el, pr = docsPane.getBoundingClientRect(), r = td.getBoundingClientRect(), lab = docsPane.querySelector("td.pcc-bk-dn"), hd = docsPane.querySelector("thead"), lw = lab ? lab.getBoundingClientRect().width : 0, hh = hd ? hd.getBoundingClientRect().height : 0, vr = pr.right - lw, vl = pr.left, vt = pr.top + hh, vb = pr.top + docsPane.clientHeight; let dx = 0, dy = 0; if (r.right > vr - 8) dx = r.right - vr + 8; else if (r.left < vl + 8) dx = r.left - vl - 8; if (r.bottom > vb - 8) dy = r.bottom - vb + 8; else if (r.top < vt + 4) dy = r.top - vt - 4; if (dx || dy) docsPane.scrollBy({ left: dx, top: dy }); };
+    const go2 = el => { if (!el) return false; el.focus({ preventScroll: true }); reveal(el); try { el.select(); } catch (e) {} return true; };
+    docsPane.addEventListener("focusin", e => { if (e.target.matches("tr.pcc-bk-op input")) reveal(e.target); });
     docsPane.addEventListener("keydown", e => { const t = e.target; if (!(t instanceof HTMLInputElement) || !t.closest("tr.pcc-bk-op") || t.readOnly) return;
       const G = grid(), ri = G.findIndex(rw => rw.includes(t)); if (ri < 0) return; const ci = G[ri].indexOf(t);
       const all = t.selectionStart === 0 && t.selectionEnd === t.value.length, atStart = t.selectionStart === 0 && t.selectionEnd === 0, atEnd = t.selectionStart === t.value.length;
