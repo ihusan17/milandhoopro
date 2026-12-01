@@ -387,8 +387,8 @@ async function bidsBulk(p, opt = {}) {
   const nameCell = d => o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, o("span", { class: "pcc-bk-star ro" + (d.req ? " on" : ""), title: d.req ? "Compulsory" : "Optional" }, "★"), o("span", { class: "pcc-bk-dtxt", dir: "auto" }, d.name)));
   const drawDocs = () => {
     const B = rows.filter(r => r.els.vendor.value.trim()); B.forEach(ensureDk);
-    // Unit at the end of each box (design B): the rufiyaa sign for the amount, days, letters.
-    const UNIT = { amount: () => rfSign(), duration: "ދުވަސް", experience: "ލިޔުން" };
+    // Unit at the end of each box (design B): rufiyaa sign for the amount, days, letters.
+    const UNIT = { amount: "ރ.", duration: "ދުވަސް", experience: "ލިޔުން" };
     const EN = { amount: "Bid amount (MVR)", duration: "Duration (days)", experience: "Experience (letters)", validity: "Bid validity", tech: "Technical score", fin: "Financial score" };
     const xOf = r => r.tr && r.tr.querySelector("td:last-child button");
     // Per bidder: tick (or untick) only the compulsory ★ items — the ones highlighted red.
@@ -397,7 +397,7 @@ async function bidsBulk(p, opt = {}) {
     // One box: names on top; opening details (Submitted, amount, days …) as rows; then Select compulsory; checklist; Result.
     const openRows = B.length ? [
       o("tr", { class: "pcc-bk-op" }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-oplab" }, o("b", { class: "dv", dir: "rtl" }, "ބިޑް ހުށަހެޅި"), o("small", {}, "Submitted"))), B.map(r => o("td", { class: "pcc-bk-c" }, r.subEl.y.parentElement))),
-      ...COLS.filter(([k]) => k !== "vendor").map(([k, l]) => o("tr", { class: "pcc-bk-op" }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-oplab" }, o("b", { class: "dv", dir: "rtl" }, l), EN[k] ? o("small", {}, EN[k]) : null)), B.map(r => o("td", { class: "pcc-bk-c" + (r.sub ? "" : " pcc-bk-off") }, UNIT[k] ? o("span", { class: "pcc-unit", dir: "ltr" }, r.els[k], o("span", { class: "pcc-unit-u", dir: "rtl", title: k === "amount" ? "Rufiyaa" : "" }, typeof UNIT[k] === "function" ? UNIT[k]() : UNIT[k])) : r.els[k]))))] : [];
+      ...COLS.filter(([k]) => k !== "vendor").map(([k, l]) => o("tr", { class: "pcc-bk-op" }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-oplab" }, o("b", { class: "dv", dir: "rtl" }, l), EN[k] ? o("small", {}, EN[k]) : null)), B.map(r => o("td", { class: "pcc-bk-c" + (r.sub ? "" : " pcc-bk-off") }, UNIT[k] ? o("span", { class: "pcc-unit", dir: "ltr" }, r.els[k], o("span", { class: "pcc-unit-u", dir: "rtl" }, UNIT[k])) : r.els[k]))))] : [];
     const T = o("table", { class: "t" }, o("thead", {}, o("tr", {}, o("th", { class: "pcc-bk-dn" }, ""), B.length ? B.map(r => o("th", { class: "pcc-bk-bn" + (r.sub ? "" : " pcc-bk-off"), dir: "auto" }, r.els.vendor.value.trim(), xOf(r) ? o("span", { class: "pcc-bk-x" }, xOf(r)) : null)) : o("th", { class: "muted" }, "No bidders yet — add registered businesses or + Add bidder"))),
       o("tbody", {}, openRows, DOC_GROUPS.map(([g, dv, en]) => { const L = DOCS.filter(d => (d.g || 1) === g); return [
           o("tr", { class: "pcc-bk-gh pcc-g" + g }, o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-ghl" }, o("span", { class: "pcc-bk-gn" }, String(g)), o("b", { dir: "rtl", lang: "dv", class: "dv" }, dv), o("small", {}, en + " · " + L.length))), B.length ? o("td", { colspan: B.length }) : o("td", {})),
