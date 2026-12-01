@@ -684,3 +684,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Project Summary: purchase case link option removed (the Purchase cases list shows only when cases are already linked).
 - Sign-in: the "Data already in the cloud" question now appears only when this browser has edits a person made that never reached the cloud; otherwise the cloud data loads straight away.
 - Information session: tick "Information session held" on the Registered businesses card, then mark each business Attended. The live TV home screen shows an "Attended info session" box under Registered (hidden when no session).
+- Registered businesses: "✓ Tick all attended" / "Untick all" button when an information session is held.
