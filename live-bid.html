@@ -477,9 +477,9 @@ function renderTv(){
     count($("fR"),C.reg);count($("fA"),A.length);count($("fS"),C.sub);$("aN").textContent=A.length;$("nN").textContent=N.length;
     $("nxT").innerHTML=req?'ބިޑް ހުށަހެޅުމުގެ ފުރުޞަތު ނެތް<small>NOT ELIGIBLE</small>':'މަޢުލޫމާތު ސެޝަނަށް ނާންނަ ފަރާތްތައް<small>DID NOT ATTEND</small>';
     const ra=Math.max(1,Math.ceil(A.length/2)),rn=Math.max(1,N.length),rh=Math.min(58,Math.floor(470/Math.max(ra,rn))),fs=Math.round(Math.min(27,rh*.5))+"px";
-    const ln=(b,dash)=>`<div class="ln${b.sub?" s":" x"}"><span class="n">${b.id}</span><span class="nm">${esc(b.name)}</span><span class="ic">${b.sub?"✓":dash?"–":"✗"}</span></div>`;
+    const ln=(b,dash,k)=>`<div class="ln${b.sub?" s":" x"}"><span class="n">${k+1}</span><span class="nm">${esc(b.name)}</span><span class="ic">${b.sub?"✓":dash?"–":"✗"}</span></div>`;
     const aL=$("aL"),nL=$("nL");aL.style.gridTemplateRows=`repeat(${ra},${rh}px)`;aL.style.gridTemplateColumns=A.length>1?"1fr 1fr":"1fr";nL.style.gridTemplateRows=`repeat(${rn},${rh}px)`;aL.style.setProperty("--fs",fs);nL.style.setProperty("--fs",fs);
-    aL.innerHTML=A.map(b=>ln(b,false)).join("");nL.innerHTML=N.map(b=>ln(b,true)).join("")}}
+    aL.innerHTML=A.map((b,k)=>ln(b,false,k)).join("");nL.innerHTML=N.map((b,k)=>ln(b,true,k)).join("")}}
   S.bids.forEach(b=>lastSub[b.id]=b.sub);
   // evaluation
   const trs=$("trs");
