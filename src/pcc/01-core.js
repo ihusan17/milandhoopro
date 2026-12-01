@@ -25,6 +25,9 @@ const retApplies = p => Number(p.contract) > RET_MIN * 100; // amounts are store
 const retPct = p => (retApplies(p) ? Number(p.retentionPct) || 0 : 0);
 const fd = d => (isISO(d) ? Xt(d) : "—");
 const money = v => (v == null || v === "" ? "—" : ht(v));
+// The rufiyaa sign (Maldives Monetary Authority), drawn as a small inline image in the text colour.
+const RF_PATHS = '<path d="M1 12.6 C2.6 12.3 3.5 12.1 5 11.3 L23 1.3"/><path d="M9.2 6.9 L16.9 9.4"/><path d="M13.6 3.9 L21 6.2"/>';
+const rfSign = (cls = "pcc-rf") => { const s2 = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s2.setAttribute("viewBox", "0 0 24 15"); s2.setAttribute("class", cls); s2.setAttribute("fill", "none"); s2.setAttribute("stroke", "currentColor"); s2.setAttribute("stroke-width", "2.6"); s2.setAttribute("stroke-linecap", "round"); s2.setAttribute("stroke-linejoin", "round"); s2.setAttribute("role", "img"); s2.setAttribute("aria-label", "Rufiyaa"); s2.innerHTML = RF_PATHS; return s2; };
 const mvr = v => (v == null || v === "" ? "—" : ht(v) + " MVR");
 const num = v => (v === "" || v == null || isNaN(Number(v)) ? null : Number(v));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
