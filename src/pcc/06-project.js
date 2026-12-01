@@ -387,8 +387,8 @@ async function bidsBulk(p, opt = {}) {
   const nameCell = d => o("td", { class: "pcc-bk-dn" }, o("div", { class: "pcc-bk-dcell" }, o("span", { class: "pcc-bk-star ro" + (d.req ? " on" : ""), title: d.req ? "Compulsory" : "Optional" }, "★"), o("span", { class: "pcc-bk-dtxt", dir: "auto" }, d.name)));
   const drawDocs = () => {
     const B = rows.filter(r => r.els.vendor.value.trim()); B.forEach(ensureDk);
-    // Unit at the end of each box (design B): rufiyaa sign for the amount, days, letters.
-    const UNIT = { amount: "ރ.", duration: "ދުވަސް", experience: "ލިޔުން" };
+    // Unit at the end of the duration and experience boxes (design B): days, letters.
+    const UNIT = { duration: "ދުވަސް", experience: "ލިޔުން" }; // the amount box stays plain
     const EN = { amount: "Bid amount (MVR)", duration: "Duration (days)", experience: "Experience (letters)", validity: "Bid validity", tech: "Technical score", fin: "Financial score" };
     const xOf = r => r.tr && r.tr.querySelector("td:last-child button");
     // Per bidder: tick (or untick) only the compulsory ★ items — the ones highlighted red.
