@@ -345,7 +345,7 @@ async function bidsBulk(p, opt = {}) {
   // Bid submitted: Yes / No. A registered business starts at No and turns Yes when a value is typed.
   let redrawAll = null, noFmt = false; // redrawAll: set once the table is built; noFmt: no amount formatting while the table is redrawn
   const setSub = (r, v) => { const was = r.sub; r.sub = v; if (r.subEl) { r.subEl.y.classList.toggle("on", v); r.subEl.n.classList.toggle("off", !v); } r.tr && r.tr.classList.toggle("pcc-bk-nobid", !v);
-    if (redrawAll && was !== v) { const ae = document.activeElement, ss = ae && ae.selectionStart; noFmt = true; try { redrawAll(); } finally { noFmt = false; } if (ae && document.contains(ae)) { ae.focus(); try { ss != null && ae.setSelectionRange(ss, ss); } catch (e) {} } } };
+    if (redrawAll && was !== v) { const ae = document.activeElement, ss = ae && ae.selectionStart; noFmt = true; try { redrawAll(); } finally { noFmt = false; } if (ae && document.contains(ae)) { ae.dataset.keep = "1"; ae.focus(); try { ss != null && ae.setSelectionRange(ss, ss); } catch (e) {} setTimeout(() => { delete ae.dataset.keep; }, 0); } } };
   const resLbl = r => { if (!r.resEl) return; const ok = r.resp.checked; r.resEl.textContent = ok ? "Responsive" : "Not responsive"; r.resEl.className = "pcc-tag " + (ok ? "ok" : "bad"); };
   const rowEl = r => { const y = o("button", { type: "button", onclick: () => setSub(r, true) }, "Yes"), n = o("button", { type: "button", onclick: () => setSub(r, false) }, "No"); r.subEl = { y, n };
     const tr = o("tr", {}, o("td", { class: "muted small" }, ""), COLS.map(([k]) => o("td", {}, r.els[k])), o("td", { class: "pcc-bk-c" }, o("span", { class: "pcc-yn", dir: "ltr" }, y, n)), o("td", {}, regHas(p, r.els.vendor.value) ? null : (x => { x.title = "Remove this bidder (not on the registered list)"; return x; })(btn("✕", () => { r.tr.remove(); rows.splice(rows.indexOf(r), 1); renum(); step === 2 && drawDocs(); }, "small")))); r.tr = tr; setSub(r, r.sub !== false); return tr; }; // ✕ only for bidders that are not registered (added here, pasted or uploaded); registered ones use No
@@ -370,6 +370,21 @@ async function bidsBulk(p, opt = {}) {
   const drawHead = () => head.replaceChildren(o("tr", {}, o("th", {}, "#"), COLS.map(([, l]) => o("th", { class: "pcc-bk-dvh", lang: "dv", dir: "rtl" }, l)), o("th", { class: "pcc-bk-dvh", lang: "dv", dir: "rtl" }, "ބިޑް ހުށަހެޅި"), o("th", {})));
   // Step 2: the documents check — documents down, the bidders who submitted across.
   const docsPane = o("div", { class: "pcc-bulk pcc-bk2", dir: "rtl" });
+  // Excel-like moving between the bid boxes (amount, days, experience …): Enter / ↓ down, ↑ up, ← / → to the
+  // neighbouring bidder (at the edge of the text, or when it is all selected). Moving selects the value.
+  { const grid = () => [...docsPane.querySelectorAll("tr.pcc-bk-op")].map(tr => [...tr.querySelectorAll("td.pcc-bk-c")].map(td => td.querySelector("input"))).filter(rw => rw.some(Boolean));
+    const go2 = el => { if (!el) return false; el.focus(); try { el.select(); } catch (e) {} return true; };
+    docsPane.addEventListener("keydown", e => { const t = e.target; if (!(t instanceof HTMLInputElement) || !t.closest("tr.pcc-bk-op") || t.readOnly) return;
+      const G = grid(), ri = G.findIndex(rw => rw.includes(t)); if (ri < 0) return; const ci = G[ri].indexOf(t);
+      const all = t.selectionStart === 0 && t.selectionEnd === t.value.length, atStart = t.selectionStart === 0 && t.selectionEnd === 0, atEnd = t.selectionStart === t.value.length;
+      let to = null;
+      if (e.key === "ArrowDown" || (e.key === "Enter" && !e.shiftKey)) to = G[ri + 1] ? G[ri + 1][ci] : (G[0] && G[0][ci + 1]) || null; // after the last box, the next bidder's first box
+      else if (e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey)) to = G[ri - 1] ? G[ri - 1][ci] : null;
+      else if (e.key === "ArrowLeft" && (all || (getComputedStyle(t).direction === "rtl" ? atEnd : atStart))) to = G[ri][ci + 1] || null; // columns run right to left
+      else if (e.key === "ArrowRight" && (all || (getComputedStyle(t).direction === "rtl" ? atStart : atEnd))) to = G[ri][ci - 1] || null;
+      else return;
+      if (to) { e.preventDefault(); go2(to); } else if (e.key === "Enter") e.preventDefault(); });
+    docsPane.addEventListener("focusin", e => { const t = e.target; if (t instanceof HTMLInputElement && t.closest("tr.pcc-bk-op") && !t.readOnly) setTimeout(() => { if (document.activeElement === t && t.dataset.keep !== "1") try { t.select(); } catch (x) {} }, 0); }); }
   // Saved checklists (e.g. "Works", "Goods") that any project can load: Z().docLists = [{ name, items: [{ name, req }] }].
   const listHost = o("div", { class: "pcc-bk-listhost", style: { display: "none" } });
   const LISTS = () => (Z().docLists = Z().docLists || []);
