@@ -106,6 +106,7 @@ async function regExport(p) {
   ii(new Blob([u8], { type: MIME.xlsx }), `Registered_${safeName(p.ref)}.xlsx`);
 }
 // Before the bid opening: one list of everyone registered. After bids are entered: a progress bar and Submitted a bid / Did not submit lists.
+const REG_ISM = new Set();
 function regCard(p) {
   const R = regOf(p), ED = can("pdocs") && !p.__ro, bid = new Set((p.bidders || []).map(b => docKey(b.vendor))), hasBids = (p.bidders || []).length > 0;
   if (!R.length && !ED) return null;
@@ -114,10 +115,25 @@ function regCard(p) {
   // Information session: when the Iulaan held one, each registered business is marked as attended or not.
   const IS = !!p.infoSession, nAtt = R.filter(r => r.att).length;
   const attEl = r => !IS ? null : ED ? o("button", { type: "button", dir: "ltr", class: "pcc-att" + (r.att ? " on" : ""), title: r.att ? "Attended the information session — click to undo" : "Mark as attended the information session", onclick: () => save(() => { need("pdocs"); r.att = !r.att; audit(p, r.att ? "Attended the information session" : "Attendance at the information session removed", r.name); }) }, r.att ? "✓ Attended" : "Attended?") : r.att ? o("span", { class: "pcc-att on", dir: "ltr" }, "✓ Attended") : null;
+  // Information session: one button with a small menu (switches + tick all). Stays open across redraws.
+  const isMenu = () => {
+    const sw = (label, note, on, fn) => o("label", { class: "pcc-ism-it" }, o("span", {}, label, note ? o("small", {}, note) : null), o("input", { type: "checkbox", class: "pcc-sw", checked: on, disabled: !ED, onchange: e => fn(e.target.checked) }));
+    const all = R.length > 0 && nAtt === R.length;
+    const pop = o("div", { class: "pcc-ism-pop", hidden: !REG_ISM.has(p.id) },
+      sw("Information session held", "Mark who attended; the TV shows the count", IS, v => save(() => { need("pdocs"); p.infoSession = v; audit(p, v ? "Information session held" : "Information session removed"); })),
+      IS ? sw("Compulsory to bid", "Non-attendees are left out of Bids received", !!p.infoReq, v => save(() => { need("pdocs"); p.infoReq = v; audit(p, v ? "Attending the information session made compulsory to bid" : "Attending the information session no longer compulsory"); })) : null,
+      ED && IS && R.length ? [o("hr"), o("button", { type: "button", class: "pcc-ism-ac", onclick: () => save(() => { need("pdocs"); R.forEach(r => { r.att = !all; }); audit(p, !all ? "All registered businesses marked as attended the information session" : "Attendance at the information session cleared"); }, all ? "Attendance cleared" : "All marked as attended") }, all ? "Untick all attended" : "✓ Tick all attended")] : null);
+    const tag = IS ? (p.infoReq ? "Compulsory · " : "") + `${nAtt}/${R.length}` : "Off";
+    const b = o("button", { type: "button", class: "pcc-ism-b" + (IS ? " on" : ""), onclick: e => { e.stopPropagation(); pop.hidden = !pop.hidden; pop.hidden ? REG_ISM.delete(p.id) : REG_ISM.add(p.id); } }, "Info session ", o("i", {}, tag), " ▾");
+    const w = o("span", { class: "pcc-ism" }, b, pop);
+    const close = e => { if (!document.contains(w)) return document.removeEventListener("click", close); if (!w.contains(e.target)) { pop.hidden = true; REG_ISM.delete(p.id); } };
+    document.addEventListener("click", close);
+    return w;
+  };
   const row = ([r, i], ok) => o("div", { class: "pcc-rg-row" + (IS && !r.att ? " noatt" + (p.infoReq ? " inel" : "") : ""), title: IS && p.infoReq && !r.att ? "Did not attend the information session — cannot submit a bid" : null }, o("span", { class: "n" }, String(i + 1)), o("span", { class: "nm", dir: "auto" }, r.name), r.date || r.time ? (ED ? o("button", { type: "button", class: "d", title: "Change the registration date / time", onclick: () => regWhenEdit(p, r) }, regWhen(r)) : o("span", { class: "d" }, regWhen(r))) : null, attEl(r), ok ? o("span", { class: "tick" }, "✓") : ok === false ? o("span", { class: "dot" }) : null, rm(r));
   const pct = R.length ? Math.round(S1.length / R.length * 100) : 0;
   return o("div", { class: "card pcc-rg" }, o("div", { class: "row", style: { alignItems: "center" } }, o("h3", { style: { margin: 0 } }, "Registered businesses"),
-      o("div", { class: "grow right pcc-acts" }, ED || IS ? o("label", { class: "pcc-chk small pcc-is", title: "Tick when the Iulaan held an information session. Each registered business can then be marked as attended, and the live TV display shows how many attended." }, o("input", { type: "checkbox", checked: IS, disabled: !ED, onchange: e => save(() => { need("pdocs"); p.infoSession = e.target.checked; audit(p, p.infoSession ? "Information session held" : "Information session removed"); }) }), " Information session held") : null, IS && (ED || p.infoReq) ? o("label", { class: "pcc-chk small pcc-is", title: "When ticked, only businesses that attended the information session can submit a bid; the others are left out of the Bids received box." }, o("input", { type: "checkbox", checked: !!p.infoReq, disabled: !ED, onchange: e => save(() => { need("pdocs"); p.infoReq = e.target.checked; audit(p, p.infoReq ? "Attending the information session made compulsory to bid" : "Attending the information session no longer compulsory"); }) }), " Compulsory to bid") : null, ED && IS && R.length ? o("label", { class: "pcc-chk small pcc-is", title: "Mark every registered business as attended (untick to clear)" }, o("input", { type: "checkbox", checked: nAtt === R.length, onchange: e => save(() => { need("pdocs"); const all = e.target.checked; R.forEach(r => { r.att = all; }); audit(p, all ? "All registered businesses marked as attended the information session" : "Attendance at the information session cleared"); }, e.target.checked ? "All marked as attended" : "Attendance cleared") }), " Tick all attended") : null, R.length ? btn("⤓ Excel", () => regExport(p).catch(e => xt(e.message, "err")), "small") : null, ED ? btn("+ Add one", () => regOne(p), "small") : null, ED ? btn("+ Add in bulk", () => regBulk(p), "small primary") : null)),
+      o("div", { class: "grow right pcc-acts" }, ED || IS ? isMenu() : null, R.length ? btn("⤓ Excel", () => regExport(p).catch(e => xt(e.message, "err")), "small") : null, ED ? btn("+ Add one", () => regOne(p), "small") : null, ED ? btn("+ Add in bulk", () => regBulk(p), "small primary") : null)),
     R.length ? (hasBids ? [
       // After the bid opening meeting: who submitted a bid and who did not.
       o("div", { class: "pcc-rg-bar" }, o("i", { style: { width: pct + "%" } })),

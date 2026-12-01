@@ -686,3 +686,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Information session: tick "Information session held" on the Registered businesses card, then mark each business Attended. The live TV home screen shows an "Attended info session" box under Registered (hidden when no session).
 - Registered businesses: "✓ Tick all attended" / "Untick all" button when an information session is held.
 - Information session: "Compulsory to bid" option. When ticked, businesses that did not attend are crossed out in the Registered list and left out of the Bids received box.
+- Registered businesses: information session settings moved into one "Info session" button with a small menu (switches for Information session held / Compulsory to bid, and Tick all attended).
