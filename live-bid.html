@@ -193,7 +193,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .ln.flip{animation:flip .8s ease}
 /* registered with an information session: Registered ‹ Attended ‹ Submitted, then Attended / Not eligible lists */
 .fun{display:none;direction:rtl;align-items:stretch;margin-top:22px}.fun .k{flex:1;border-radius:24px;padding:18px 28px;background:#ffffff0a;border:1px solid #ffffff14;display:flex;align-items:center;justify-content:space-between}.fun .k b{font:800 88px/1 Sora,sans-serif;direction:ltr}.fun .k span{font-size:28px;font-weight:700}.fun .k small{display:block;font:600 14px Sora,sans-serif;letter-spacing:3px;opacity:.6;margin-top:6px}.fun .ar{width:56px;display:grid;place-items:center;font:700 40px Sora,sans-serif;opacity:.45;direction:ltr}.fun .m b{color:var(--mint)}.fun .a b{color:var(--aqua)}.fun .g{background:linear-gradient(135deg,#f2c14e2a,#f2c14e08);border-color:#f2c14e70}.fun .g b{color:var(--gold2)}
-.cols2{display:none;direction:rtl;grid-template-columns:1.6fr 1fr;gap:40px;margin-top:26px}.cols2 h4{margin:0 0 10px;font-size:26px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #5eead466;padding-bottom:8px}.cols2 h4 small{font:600 14px Sora,sans-serif;letter-spacing:3px;opacity:.6;margin-inline-start:12px}.cols2 h4 b{font:800 34px Sora,sans-serif;color:var(--aqua)}.cols2 .nx h4{border-color:#ffffff30}.cols2 .nx h4 b{color:#ffffff90}
+.cols2{display:none;direction:rtl;grid-template-columns:1.6fr 1fr;gap:40px;margin-top:26px}.cols2 h4{margin:0 0 10px;font-size:26px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #5eead466;padding-bottom:8px}.cols2 h4 small{display:block;font:600 14px Sora,sans-serif;letter-spacing:3px;opacity:.6;margin-top:6px;text-align:right}.cols2 h4 b{font:800 34px Sora,sans-serif;color:var(--aqua)}.cols2 .nx h4{border-color:#ffffff30}.cols2 .nx h4 b{color:#ffffff90}
 .cols2 .bd{display:grid;grid-auto-flow:column;gap:0 40px}.cols2 .ln{font-size:var(--fs,27px)}.cols2 .nx .ln{opacity:.4}.cols2 .nx .ln:not(.s) .ic{background:transparent;border:2px dashed #ffffff40;color:#ffffff80}
 #s-reg.is .rgk,#s-reg.is .rgseg,#s-reg.is .board{display:none}#s-reg.is .fun{display:flex}#s-reg.is .h2 .en{display:none}#s-reg.is .cols2{display:grid}
 
@@ -375,7 +375,7 @@ body.tvonly .screen{height:100%;aspect-ratio:auto;border-radius:0;background:#00
           <div class="rgseg rise" style="--i:2" id="rgSeg"></div>
           <div class="board rise" style="--i:3" id="grid"></div>
           <div class="fun rise" style="--i:1"><div class="k m"><span>ރަޖިސްޓްރީވި<small>REGISTERED</small></span><b id="fR">0</b></div><div class="ar"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div><div class="k a"><span>މަޢުލޫމާތު ސެޝަނަށް ހާޒިރުވި<small>ATTENDED INFO SESSION</small></span><b id="fA">0</b></div><div class="ar"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div><div class="k g"><span>ބިޑް ހުށަހެޅި<small>SUBMITTED</small></span><b id="fS">0</b></div></div>
-          <div class="cols2 rise" style="--i:3"><div class="at"><h4><span>ސެޝަނަށް ހާޒިރުވި ފަރާތްތައް<small>ATTENDED</small></span><b id="aN">0</b></h4><div class="bd" id="aL"></div></div><div class="nx"><h4><span id="nxT"></span><b id="nN">0</b></h4><div class="bd" id="nL"></div></div></div>
+          <div class="cols2 rise" style="--i:3"><div class="at"><h4><span>މަޢުލޫމާތު ސެޝަނަށް ހާޒިރުވި ފަރާތްތައް<small>ATTENDED INFO SESSION</small></span><b id="aN">0</b></h4><div class="bd" id="aL"></div></div><div class="nx"><h4><span id="nxT"></span><b id="nN">0</b></h4><div class="bd" id="nL"></div></div></div>
         </section>
 
         <section class="scene" id="s-eval">
@@ -475,7 +475,7 @@ function renderTv(){
    const h=$("s-reg").querySelector(".h2 .en");h.textContent="REGISTERED & SUBMITTED PARTIES";
    if(isOn){const A=S.bids.filter(b=>b.att!==false),N=S.bids.filter(b=>b.att===false),req=!!S.meta.req;
     count($("fR"),C.reg);count($("fA"),A.length);count($("fS"),C.sub);$("aN").textContent=A.length;$("nN").textContent=N.length;
-    $("nxT").innerHTML=req?'ބިޑް ހުށަހެޅުމުގެ ފުރުޞަތު ނެތް<small>NOT ELIGIBLE</small>':'ސެޝަނަށް ނައި<small>DID NOT ATTEND</small>';
+    $("nxT").innerHTML=req?'ބިޑް ހުށަހެޅުމުގެ ފުރުޞަތު ނެތް<small>NOT ELIGIBLE</small>':'މަޢުލޫމާތު ސެޝަނަށް ނައި ފަރާތްތައް<small>DID NOT ATTEND</small>';
     const ra=Math.max(1,Math.ceil(A.length/2)),rn=Math.max(1,N.length),rh=Math.min(58,Math.floor(470/Math.max(ra,rn))),fs=Math.round(Math.min(27,rh*.5))+"px";
     const ln=(b,dash)=>`<div class="ln${b.sub?" s":" x"}"><span class="n">${b.id}</span><span class="nm">${esc(b.name)}</span><span class="ic">${b.sub?"✓":dash?"–":"✗"}</span></div>`;
     const aL=$("aL"),nL=$("nL");aL.style.gridTemplateRows=`repeat(${ra},${rh}px)`;aL.style.gridTemplateColumns=A.length>1?"1fr 1fr":"1fr";nL.style.gridTemplateRows=`repeat(${rn},${rh}px)`;aL.style.setProperty("--fs",fs);nL.style.setProperty("--fs",fs);
