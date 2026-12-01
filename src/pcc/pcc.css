@@ -832,5 +832,6 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bk-off .pcc-unit{background:#f8fafc}
 .pcc-unit .pcc-acc + .pcc-unit-u{font-size:17px;color:#0f766e}
 
-.pcm-act{order:4;display:flex;gap:4px;flex:none;opacity:.35}.pcm-row:hover .pcm-act{opacity:1}@media(hover:none){.pcm-act{opacity:1}}.pcm-act .btn{padding:2px 8px;min-height:0}
+.pcm-act{order:4;display:flex;gap:4px;flex:none}.pcm-act .btn{padding:2px 8px;min-height:0}
 .pcm-foot{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pcm-h .pcm-edit{margin-inline-start:6px;padding:2px 10px;min-height:0}.pcm-ed{min-width:min(560px,86vw)}.pcm-ed .pcm-row{gap:10px}

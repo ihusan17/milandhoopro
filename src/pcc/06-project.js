@@ -143,10 +143,9 @@ function commView(p) {
   const ed = can("pdocs");
   const col = ([k, t, c]) => {
     const L = (p.committees[k] || []).slice().sort((a, b) => (/chair/i.test(b.role || "") - /chair/i.test(a.role || ""))), mt = meetOf(k);
-    const head = o("div", { class: "pcm-h" }, o("span", { class: "pcm-dot" }), o("b", {}, t), o("span", { class: "pcm-n" }, L.length + " members"));
-    const body = o("div", { class: "pcm-list" }, L.map((m, i) => o("div", { class: "pcm-row" }, o("span", { class: "pcm-no" }, i + 1), o("div", { class: "pcm-who" }, o("b", { dir: "rtl", lang: "dv" }, noTitle(m.nameDv || m.name || "")), o("span", { dir: "rtl", lang: "dv" }, m.designationDv || m.designation || "")), o("span", { class: "pcm-tags" }, role(m), leave(m)), ed ? o("span", { class: "pcm-act" }, btn("✎", () => memberEdit(p, k, m), "small"), btn("✕", async () => { if (!(await jt("Remove " + (noTitle(m.nameDv || m.name || "")) + " from this project's " + t + "?", "Remove"))) return; save(() => { p.committees[k] = (p.committees[k] || []).filter(x => x !== m); audit(p, t + " member removed", m.nameDv || m.name); }, "Removed"); }, "small")) : null)));
-    const foot = ed ? o("div", { class: "pcm-foot" }, btn("+ Add member", () => memberEdit(p, k, null), "small"), (STAND()[k] || []).length ? btn(L.length ? "↻ Reset to standing committee" : "Use the standing committee", async () => { if (L.length && !(await jt("Replace this project's " + t + " with the standing committee (Templates › Standing committees)?", "Replace"))) return; save(() => { p.committees[k] = copyMembers(STAND()[k]); audit(p, t + " set from the standing committee"); }, "Members set"); }, "small") : null) : null;
-    const el = o("div", { class: "pcm-col" }, head, L.length ? body : o("p", { class: "muted small" }, "No members set."), foot, meetLine(k, mt)); el.style.setProperty("--c", c); return el;
+    const head = o("div", { class: "pcm-h" }, o("span", { class: "pcm-dot" }), o("b", {}, t), o("span", { class: "pcm-n" }, L.length + " members"), ed ? btn("✎ Edit", () => commEdit(p, k, t), "small pcm-edit") : null);
+    const body = o("div", { class: "pcm-list" }, L.map((m, i) => o("div", { class: "pcm-row" }, o("span", { class: "pcm-no" }, i + 1), o("div", { class: "pcm-who" }, o("b", { dir: "rtl", lang: "dv" }, noTitle(m.nameDv || m.name || "")), o("span", { dir: "rtl", lang: "dv" }, m.designationDv || m.designation || "")), o("span", { class: "pcm-tags" }, role(m), leave(m)))));
+    const el = o("div", { class: "pcm-col" }, head, L.length ? body : o("p", { class: "muted small" }, "No members set."), meetLine(k, mt)); el.style.setProperty("--c", c); return el;
   };
   return o("div", { class: "card pcm" }, o("h3", {}, "Committees"), o("div", { class: "pcm-cols" }, K2.map(col)));
 }
@@ -186,6 +185,20 @@ function tPlan(n, p) {
 }
 
 // ----- committees, bidders -----
+// One box to change a project's committee: edit / reorder / remove members, add, or reset to the standing committee.
+async function commEdit(p, k, t) {
+  const box = o("div", { class: "pcm-ed" });
+  const run = async fn => { await fn(); draw(); };
+  const draw = () => {
+    const L = p.committees[k] || [];
+    box.replaceChildren(
+      L.length ? o("div", { class: "pcm-list" }, L.map((m, i) => o("div", { class: "pcm-row" }, o("span", { class: "pcm-no" }, i + 1), o("div", { class: "pcm-who" }, o("b", { dir: "rtl", lang: "dv" }, noTitle(m.nameDv || m.name || "")), o("span", { dir: "rtl", lang: "dv" }, m.designationDv || m.designation || "")), o("span", { class: "pcm-tags" }, /chair/i.test(m.role || "") ? o("span", { class: "pcm-role" }, "Chair") : null, m.onLeave ? o("span", { class: "pcm-leave" }, "On leave") : null),
+        o("span", { class: "pcm-act" }, btn("✎", () => run(() => memberEdit(p, k, m)), "small"), i ? btn("↑", () => run(() => save(() => { L.splice(i - 1, 0, L.splice(i, 1)[0]); })), "small") : null, btn("✕", () => run(async () => { if (!(await jt("Remove " + noTitle(m.nameDv || m.name || "") + " from this project's " + t + "?", "Remove"))) return; save(() => { p.committees[k] = L.filter(x => x !== m); audit(p, t + " member removed", m.nameDv || m.name); }, "Removed"); }), "small"))))) : o("p", { class: "muted small" }, "No members yet."),
+      o("div", { class: "pcm-foot" }, btn("+ Add member", () => run(() => memberEdit(p, k, null)), "small"), (STAND()[k] || []).length ? btn(L.length ? "↻ Reset to standing committee" : "Use the standing committee", () => run(async () => { if (L.length && !(await jt("Replace this project's " + t + " with the standing committee (Templates › Standing committees)?", "Replace"))) return; save(() => { p.committees[k] = copyMembers(STAND()[k]); audit(p, t + " set from the standing committee"); }, "Members set"); }), "small") : null, k === "eval" && (p.committees.bid || []).length && !L.length ? btn("Copy from Bid Committee", () => run(() => save(() => { p.committees.eval = p.committees.bid.map(m => ({ ...m, id: uid() })); }, "Copied")), "small") : null));
+  };
+  draw();
+  await Mt("Edit " + t + " — " + (p.advertNo || p.ref || p.name || ""), box, [{ label: "Done", value: true, primary: true }]);
+}
 function committeeCard(p, k) {
   const L2 = p.committees[k] || [], title = k === "bid" ? "Bid Committee" : "Evaluation Committee";
   return card(title + " members", L2.length ? tbl(["#", "Name", "Designation", "Role", ""], L2.map((m, i) => o("tr", {}, o("td", {}, i + 1), o("td", {}, o("div", { dir: "auto", lang: m.nameDv ? "dv" : null }, m.nameDv || m.name), m.name && m.nameDv && m.name !== m.nameDv ? o("div", { class: "muted small" }, m.name) : null), o("td", {}, o("div", { dir: "auto", lang: m.designationDv ? "dv" : null }, m.designationDv || m.designation || ""), m.designation && m.designationDv && m.designation !== m.designationDv ? o("div", { class: "muted small" }, m.designation) : null), o("td", {}, m.role || "Member", m.onLeave ? o("span", { class: "pcc-tag leave", dir: "rtl" }, m.leaveText || "ޗުއްޓީ") : null), o("td", { class: "pcc-acts" }, can("pdocs") ? [btn("Edit", () => memberEdit(p, k, m), "small"), btn("↑", () => save(() => { if (i) { L2.splice(i - 1, 0, L2.splice(i, 1)[0]); } }), "small"), btn("Remove", () => save(() => { p.committees[k] = L2.filter(x => x !== m); audit(p, title + " member removed", m.name); }, "Removed"), "small")] : null)))) : o("p", { class: "muted" }, "No members yet. Each committee usually has 3 members; the program makes one declaration / invitation per member."),
