@@ -140,11 +140,13 @@ function commView(p) {
   const meetLine = (k, m) => m ? o("div", { class: "pcm-meet" }, nvIco("meet"), o("b", { dir: "ltr" }, m.ref), mChip(k, (mItems(m).find(it => it.projectId === p.id) || {}).type), o("span", {}, fd(m.date) + ((m.start || m.time) ? " · " + (m.start || m.time) : ""))) : o("div", { class: "pcm-meet none" }, nvIco("meet"), o("span", {}, "No meeting recorded yet"));
   const role = m => /chair/i.test(m.role || "") ? o("span", { class: "pcm-role" }, "Chair") : null;
   const leave = m => m.onLeave ? o("span", { class: "pcm-leave" }, "On leave") : null;
+  const ed = can("pdocs");
   const col = ([k, t, c]) => {
     const L = (p.committees[k] || []).slice().sort((a, b) => (/chair/i.test(b.role || "") - /chair/i.test(a.role || ""))), mt = meetOf(k);
     const head = o("div", { class: "pcm-h" }, o("span", { class: "pcm-dot" }), o("b", {}, t), o("span", { class: "pcm-n" }, L.length + " members"));
-    const body = o("div", { class: "pcm-list" }, L.map((m, i) => o("div", { class: "pcm-row" }, o("span", { class: "pcm-no" }, i + 1), o("div", { class: "pcm-who" }, o("b", { dir: "rtl", lang: "dv" }, noTitle(m.nameDv || m.name || "")), o("span", { dir: "rtl", lang: "dv" }, m.designationDv || m.designation || "")), o("span", { class: "pcm-tags" }, role(m), leave(m)))));
-    const el = o("div", { class: "pcm-col" }, head, L.length ? body : o("p", { class: "muted small" }, "No members set."), meetLine(k, mt)); el.style.setProperty("--c", c); return el;
+    const body = o("div", { class: "pcm-list" }, L.map((m, i) => o("div", { class: "pcm-row" }, o("span", { class: "pcm-no" }, i + 1), o("div", { class: "pcm-who" }, o("b", { dir: "rtl", lang: "dv" }, noTitle(m.nameDv || m.name || "")), o("span", { dir: "rtl", lang: "dv" }, m.designationDv || m.designation || "")), o("span", { class: "pcm-tags" }, role(m), leave(m)), ed ? o("span", { class: "pcm-act" }, btn("✎", () => memberEdit(p, k, m), "small"), btn("✕", async () => { if (!(await jt("Remove " + (noTitle(m.nameDv || m.name || "")) + " from this project's " + t + "?", "Remove"))) return; save(() => { p.committees[k] = (p.committees[k] || []).filter(x => x !== m); audit(p, t + " member removed", m.nameDv || m.name); }, "Removed"); }, "small")) : null)));
+    const foot = ed ? o("div", { class: "pcm-foot" }, btn("+ Add member", () => memberEdit(p, k, null), "small"), (STAND()[k] || []).length ? btn(L.length ? "↻ Reset to standing committee" : "Use the standing committee", async () => { if (L.length && !(await jt("Replace this project's " + t + " with the standing committee (Templates › Standing committees)?", "Replace"))) return; save(() => { p.committees[k] = copyMembers(STAND()[k]); audit(p, t + " set from the standing committee"); }, "Members set"); }, "small") : null) : null;
+    const el = o("div", { class: "pcm-col" }, head, L.length ? body : o("p", { class: "muted small" }, "No members set."), foot, meetLine(k, mt)); el.style.setProperty("--c", c); return el;
   };
   return o("div", { class: "card pcm" }, o("h3", {}, "Committees"), o("div", { class: "pcm-cols" }, K2.map(col)));
 }

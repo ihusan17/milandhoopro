@@ -831,3 +831,6 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-unit-u{font-family:'Faruma','Noto Sans Thaana',sans-serif;font-size:13px;font-weight:700;color:#64748b;white-space:nowrap}
 .pcc-bk-off .pcc-unit{background:#f8fafc}
 .pcc-unit .pcc-acc + .pcc-unit-u{font-size:17px;color:#0f766e}
+
+.pcm-act{order:4;display:flex;gap:4px;flex:none;opacity:.35}.pcm-row:hover .pcm-act{opacity:1}@media(hover:none){.pcm-act{opacity:1}}.pcm-act .btn{padding:2px 8px;min-height:0}
+.pcm-foot{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
