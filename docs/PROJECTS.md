@@ -681,3 +681,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Bids received box: the table now scrolls left/right (and up/down) so the box you move to is never hidden under the fixed label column or headings.
 - Committees: editing a standing committee member offers to apply the change to every project listing that member (projects keep their own copy). Project Summary › Committees card now has ✎ edit / ✕ remove per member, + Add member and Reset to standing committee.
 - Committees card: per-member buttons removed; one ✎ Edit button per committee opens a box to edit / reorder / remove members, add, or reset to the standing committee.
+- Project Summary: purchase case link option removed (the Purchase cases list shows only when cases are already linked).
