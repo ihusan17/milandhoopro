@@ -824,3 +824,10 @@ body.pcc-noscroll{overflow:hidden}
 .pcc-bulk input.pcc-acc{min-width:175px;font-variant-numeric:tabular-nums}
 .pcc-bk2 .t th.pcc-bk-bn,.pcc-bk2 .t td.pcc-bk-c{min-width:195px}
 .pcc-bk-tl{display:inline-flex;gap:8px}
+/* Units inside the bid boxes: ރ. · ދުވަސް · ލިޔުން */
+.pcc-unit{display:inline-flex;align-items:center;border:1px solid var(--line,#cbd5e1);border-radius:9px;background:var(--card,#fff);padding-inline-end:10px;gap:6px}
+.pcc-unit:focus-within{border-color:#14b8a6;box-shadow:0 0 0 3px rgba(20,184,166,.18)}
+.pcc-bk2 .t tr.pcc-bk-op .pcc-unit input{border:0!important;box-shadow:none!important;background:transparent!important;outline:none;min-height:34px}
+.pcc-unit-u{font-family:'Faruma','Noto Sans Thaana',sans-serif;font-size:13px;font-weight:700;color:#64748b;white-space:nowrap}
+.pcc-bk-off .pcc-unit{background:#f8fafc}
+.pcc-unit .pcc-acc + .pcc-unit-u{font-size:17px;color:#0f766e}
