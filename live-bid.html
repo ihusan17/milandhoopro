@@ -167,7 +167,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .hst{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:26px 36px;border-radius:24px;background:linear-gradient(160deg,#ffffff18,#ffffff06);border:1px solid #ffffff22}
 .hst{position:relative;overflow:hidden}
 .hst::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff2e 50%,transparent 70%);transform:translateX(-100%);animation:shine10 10s ease-in-out infinite;pointer-events:none}
-.hst.hcr::after{animation-delay:.6s}
+.hst.hcr::after{animation-delay:.6s}.hst.hat::after{animation-delay:.3s}.hst.hat .v{color:var(--aqua)}
 @keyframes shine10{0%{transform:translateX(-100%)}14%,100%{transform:translateX(100%)}}
 .hst span{display:block;font-size:32px}.hst small{display:block;font-size:16px;letter-spacing:3px;opacity:.6;margin-top:4px}
 .hst .v{font:800 112px/1 Sora,sans-serif;direction:ltr;color:var(--mint)}.hst.g .v{color:var(--gold2)}
@@ -350,6 +350,7 @@ body.tvonly .screen{height:100%;aspect-ratio:auto;border-radius:0;background:#00
             </div>
             <div class="hside">
               <div class="hst rise" style="--i:4"><div><span>ރަޖިސްޓްރީވި</span><small class="en">REGISTERED</small></div><b class="v" id="hReg">0</b></div>
+              <div class="hst hat rise" style="--i:4" id="hAttW"><div><span>މަޢުލޫމާތު ސެޝަނަށް ހާޒިރުވި</span><small class="en">ATTENDED INFO SESSION</small></div><b class="v" id="hAtt">0</b></div>
               <div class="hst hcr rise" style="--i:5"><div class="hcrh">ވަޒަންކުރާ މިންގަނޑު</div><div class="hcrc">
                 <div id="kcPw"><b style="color:var(--mint)"><span id="kcP">75</span><i>%</i></b><span>އަގު</span><em style="background:var(--mint)"></em></div>
                 <div id="kcDw"><b style="color:var(--aqua)"><span id="kcD">15</span><i>%</i></b><span>މުއްދަތު</span><em style="background:var(--aqua)"></em></div>
@@ -453,7 +454,7 @@ function applyMeta(){
 }
 function renderTv(){
   const C=calc(),w=S.w;applyMeta();
-  count($("hReg"),C.reg);count($("hSub"),C.sub);
+  count($("hReg"),C.reg);{const aw=$("hAttW"),a=S.meta&&S.meta.att;aw.style.display=a==null||a===""?"none":"";if(a!=null&&a!=="")count($("hAtt"),+a||0)}count($("hSub"),C.sub);
   [["kcP",w.p],["kcD",w.d],["kcE",w.e]].forEach(([id,v])=>{const e=$(id);if(e){e.textContent=v;$(id+"w").style.display=v>0?"":"none"}});
   $("kP").textContent=w.p;$("kD").textContent=w.d;$("kE").textContent=w.e;
   count($("cR"),C.reg);count($("cS"),C.sub);count($("cN"),C.reg-C.sub);
