@@ -500,7 +500,7 @@ function renderTv(){
       let row=trs.querySelector(`[data-id="${x.id}"]`);
       if(!row){row=document.createElement("div");row.dataset.id=x.id;row.style.transform=`translateY(${i*62+300}px)`;trs.appendChild(row)}
       have.add(String(x.id));row.className="tr dqr";
-      row.innerHTML=`<div class="rk">✕</div><div class="nm">${esc(x.name)}</div><div class="num">${x.price===""?"—":fmt(x.price)}</div><div class="dqx"><span class="dqt">ޑިސްކޮލިފައި</span>${x.dqr?`<span class="dqw">${esc(x.dqr)}</span>`:""}</div>`;
+      row.innerHTML=`<div class="rk">✕</div><div class="nm">${esc(x.name)}</div><div class="num">${x.price===""?"—":fmt(x.price)}</div><div class="dqx"><span class="dqt">ޑިސްކޮލިފައި ކުރެވިފައި</span>${x.dqr?`<span class="dqw">${esc(x.dqr)}</span>`:""}</div>`;
       requestAnimationFrame(()=>row.style.transform=`translateY(${i*62}px)`);
     });
     trs.querySelectorAll(".tr").forEach(r=>{if(!have.has(r.dataset.id))r.remove()});
