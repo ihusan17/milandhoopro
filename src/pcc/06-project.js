@@ -656,7 +656,11 @@ function bidsChecklist(p) {
   </body></html>`;
   const f = o("iframe", { style: { position: "fixed", left: "-20000px", top: "0", width: "1200px", height: "900px", border: "0", visibility: "hidden" } }); document.body.append(f);
   f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-  const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(() => f.remove(), 60000); };
+  // The browser names the saved PDF after the page title: use "CheckList <procurement number>" while printing.
+  const fname = ("CheckList " + (p.ref || p.advertNo || "")).trim().replace(/[\\/:*?"<>|]+/g, "-");
+  const go = () => { const t0 = document.title; document.title = fname; try { f.contentDocument.title = fname; } catch (e) {}
+    const back = () => { document.title = t0; window.removeEventListener("afterprint", back); }; window.addEventListener("afterprint", back); f.contentWindow.addEventListener("afterprint", back);
+    try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(back, 120000); setTimeout(() => f.remove(), 60000); };
   let tries = 0; const wait = () => (f.contentWindow && f.contentWindow.__ready) || ++tries > 60 ? go() : setTimeout(wait, 100); setTimeout(wait, 100);
   xt("Choose “Save as PDF” in the print window to download the checklist");
 }
