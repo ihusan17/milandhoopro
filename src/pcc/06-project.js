@@ -590,7 +590,7 @@ function bidsChecklist(p) {
     </tbody><tfoot>
     <tr><td></td><td class="l">ހުށަހެޅި ލިޔުން</td>${BB.map(b => `<td><bdi dir="ltr">${D.filter(d => has(b, d)).length} / ${D.length}</bdi></td>`).join("")}</tr>
     ${RQ.length ? `<tr><td></td><td class="l">ލާޒިމް ލިޔުން ★</td>${BB.map(b => { const k = RQ.filter(d => has(b, d)).length; return `<td class="${k < RQ.length ? "rd" : ""}"><bdi dir="ltr">${k} / ${RQ.length}</bdi></td>`; }).join("")}</tr>` : ""}
-    <tr><td></td><td class="l">ނަތީޖާ</td>${BB.map(b => `<td>${b.responsive === false ? '<span class="pill pr">ޑިސްކޮލިފައި</span>' : '<span class="pill pg">ސާބިތު ކުރެވޭ</span>'}</td>`).join("")}</tr>
+    <tr><td></td><td class="l">ނަތީޖާ</td>${BB.map(b => `<td>${b.responsive === false ? '<span class="pill pr">ޑިސްކޮލިފައި</span>' : '<span class="pill pg">ޝަރުތުހަމަވޭ</span>'}</td>`).join("")}</tr>
     </tfoot></table>`; };
   const logo = "data:image/png;base64," + LOGO_PNG;
   const head = `<div class="hd"><div class="br">${logo ? `<img class="lg0" src="${logo}" alt="">` : ""}<div><div class="off">${E(F.officeDv)}</div><div class="ofs">ބިޑް އިވެލުއޭޝަން ކޮމެޓީ · ${E(F.islandDv)}، ${E(F.countryDv)}</div></div></div><div class="badge"><b>ލިޔެކިޔުންތަކުގެ ޗެކްލިސްޓް</b><span>${E(dvDate(today()))}</span></div></div><div class="rule top"><i></i><i></i><i></i></div>
