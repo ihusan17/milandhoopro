@@ -315,7 +315,7 @@ async function form(title, fields, opts = {}) {
   return !!res;
 }
 const nav = h => { location.hash = h; };
-const save = (fn, msg) => ot(fn, msg);
+const save = (fn, msg) => { const r = ot(fn, msg); typeof livePush === "function" && setTimeout(livePush, 60); return r; };
 
 // Live countdown: every minute refresh chips that carry data-due (hours shown in the last week).
 setInterval(() => {

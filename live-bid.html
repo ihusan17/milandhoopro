@@ -625,7 +625,7 @@ $("annc").addEventListener("click",()=>{const v=+$("awSel").value;if(!v)return;S
 $("undo").addEventListener("click",()=>{S.award=null;S.scene="eval";save()});
 $("reset").addEventListener("click",()=>{S=fresh();loadCrit();loadRot();renderList();curScene=null;$("auto").checked=false;setAuto();save()});
 $("tvWin").addEventListener("click",()=>{window.open(location.pathname+"#tv","shmcBidTv","width=1280,height=720")});
-if(ch)ch.onmessage=e=>{S=e.data;if(!isTv){loadCrit();renderList()}renderTv();renderSum();renderAwSel()};
+if(ch)ch.onmessage=e=>{if(e.data&&e.data.portal){const d=e.data.d;S={...S,meta:d.meta,w:d.w,bids:d.bids};if(S.award&&!S.bids.some(b=>b.id===S.award))S.award=null;if(!isTv){try{localStorage.setItem("shmcBidLive",JSON.stringify(S))}catch(x){}loadCrit();renderList()}renderTv();renderSum();renderAwSel();return}S=e.data;if(!isTv){loadCrit();renderList()}renderTv();renderSum();renderAwSel()};
 
 loadCrit();renderList();renderSum();renderAwSel();loadRot();$("auto").checked=!!S.auto;$("ival").value=S.ival;setAuto();renderTv();
 if(LOADED)save();

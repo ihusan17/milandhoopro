@@ -9,9 +9,23 @@ function livePayload(p) {
     bids: [...(p.bidders || []).map(b => ({ name: b.vendor || "", sub: true, ...(p.infoSession ? { att: !regHas(p, b.vendor) || regOf(p).some(r => r.att && docKey(r.name) === docKey(b.vendor)) } : {}), price: b.amount == null ? "" : b.amount / 100, days: b.duration ?? "", docs: b.experience ?? "", ...(b.responsive === false ? { dq: true, dqr: b.remarks || "" } : {}) })), ...regOf(p).filter(r => !(p.bidders || []).some(b => docKey(b.vendor) === docKey(r.name))).map(r => ({ name: r.name, sub: false, price: "", days: "", docs: "", ...(p.infoSession ? { att: !!r.att } : {}) }))].map((b, i) => ({ id: i + 1, ...b }))
   };
 }
+// Keep an open live display up to date: after a save in the portal, send the project's new bids / criteria to the
+// live console and TV window (same browser). Only when the portal's own data for that project changed, so edits
+// typed on the live console are not overwritten by unrelated saves.
+let LIVE_CH = null;
+function livePush() {
+  let L = null; try { L = JSON.parse(localStorage.getItem("shmcBidLive") || "null"); } catch (e) {}
+  const ref = L && L.meta && L.meta.ref; if (!ref) return;
+  const p = PRJ().find(x => x.ref === ref); if (!p) return;
+  const d = livePayload(p), sig = JSON.stringify(d);
+  let old = null; try { old = localStorage.getItem("shmcBidLive:portalSig"); } catch (e) {}
+  if (old === sig) return;
+  try { localStorage.setItem("shmcBidLive:portalSig", sig); localStorage.setItem("shmcBidLive", JSON.stringify({ ...L, meta: d.meta, w: d.w, bids: d.bids })); } catch (e) {}
+  try { LIVE_CH = LIVE_CH || new BroadcastChannel("shmc-bid-live"); LIVE_CH.postMessage({ portal: 1, d }); } catch (e) {}
+}
 const liveUrl = (q = "", h = "") => new URL("live-bid.html" + q + h, location.href).href;
 function liveOpen(p) {
-  try { localStorage.setItem("shmcBidLive:load", JSON.stringify(livePayload(p))); } catch (e) { return xt("The browser blocked local storage — allow it for this site", "err"); }
+  try { const d0 = livePayload(p); localStorage.setItem("shmcBidLive:load", JSON.stringify(d0)); localStorage.setItem("shmcBidLive:portalSig", JSON.stringify(d0)); } catch (e) { return xt("The browser blocked local storage — allow it for this site", "err"); }
   window.open(liveUrl("?load=1"), "shmcBidConsole");
 }
 function LIVEPAGE(n) {
