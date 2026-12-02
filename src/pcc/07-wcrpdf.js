@@ -23,6 +23,11 @@ function wcrMissing(p) {
 const dash = iso => iso && /^\d{4}-\d\d-\d\d/.test(iso) ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "";
 // "… ފޯރުކޮށްދިނުން" → "… ފޯރުކޮށްދިނުމުގެ"; otherwise add ގެ.
 const dvOf = s2 => { s2 = String(s2 || "").trim(); return /ން$/.test(s2) ? s2.replace(/ން$/, "މުގެ") : s2 + "ގެ"; };
+// "<contractor> އިން ވަނީ <work>ގެ މަސައްކަތް … ނިންމާފައެވެ." (drops "within the agreement period" when late).
+function wcStatement(p, d) {
+  const E = pdfEsc, con = d.contractor_name_dv || p.vendor || "", late = p.due && p.done && p.done > p.due;
+  return `"${E(con)}" އިން ވަނީ ${E(dvOf(p.nameDv || p.name || ""))} މަސައްކަތް، ދީފައިވާ މަޢުލޫމާތާއި އެއްގޮތަށް މިކައުންސިލުން ޤަބޫލުކުރާ ފެންވަރަށް${late ? "" : "، އެއްބަސްވުމުގެ މުއްދަތު ތެރޭގައި"} ${p.type === "Goods" ? "ފޯރުކޮށްދީ ނިންމާފައެވެ" : "ނިންމާފައެވެ"}.`;
+}
 async function wcrPdf(p, view = false) {
   const miss = wcrMissing(p);
   if (miss.length) return Mt("Completion report — fill these in first", o("ul", { class: "pcc-miss" }, miss.map(x => o("li", {}, x))), [{ label: "OK", value: true, primary: true }]);
@@ -34,7 +39,7 @@ async function wcrPdf(p, view = false) {
   const work = p.nameDv || p.name || "", con = d.contractor_name_dv || p.vendor || "", reg = d.contractor_reg_no;
   const late = p.due && p.done && p.done > p.due ? dDiff(p.due, p.done) : 0, early = p.due && p.done && p.done < p.due ? dDiff(p.done, p.due) : 0;
   const docRef = code => ((Z().pdocs || []).filter(x => x.projectId === p.id && x.code === code && x.ref).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0] || {}).ref || "";
-  const wcrNo = docRef("WCR"), wclNo = docRef("WCL");
+  const wcrNo = docRef("WCR"), wclNo = p.wclRef || docRef("WCL");
   const refs = [["ރިޕޯޓް ނަންބަރު", wcrNo], ["އިޢުލާން ނަންބަރު", p.advertNo], ["ނިންމިކަމުގެ ސިޓީ", wclNo]].filter(x => x[1]);
   const sec = t => `<div class="sec keep">${t}</div>`;
   const ltr = v => `<span dir="ltr">${E(v)}</span>`;
@@ -62,8 +67,7 @@ async function wcrPdf(p, view = false) {
   const sn = p.snags || [];
   const snagH = sn.length ? sec("ފާހަގަކުރެވުނު ކަންކަން") + `<table class="tb2 split"><thead><tr><th style="width:30px">#</th><th>ކަންތައް</th><th style="width:110px">ހާލަތު</th></tr></thead><tbody>${sn.map((x, i) => `<tr><td class="n">${i + 1}</td><td>${E(x.text)}</td><td>${x.fixed ? '<span class="ok2">✓ ރަނގަޅުކޮށްފި</span>' : '<span class="rd">ރަނގަޅުކުރަންޖެހޭ</span>'}</td></tr>`).join("")}</tbody></table>` : "";
   // ----- statement and signatures -----
-  const verb = p.type === "Goods" ? "ފޯރުކޮށްދީ ނިންމާފައެވެ" : "ނިންމާފައެވެ";
-  const stmt = `"${E(con)}" އިން ވަނީ ${E(dvOf(work))} މަސައްކަތް، ދީފައިވާ މަޢުލޫމާތާއި އެއްގޮތަށް މިކައުންސިލުން ޤަބޫލުކުރާ ފެންވަރަށް${late ? "" : "، އެއްބަސްވުމުގެ މުއްދަތު ތެރޭގައި"} ${verb}`;
+  const stmt = wcStatement(p, d);
   const council = sec("ކައުންސިލްގެ ފަރާތުން") + `<div class="note">${stmt}${p.completionRemarks ? `<div class="rm">${E(p.completionRemarks)}</div>` : ""}</div>`;
   const team = `<div class="two sigs2"><div>${sec("އިންސްޕެކްޝަން ޓީމް")}<table class="tb2"><tbody>${(p.inspectors || []).map(x => `<tr><td>${E(noTitle(x.nameDv || ""))}</td><td>${E(x.designationDv || "")}</td><td class="sl"></td></tr>`).join("")}<tr><td colspan="3" class="dt">ތާރީޚް: ${ltr(dash(p.done))}</td></tr></tbody></table></div>`
     + `<div>${sec("މަސައްކަތްކުރި ފަރާތުން")}<div class="boxes"><div><span>ސޮއި</span></div><div><span>ތައްގަނޑު</span></div></div></div></div>`;
@@ -131,4 +135,57 @@ function wcrCard(p) {
       ed ? btn("📷 Add photos", () => wcrAddPhotos(p), "small") : null,
       ed ? btn(`🖼 Photos for the report (${nPh})`, () => wcrPhotoPick(p), "small") : null,
       ed ? btn(`☰ Items supplied (${nIt})`, () => wcrItemsEdit(p), "small") : null));
+}
+
+// ----- Work Completion Letter (PDF), same style: letterhead, number, details, how it was completed, dates, signature.
+function wclMissing(p) {
+  const m = [];
+  !p.done && m.push("Completion date (Completion › Mark completed)");
+  !p.vendor && m.push("Contractor (Edit project)");
+  p.contract == null && m.push("Contract value (Edit project)");
+  return m;
+}
+// Letter number, date and who signs. A number taken from the Letters series is used up (never reused).
+async function wclSetup(p) {
+  const peek = refPeek("letter", p), F = OFF();
+  const ref = I(p.wclRef || peek, { dir: "ltr" }), dt = D(p.wclDate || today()), nm = DVI(p.wclSigner || F.headName || ""), tt = DVI(p.wclSignerTitle || F.headTitleDv || "");
+  if (!(await form("Completion letter — number, date and signature", [o("p", { class: "muted small", style: { gridColumn: "1/-1" } }, "The next number in the Letters series is filled in; change it if the letter already has a number."), ["Letter number", ref], ["Letter date", dt], ["Signed by (name)", nm], ["Post", tt]], { top: kbToggle(), check: () => { if (!ref.value.trim()) throw err("Type the letter number"); if (!dt.value) throw err("Choose the date"); } }))) return false;
+  save(() => { need("projects"); const r = ref.value.trim(); r === peek && !p.wclRef ? (p.wclRef = refNext("letter", p)) : (p.wclRef = r); p.wclDate = dt.value; p.wclSigner = nm.value.trim(); p.wclSignerTitle = tt.value.trim(); audit(p, "Completion letter number " + p.wclRef); }, "Saved");
+  return true;
+}
+async function wclPdf(p, view = false) {
+  const miss = wclMissing(p);
+  if (miss.length) return Mt("Completion letter — fill these in first", o("ul", { class: "pcc-miss" }, miss.map(x => o("li", {}, x))), [{ label: "OK", value: true, primary: true }]);
+  if (!p.wclRef && !(await wclSetup(p))) return;
+  const d = dataFor(p), F = OFF(), E = pdfEsc, N = PDF_NAVY, ltr = v => `<span dir="ltr">${E(v)}</span>`;
+  let lh = "data:image/png;base64," + LETTERHEAD_PNG;
+  if (F.letterhead) { try { lh = await u8DataUrl(await fget(F.letterhead), "image/png"); } catch (e) {} }
+  const reg = d.contractor_reg_no, con = d.contractor_name_dv || p.vendor || "";
+  const rows = [["މަސައްކަތް", E(p.nameDv || p.name || "")], ["މަސައްކަތް ކުރި ފަރާތް", E(con) + (reg ? " / " + ltr(reg) : "")], d.agreement_no ? ["އެގްރިމެންޓް ނަންބަރު", ltr(d.agreement_no)] : null,
+    ["މަސައްކަތުގެ އަގު", ltr(d.contract_value) + (d.contract_value_words_dv ? ` (${E(d.contract_value_words_dv)})` : "")], d.handover_date_dv ? ["މަސައްކަތް ހަވާލުކުރި ތާރީޚް", E(d.handover_date_dv)] : null,
+    p.duration ? ["މަސައްކަތުގެ މުއްދަތު", p.duration + " ދުވަސް (ބަންދު ދުވަސްތައް ހިމަނައިގެން)" + (d.extension_days ? ` + ${d.extension_days} ދުވަސް އިތުރުކުރި` : "")] : null,
+    d.due_date_dv ? ["މަސައްކަތް ނިންމަން ޖެހޭ ތާރީޚް", E(d.due_date_dv)] : null, ["މަސައްކަތް ނިންމި ތާރީޚް", E(d.completion_date_dv)], ["މަސައްކަތް ނިންމި ގޮތް", wcStatement(p, d)]].filter(Boolean);
+  const ld = p.wclDate || today();
+  const body = `<div class="lh first"><img src="${lh}" alt=""></div>
+  <div class="no"><span>ނަންބަރު:</span> <b dir="ltr">${E(p.wclRef)}</b></div>
+  <div class="ttl"><b>މަސައްކަތް ނިންމިކަމުގެ ލިޔުން</b></div>
+  <table class="kv"><tbody>${rows.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</tbody></table>
+  <div class="dt"><div>${E(hijri(ld))}</div><div>${E(dvDate(ld))}</div></div>
+  <div class="sg"><div class="sp"></div><b>${E(p.wclSigner || F.headName || "")}</b><span>${E(p.wclSignerTitle || F.headTitleDv || "")}</span></div>`;
+  const css = `.lh{margin:-11mm -11mm 0}.lh img{width:100%;display:block}.no{margin:10px 0 4px;font-size:12.5px}.no span{color:#64748b}.no b{font:700 12.5px Arial,sans-serif}
+  .ttl{text-align:center;margin:14px 0 14px}.ttl b{display:inline-block;font-size:19px;color:${N};padding-bottom:6px;border-bottom:2px solid ${N}}
+  .kv{width:100%;border-collapse:collapse;border-top:2px solid ${N}}.kv th{width:200px;text-align:right;color:#475569;font-weight:400;padding:8px 6px;border-bottom:1px solid #e2e8f0;vertical-align:top;background:#f8fafc}.kv td{padding:8px 8px;border-bottom:1px solid #e2e8f0;font-weight:700;line-height:1.9}
+  .dt{margin-top:28px;text-align:center;line-height:1.9;font-size:12.5px}
+  .sg{margin-top:20px;width:240px;text-align:center;margin-left:0;margin-right:auto}.sg .sp{height:70px;border-bottom:1px dashed #94a3b8;margin-bottom:6px}.sg b{display:block;font-size:13.5px}.sg span{color:#64748b;font-size:12px}`;
+  pdfPrint({ view, title: "Completion letter — " + p.ref, fname: "Completion Letter " + (p.ref || ""), srcs: [body], css, toast: "Choose “Save as PDF” in the print window to download the completion letter" });
+  audit(p, "Completion letter (PDF) made");
+}
+function wclCard(p) {
+  const ed = can("projects"), miss = wclMissing(p);
+  return card("Completion letter (PDF)", o("p", { class: "muted small" }, p.wclRef ? `Letter ${p.wclRef} · ${fd(p.wclDate)}` : "Gets the next number in the Letters series the first time it is made."),
+    miss.length ? o("div", { class: "pcc-miss-box" }, o("b", {}, "Still needed:"), o("ul", {}, miss.map(x => o("li", {}, x)))) : null,
+    o("div", { class: "row", style: { gap: "8px", flexWrap: "wrap", marginTop: "8px" } },
+      btn("👁 View letter", () => wclPdf(p, true).catch(e => xt(e.message, "err")), "primary"),
+      btn("📄 PDF", () => wclPdf(p).catch(e => xt(e.message, "err"))),
+      ed ? btn("✎ Number, date & signature", () => wclSetup(p), "small") : null));
 }
