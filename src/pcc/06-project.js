@@ -600,7 +600,7 @@ function bidsChecklist(p) {
   const faces = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch (e) { return []; } }).filter(r => r.type === 5 && /Faruma|Thaana/i.test(r.style.getPropertyValue("font-family"))).map(r => r.cssText).join("\n");
   const N = "#1e3a5f";
   // Footer (same on every page): page number, teal rule, social / phone / e-mail / website.
-  const ic = d => `<i class="ic"><svg viewBox="0 0 24 24" width="13" height="13">${d}</svg></i>`, W = 'fill="#fff"', SK = 'fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  const ic = d => `<i class="ic"><svg viewBox="0 0 24 24" width="9" height="9">${d}</svg></i>`, W = 'fill="#fff"', SK = 'fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
   const IC = {
     fb: `<path ${W} d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.4c0-.8.2-1.4 1.4-1.4h1.5V5.5c-.3 0-1.1-.1-2.2-.1-2.2 0-3.6 1.3-3.6 3.7v2.1H8.2V14h2.4v7z"/>`,
     x: `<path ${W} d="M4.5 4h4.3l3.6 5 4.3-5h2.1l-5.4 6.3L20 20h-4.3l-3.9-5.4L7.2 20H5.1l5.8-6.7z"/>`,
@@ -618,8 +618,8 @@ function bidsChecklist(p) {
   .sheet{position:relative;width:${land ? "297mm" : "210mm"};height:${land ? "210mm" : "297mm"};padding:11mm 11mm 0;overflow:hidden;page-break-after:always;break-after:page}.sheet:last-child{page-break-after:auto;break-after:auto}.src{position:absolute;visibility:hidden;width:${land ? "275mm" : "188mm"}}
   .ft{position:absolute;left:11mm;right:11mm;bottom:7mm}.pn{text-align:right;font-size:11px;color:#334155;margin-bottom:5px}.pn span{font-family:Arial,sans-serif}
   .rule{display:flex;height:3px}.rule i{flex:1;background:#3fb39a}.rule i:nth-child(2){background:#8fd0b8}
-  .ct{display:flex;justify-content:space-between;align-items:center;padding:7px 6px 0;font:500 12px Arial,sans-serif;color:#0b3b32}.ct span{display:flex;align-items:center;gap:4px}.ct b{font-weight:500;margin-left:4px}
-  .ic{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;background:#0b4f3f}
+  .ct{display:flex;justify-content:center;gap:34px;align-items:center;padding:7px 6px 0;font:500 11px Arial,sans-serif;color:#0b3b32}.ct span{display:flex;align-items:center;gap:3px}.ct b{font-weight:500;margin-left:4px}
+  .ic{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#0b4f3f}
   .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ${N};padding-bottom:8px;margin-bottom:10px}.br{display:flex;align-items:center;gap:12px}.lg0{height:60px;width:auto;flex:none}.off{font-size:19px;font-weight:700;color:${N}}.ofs{font-size:11px;color:#64748b;margin-top:2px}
   .badge{background:#f1f5f9;color:${N};border-radius:8px;padding:7px 14px;text-align:center}.badge b{display:block;font-size:13.5px}.badge span{font-size:11px}
   .info{display:grid;grid-template-columns:2fr 1.3fr .8fr;gap:7px;margin-bottom:12px}.info div{background:#f8fafc;border-radius:7px;padding:6px 10px}.info small{display:block;color:#64748b;font-size:10px}.info b{font-size:12.5px}
