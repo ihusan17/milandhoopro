@@ -475,7 +475,7 @@ function renderTv(){
    const h=$("s-reg").querySelector(".h2 .en");h.textContent="REGISTERED & SUBMITTED PARTIES";
    if(isOn){const A=S.bids.filter(b=>b.att!==false),N=S.bids.filter(b=>b.att===false),req=!!S.meta.req;
     count($("fR"),C.reg);count($("fA"),A.length);count($("fS"),C.sub);$("aN").textContent=A.length;$("nN").textContent=N.length;
-    $("nxT").innerHTML='މަޢުލޫމާތު ސެޝަނަށް ނާންނަ ފަރާތްތައް<small>DID NOT ATTEND</small>';
+    $("nxT").innerHTML='މަޢުލޫމާތު ސެޝަނަށް ހާޒިރުނުވާ ފަރާތްތައް<small>DID NOT ATTEND</small>';
     const ra=Math.max(1,Math.ceil(A.length/2)),rn=Math.max(1,N.length),rh=Math.min(58,Math.floor(470/Math.max(ra,rn))),fs=Math.round(Math.min(27,rh*.5))+"px";
     const ln=(b,dash,k)=>`<div class="ln${b.sub?" s":" x"}"><span class="n">${k+1}</span><span class="nm">${esc(b.name)}</span><span class="ic">${b.sub?"✓":dash?"–":"✗"}</span></div>`;
     const aL=$("aL"),nL=$("nL");aL.style.gridTemplateRows=`repeat(${ra},${rh}px)`;aL.style.gridTemplateColumns=A.length>1?"1fr 1fr":"1fr";nL.style.gridTemplateRows=`repeat(${rn},${rh}px)`;aL.style.setProperty("--fs",fs);nL.style.setProperty("--fs",fs);
