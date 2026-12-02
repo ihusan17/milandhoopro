@@ -592,7 +592,7 @@ function bidsChecklist(p) {
     ${RQ.length ? `<tr><td></td><td class="l">ލާޒިމް ލިޔުން ★</td>${BB.map(b => { const k = RQ.filter(d => has(b, d)).length; return `<td class="${k < RQ.length ? "rd" : ""}"><bdi dir="ltr">${k} / ${RQ.length}</bdi></td>`; }).join("")}</tr>` : ""}
     <tr><td></td><td class="l">ނަތީޖާ</td>${BB.map(b => `<td>${b.responsive === false ? '<span class="pill pr">ޑިސްކޮލިފައި</span>' : '<span class="pill pg">ސާބިތު ކުރެވޭ</span>'}</td>`).join("")}</tr>
     </tfoot></table>`; };
-  const logo = ((getComputedStyle(document.documentElement).getPropertyValue("--logo") || "").match(/url\(["']?([^"')]+)["']?\)/) || [])[1] || "";
+  const logo = "data:image/png;base64," + LOGO_PNG;
   const head = `<div class="hd"><div class="br">${logo ? `<img class="lg0" src="${logo}" alt="">` : ""}<div><div class="off">${E(F.officeDv)}</div><div class="ofs">ބިޑް އިވެލުއޭޝަން ކޮމެޓީ · ${E(F.islandDv)}، ${E(F.countryDv)}</div></div></div><div class="badge"><b>ލިޔެކިޔުންތަކުގެ ޗެކްލިސްޓް</b><span>${E(dvDate(today()))}</span></div></div>
   <div class="info"><div><small>މަޝްރޫޢު</small><b>${E(p.nameDv || p.name || "")}</b></div><div><small>އިޢުލާން</small><b dir="ltr">${E(p.advertNo || p.ref || "")}</b></div><div><small>ބިޑް ހުށަހެޅި</small><b>${B.length} ފަރާތް</b></div></div>`;
   const legend = `<div class="lg"><span class="ok">✓</span> ހުށަހަޅާފައި · <span class="no">✗</span> ލާޒިމް ލިޔުން ނެތް · <span class="na">✗</span> ނެތް${RQ.length ? " · ★ ލާޒިމް ލިޔުން" : ""}</div>`;
@@ -602,7 +602,7 @@ function bidsChecklist(p) {
   const html = `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>Checklist ${E(p.ref)}</title><style>${faces}
   @page{size:A4 ${land ? "landscape" : "portrait"};margin:11mm}*{box-sizing:border-box}body{font-family:Faruma,"MV Faseyha",sans-serif;color:#1f2937;margin:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pg{page-break-after:always}.pg:last-child{page-break-after:auto}
-  .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ${N};padding-bottom:8px;margin-bottom:10px}.br{display:flex;align-items:center;gap:12px}.lg0{width:58px;height:58px;border-radius:50%;object-fit:cover;flex:none}.off{font-size:19px;font-weight:700;color:${N}}.ofs{font-size:11px;color:#64748b;margin-top:2px}
+  .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ${N};padding-bottom:8px;margin-bottom:10px}.br{display:flex;align-items:center;gap:12px}.lg0{height:60px;width:auto;flex:none}.off{font-size:19px;font-weight:700;color:${N}}.ofs{font-size:11px;color:#64748b;margin-top:2px}
   .badge{background:#f1f5f9;color:${N};border-radius:8px;padding:7px 14px;text-align:center}.badge b{display:block;font-size:13.5px}.badge span{font-size:11px}
   .info{display:grid;grid-template-columns:2fr 1.3fr .8fr;gap:7px;margin-bottom:12px}.info div{background:#f8fafc;border-radius:7px;padding:6px 10px}.info small{display:block;color:#64748b;font-size:10px}.info b{font-size:12.5px}
   .ta{width:100%;border-collapse:collapse;table-layout:fixed;border-top:2px solid ${N}}.ta col.it{width:${land ? "31%" : "40%"}}
