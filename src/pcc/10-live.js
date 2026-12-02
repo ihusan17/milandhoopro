@@ -20,6 +20,8 @@ function livePush() {
   const d = livePayload(p), sig = JSON.stringify(d);
   let old = null; try { old = localStorage.getItem("shmcBidLive:portalSig"); } catch (e) {}
   if (old === sig) return;
+  // The live display already shows these bids (e.g. the change came from the console): just remember it.
+  if (Array.isArray(L.bids) && liveKeys(L.bids) === liveKeys(d.bids)) { try { localStorage.setItem("shmcBidLive:portalSig", sig); } catch (e) {} return; }
   try { localStorage.setItem("shmcBidLive:portalSig", sig); localStorage.setItem("shmcBidLive", JSON.stringify({ ...L, meta: d.meta, w: d.w, bids: d.bids })); } catch (e) {}
   try { LIVE_CH = LIVE_CH || new BroadcastChannel("shmc-bid-live"); LIVE_CH.postMessage({ portal: 1, d }); } catch (e) {}
 }
@@ -42,14 +44,29 @@ function LIVEPAGE(n) {
 
 // Bids typed on the live display and saved back ("Save bids to portal") for this project.
 function liveBack(p) { try { const L = JSON.parse(localStorage.getItem("shmcBidLive:back") || "null"); return L && L.ref === p.ref && Array.isArray(L.bids) ? L : null; } catch (e) { return null; } }
-function liveBackCard(p) {
-  const L = liveBack(p); if (!L || p.__ro || !can("pdocs") || (p.liveImportedAt && p.liveImportedAt >= L.at)) return null;
-  // Nothing new: the live display holds the same submitted bids as the portal.
-  const n2 = v => v === "" || v == null ? "" : String(Math.round(Number(String(v).replace(/,/g, "")) * 100) / 100);
-  const key = (nm, pr, d, e, dq) => [docKey(nm || ""), n2(pr), n2(d), n2(e), dq ? 1 : 0].join("|");
-  const live = L.bids.filter(b => b.sub).map(b => key(b.name, b.price, b.days, b.docs, b.dq)).sort().join("~");
-  const mine = (p.bidders || []).map(b => key(b.vendor, b.amount == null ? "" : b.amount / 100, b.duration, b.experience, b.responsive === false)).sort().join("~");
-  if (live === mine) return null;
-  const n = L.bids.filter(b => b.sub).length;
-  return o("div", { class: "card pcc-livebk" }, o("div", { class: "row", style: { alignItems: "center", gap: "12px" } }, o("div", { class: "grow" }, o("b", {}, `Bids from the live display · ${n} submitted`), o("div", { class: "small muted" }, "Saved " + fd(L.at.slice(0, 10)) + " " + L.at.slice(11, 16) + " — check them in the bids table, then Save bids.")), btn("Import from live display", () => bidsBulk(p, { live: true }), "primary"), btn("Dismiss", () => save(() => { p.liveImportedAt = L.at; }, "Hidden — it shows again if the live display saves new bids"), "small")));
+// Bids changed on the live console are written straight into the project (no import step).
+const liveNum = v => { if (v === "" || v == null) return null; const n = Number(String(v).replace(/,/g, "")); return isFinite(n) ? n : null; };
+const liveKeys = bids => bids.map(b => [docKey(b.name || ""), b.sub ? 1 : 0, liveNum(b.price), liveNum(b.days), liveNum(b.docs), b.dq ? 1 : 0].join("|")).sort().join("~");
+function liveApply(p, L) {
+  if (!L || p.__ro || !can("pdocs") || (p.liveImportedAt && p.liveImportedAt >= L.at)) return false;
+  const cur = livePayload(p).bids;
+  if (liveKeys(cur) === liveKeys(L.bids)) { p.liveImportedAt = L.at; return false; }
+  save(() => {
+    const B = p.bidders = p.bidders || [], find = nm => B.find(b => docKey(b.vendor) === docKey(nm));
+    L.bids.forEach(lb => {
+      const ex = find(lb.name);
+      if (!lb.sub) { if (ex) p.bidders = p.bidders.filter(b => b !== ex); return; }
+      const pr = liveNum(lb.price), v = { amount: pr == null ? null : Math.round(pr * 100), duration: liveNum(lb.days), experience: liveNum(lb.docs) };
+      const b = ex || (p.bidders.push({ id: uid(), vendor: lb.name }), p.bidders[p.bidders.length - 1]);
+      Object.assign(b, v);
+      if (lb.dq) { b.responsive = false; b.dqLive = true; b.remarks = lb.dqr || b.remarks || "Disqualified"; }
+      else if (b.dqLive) { b.responsive = true; delete b.dqLive; }
+    });
+    p.liveImportedAt = L.at; typeof autoRank === "function" && autoRank(p); audit(p, "Bids updated from the live console");
+  }, "Bids updated from the live console");
+  return true;
 }
+// Another window (the live console) saved bids: apply them to the project at once.
+window.addEventListener("storage", e => { if (e.key !== "shmcBidLive:back" || !e.newValue) return; try { const L = JSON.parse(e.newValue), p = L && PRJ().find(x => x.ref === L.ref); p && liveApply(p, L); } catch (x) {} });
+// Opening the project also picks up anything the console saved while the portal was closed.
+function liveBackCard(p) { const L = liveBack(p); L && setTimeout(() => liveApply(p, L), 0); return null; }

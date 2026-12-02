@@ -690,3 +690,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Live TV Registered slide: when an information session is held, shows Registered ‹ Attended ‹ Submitted boxes and two lists (Attended / Not eligible, or Did not attend when not compulsory); English subtitle hidden.
 - Live display stays in sync: saving bids / registered / criteria in the portal updates an open live console and TV window straight away (same browser).
 - Live import card: hidden when the live display holds the same submitted bids as the portal; Dismiss button hides it until the live display saves new bids.
+- Live console → portal: bids changed on the live console are written straight into the project (no import card / import button). The console opens on the Bidders tab when opened from a project.
