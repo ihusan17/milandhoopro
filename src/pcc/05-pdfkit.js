@@ -57,24 +57,34 @@ const PDF_PAGINATE = `(function(){
       src.remove(); });
     var P=[].slice.call(d.querySelectorAll(".sheet")); P.forEach(function(pg,i){ pg.querySelector(".pt").textContent=P.length; pg.querySelector(".pi").textContent=i+1; }); }
   var F=document.fonts, imgs=[].slice.call(document.images).map(function(i){ return i.complete?null:new Promise(function(r){ i.onload=i.onerror=r; }); }).filter(Boolean);
-  Promise.all(imgs.concat(F?[F.load("400 13px Faruma","ހ"),F.load("700 13px Faruma","ހ")]:[])).catch(function(){}).then(function(){ return F?F.ready:null; }).then(function(){ setTimeout(function(){ try{paginate()}catch(e){console.error(e)} window.__ready=true; },120); });
+  Promise.all(imgs.concat(F?[F.load("400 13px Faruma","ހ"),F.load("700 13px Faruma","ހ")]:[])).catch(function(){}).then(function(){ return F?F.ready:null; }).then(function(){ setTimeout(function(){ try{paginate()}catch(e){console.error(e)} var fit=function(){ var sh=document.querySelector('.sheet'); if(sh&&document.body.classList.contains('view')) document.body.style.setProperty('--z', Math.min(1,(window.innerWidth-36)/sh.offsetWidth)); }; fit(); window.addEventListener('resize',fit); window.__ready=true; },120); });
 })();`;
 // Build the document in a hidden frame, lay out the pages, then open the print window ("Save as PDF").
 // srcs: array of HTML strings (one per page group); rep: optional header repeated on later pages.
-function pdfPrint({ title, fname, land = false, css = "", srcs, rep = "", toast }) {
+function pdfPrint({ title, fname, land = false, css = "", srcs, rep = "", toast, view = false }) {
   const E = pdfEsc;
   const html = `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>${E(fname || title)}</title><style>${pdfFaces()}
   ${pdfBaseCss(land)}
-  ${css}</style></head><body data-land="${land ? 1 : 0}">
+  ${css}
+  @media screen{body.view{background:#e5e7eb;padding:14px 0}body.view .sheet{zoom:var(--z,1);margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}}</style></head><body data-land="${land ? 1 : 0}"${view ? ' class="view"' : ""}>
   ${srcs.map(s2 => `<div class="src">${s2}</div>`).join("")}<template id="ft">${pdfFooter()}</template>${rep ? `<template id="rep">${rep}</template>` : ""}<script>${PDF_PAGINATE}<\/script>
   </body></html>`;
-  const f = o("iframe", { style: { position: "fixed", left: "-20000px", top: "0", width: "1200px", height: "900px", border: "0", visibility: "hidden" } }); document.body.append(f);
-  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+  // view: show the pages in a window first, with Print / Save as PDF; otherwise print straight away.
+  const f = view ? o("iframe", { class: "pcc-pdfview", style: { width: land ? "min(1180px,90vw)" : "min(860px,90vw)", height: "74vh", border: "1px solid #e2e8f0", borderRadius: "8px", background: "#e5e7eb" } })
+    : o("iframe", { style: { position: "fixed", left: "-20000px", top: "0", width: "1200px", height: "900px", border: "0", visibility: "hidden" } });
+  if (!view) document.body.append(f);
   // The browser names the saved PDF after the page title.
   const name = String(fname || title).trim().replace(/[\\/:*?"<>|]+/g, "-");
   const go = () => { const t0 = document.title; document.title = name; try { f.contentDocument.title = name; } catch (e) {}
     const back = () => { document.title = t0; window.removeEventListener("afterprint", back); }; window.addEventListener("afterprint", back); f.contentWindow.addEventListener("afterprint", back);
     try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(back, 120000); setTimeout(() => f.remove(), 60000); };
+  const write = () => { f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close(); };
+  if (view) {
+    const goV = () => { const t0 = document.title; document.title = name; try { f.contentDocument.title = name; } catch (e) {} const back = () => { document.title = t0; window.removeEventListener("afterprint", back); }; window.addEventListener("afterprint", back); try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(back, 120000); };
+    Mt(title, [f], [{ label: "🖨 Print / Save as PDF", primary: true, value: false, onClick: () => { f.contentWindow && f.contentWindow.__ready ? goV() : xt("Still preparing the pages…"); return false; } }, { label: "Close", value: true }]);
+    setTimeout(write, 30); return f;
+  }
+  write();
   let tries = 0; const wait = () => (f.contentWindow && f.contentWindow.__ready) || ++tries > 80 ? go() : setTimeout(wait, 100); setTimeout(wait, 100);
   xt(toast || "Choose “Save as PDF” in the print window to download it");
   return f;

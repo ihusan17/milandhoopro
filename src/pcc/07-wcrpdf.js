@@ -23,7 +23,7 @@ function wcrMissing(p) {
 const dash = iso => iso && /^\d{4}-\d\d-\d\d/.test(iso) ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "";
 // "… ފޯރުކޮށްދިނުން" → "… ފޯރުކޮށްދިނުމުގެ"; otherwise add ގެ.
 const dvOf = s2 => { s2 = String(s2 || "").trim(); return /ން$/.test(s2) ? s2.replace(/ން$/, "މުގެ") : s2 + "ގެ"; };
-async function wcrPdf(p) {
+async function wcrPdf(p, view = false) {
   const miss = wcrMissing(p);
   if (miss.length) return Mt("Completion report — fill these in first", o("ul", { class: "pcc-miss" }, miss.map(x => o("li", {}, x))), [{ label: "OK", value: true, primary: true }]);
   xt("Preparing the completion report…");
@@ -92,19 +92,29 @@ async function wcrPdf(p) {
   .ph2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.ph2 figure{margin:0;border-radius:8px;overflow:hidden;background:#f1f5f9;position:relative}.ph2 img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
   .ph2 figcaption{padding:5px 8px;font-size:11px;display:flex;justify-content:space-between;gap:8px;background:#f8fafc;min-height:24px}.ph2 figcaption b{font:700 10.5px Arial,sans-serif;color:#64748b}.ph2 .num{position:absolute;top:8px;right:8px;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:${N};color:#fff;font:700 11px Arial,sans-serif}`;
   const body = top + refBox + sec("މަޝްރޫޢުގެ މަޢުލޫމާތު") + kvT + tilesH + tl + insp + two + itemsH + snagH + council + team + qrH + photos;
-  pdfPrint({ title: "Completion report " + p.ref, fname: "Completion Report " + (p.ref || ""), srcs: [body], rep: pdfSlimHead("މަސައްކަތް ނިންމިކަމުގެ ރިޕޯޓް", d.completion_date_dv || ""), css, toast: "Choose “Save as PDF” in the print window to download the completion report" });
+  pdfPrint({ view, title: "Completion report — " + p.ref, fname: "Completion Report " + (p.ref || ""), srcs: [body], rep: pdfSlimHead("މަސައްކަތް ނިންމިކަމުގެ ރިޕޯޓް", d.completion_date_dv || ""), css, toast: "Choose “Save as PDF” in the print window to download the completion report" });
   audit(p, "Completion report (PDF) made");
 }
 // Completion tab: choose photos (with captions) and list the items supplied, then make the PDF.
 async function wcrPhotoPick(p) {
   const all = wcrPhotosAll(p).sort((a, b) => String(a.at).localeCompare(String(b.at)));
-  if (!all.length) return xt("No photos yet — add photos in Work Logs or Files", "err");
+  if (!all.length) return xt("No photos yet — press 📷 Add photos first", "err");
   const cur = new Set(p.wcrPhotos || []), caps = { ...(p.wcrCaps || {}) }, rows = [];
   const grid = o("div", { class: "pcc-wph" }, all.map(f => { const im = o("img", { alt: "" }), cb = o("input", { type: "checkbox", checked: cur.has(f.id) }), cap = o("input", { type: "text", dir: "rtl", lang: "dv", class: "dv", placeholder: "ކެޕްޝަން", value: caps[f.id] || "" });
     fget(f.fileId).then(u => { im.src = URL.createObjectURL(new Blob([u], { type: f.mime || "image/jpeg" })); }).catch(() => {}); rows.push([f, cb, cap]);
     return o("label", { class: "pcc-wph-it" }, im, o("div", { class: "row", style: { gap: "6px", alignItems: "center" } }, cb, o("span", { class: "small muted" }, fd(String(f.at || "").slice(0, 10)))), cap); }));
   if (!(await Mt("Photos for the completion report", [o("p", { class: "muted small" }, "Tick the photos to include, in the order shown, and type a short caption. With none ticked, the latest 6 photos are used."), grid], [{ label: "Cancel", value: false }, { label: "Save", value: true, primary: true }]))) return;
   save(() => { need("projects"); p.wcrPhotos = rows.filter(r => r[1].checked).map(r => r[0].id); const c = {}; rows.forEach(([f, , cap]) => { cap.value.trim() && (c[f.id] = cap.value.trim()); }); p.wcrCaps = c; }, "Photos saved");
+}
+// Upload photos of the finished work straight from the Completion tab (added to the project's photos and,
+// when photos were already chosen for the report, to that choice).
+async function wcrAddPhotos(p) {
+  const files = await new Promise(res => { const i = o("input", { type: "file", accept: "image/*", multiple: true, style: { display: "none" } }); i.addEventListener("change", () => { res([...i.files]); i.remove(); }); document.body.append(i); i.click(); });
+  if (!files.length) return;
+  xt("Adding " + files.length + " photo" + (files.length === 1 ? "" : "s") + "…");
+  const before = new Set(wcrPhotosAll(p).map(f => f.id)); await addPhotos(p, files);
+  const added = wcrPhotosAll(p).filter(f => !before.has(f.id));
+  save(() => { need("projects"); (p.wcrPhotos || []).length && (p.wcrPhotos = [...p.wcrPhotos, ...added.map(f => f.id)]); audit(p, added.length + " completion photo(s) added"); }, added.length + " photo" + (added.length === 1 ? "" : "s") + " added");
 }
 async function wcrItemsEdit(p) {
   const ta = o("textarea", { rows: 10, dir: "rtl", lang: "dv", class: "dv", style: { width: "100%" }, value: (p.wcrItems || []).map(x => x.name + (x.qty ? " | " + x.qty : "")).join("\n") });
@@ -116,7 +126,9 @@ function wcrCard(p) {
   return card("Completion report (PDF)", o("p", { class: "muted small" }, "Made from the project each time — letterhead, details, timeline, inspection, payments, items, snag list, signatures, QR code and photos."),
     miss.length ? o("div", { class: "pcc-miss-box" }, o("b", {}, "Still needed:"), o("ul", {}, miss.map(x => o("li", {}, x)))) : o("p", { class: "small", style: { color: "#15803d", fontWeight: 600 } }, "✓ Ready"),
     o("div", { class: "row", style: { gap: "8px", flexWrap: "wrap", marginTop: "8px" } },
-      btn("📄 Completion report (PDF)", () => wcrPdf(p).catch(e => xt(e.message, "err")), "primary"),
+      btn("👁 View report", () => wcrPdf(p, true).catch(e => xt(e.message, "err")), "primary"),
+      btn("📄 PDF", () => wcrPdf(p).catch(e => xt(e.message, "err"))),
+      ed ? btn("📷 Add photos", () => wcrAddPhotos(p), "small") : null,
       ed ? btn(`🖼 Photos for the report (${nPh})`, () => wcrPhotoPick(p), "small") : null,
       ed ? btn(`☰ Items supplied (${nIt})`, () => wcrItemsEdit(p), "small") : null));
 }

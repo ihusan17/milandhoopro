@@ -572,7 +572,7 @@ async function bidsBulk(p, opt = {}) {
 }
 
 // Checklist of documents submitted by each bidder, printed or saved as PDF (right to left, Dhivehi headings).
-function bidsChecklist(p) {
+function bidsChecklist(p, view = true) {
   const D = docsOf(p), RQ = reqDocsOf(p), B = (p.bidders || []).slice().sort((a, b) => (a.rank || 99) - (b.rank || 99) || (a.responsive === false) - (b.responsive === false));
   if (!B.length) return xt("No bids recorded yet", "err");
   const E = s2 => String(s2 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -597,7 +597,7 @@ function bidsChecklist(p) {
     + `<div class="info first"><div><small>މަޝްރޫޢު</small><b>${E(p.nameDv || p.name || "")}</b></div><div><small>އިޢުލާން</small><b dir="ltr">${E(p.advertNo || p.ref || "")}</b></div><div><small>ބިޑް ހުށަހެޅި</small><b>${B.length} ފަރާތް</b></div></div>`;
   const legend = `<div class="lg"><span class="ok">✓</span> ހުށަހަޅާފައި · <span class="no">✗</span> ލާޒިމް ލިޔުން ނެތް · <span class="na">✗</span> ނެތް${RQ.length ? " · ★ ލާޒިމް ލިޔުން" : ""}</div>`;
   const sig = mem.length ? `<div class="sig">${mem.map(m => `<div><b>${E(noTitle(m.nameDv || m.name || ""))}</b><span>${E(m.designationDv || m.designation || "")}</span></div>`).join("")}</div>` : "";
-  pdfPrint({ title: "Checklist " + p.ref, fname: "CheckList " + (p.ref || p.advertNo || ""), land, srcs: pages.map(BB => head + table(BB).replace('<table class="ta">', '<table class="ta split">') + legend + sig),
+  pdfPrint({ view, title: "Checklist — " + p.ref, fname: "CheckList " + (p.ref || p.advertNo || ""), land, srcs: pages.map(BB => head + table(BB).replace('<table class="ta">', '<table class="ta split">') + legend + sig),
     css: `  .info{display:grid;grid-template-columns:2fr 1.3fr .8fr;gap:7px;margin-bottom:12px}.info div{background:#f8fafc;border-radius:7px;padding:6px 10px}.info small{display:block;color:#64748b;font-size:10px}.info b{font-size:12.5px}
   .ta{width:100%;border-collapse:collapse;table-layout:fixed;border-top:2px solid ${N}}.ta col.it{width:${land ? "31%" : "40%"}}
   .ta th{color:${N};font-weight:700;padding:7px 4px;border-bottom:1px solid #cbd5e1;vertical-align:bottom;font-size:${land ? "11px" : "12px"};line-height:1.35}.ta th.l{text-align:right}.ta th small{display:block;font:600 10px Arial,sans-serif;color:#475569;margin-top:2px}
