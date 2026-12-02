@@ -55,7 +55,7 @@ const PDF_PAGINATE = `(function(){
         if(b.tagName==="TABLE"&&b.classList.contains("split")&&b.tBodies[0]&&b.tBodies[0].rows.length>1){ split(b); return; }
         if(c.children.length<=1) return; b.remove(); carryOn([b]); });
       src.remove(); });
-    var P=[].slice.call(d.querySelectorAll(".sheet")); P.forEach(function(pg,i){ pg.querySelector(".pt").textContent=P.length; pg.querySelector(".pi").textContent=i+1; }); }
+    var P=[].slice.call(d.querySelectorAll(".sheet")); P.forEach(function(pg,i){ pg.querySelector(".pt").textContent=P.length; pg.querySelector(".pi").textContent=i+1; if(P.length===1) pg.querySelector(".pn").style.visibility="hidden"; }); }
   var F=document.fonts, imgs=[].slice.call(document.images).map(function(i){ return i.complete?null:new Promise(function(r){ i.onload=i.onerror=r; }); }).filter(Boolean);
   Promise.all(imgs.concat(F?[F.load("400 13px Faruma","ހ"),F.load("700 13px Faruma","ހ")]:[])).catch(function(){}).then(function(){ return F?F.ready:null; }).then(function(){ setTimeout(function(){ try{paginate()}catch(e){console.error(e)} var fit=function(){ var sh=document.querySelector('.sheet'); if(sh&&document.body.classList.contains('view')) document.body.style.setProperty('--z', Math.min(1,(window.innerWidth-36)/sh.offsetWidth)); }; fit(); window.addEventListener('resize',fit); window.__ready=true; },120); });
 })();`;
