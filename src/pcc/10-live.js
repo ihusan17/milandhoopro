@@ -44,6 +44,12 @@ function LIVEPAGE(n) {
 function liveBack(p) { try { const L = JSON.parse(localStorage.getItem("shmcBidLive:back") || "null"); return L && L.ref === p.ref && Array.isArray(L.bids) ? L : null; } catch (e) { return null; } }
 function liveBackCard(p) {
   const L = liveBack(p); if (!L || p.__ro || !can("pdocs") || (p.liveImportedAt && p.liveImportedAt >= L.at)) return null;
+  // Nothing new: the live display holds the same submitted bids as the portal.
+  const n2 = v => v === "" || v == null ? "" : String(Math.round(Number(String(v).replace(/,/g, "")) * 100) / 100);
+  const key = (nm, pr, d, e, dq) => [docKey(nm || ""), n2(pr), n2(d), n2(e), dq ? 1 : 0].join("|");
+  const live = L.bids.filter(b => b.sub).map(b => key(b.name, b.price, b.days, b.docs, b.dq)).sort().join("~");
+  const mine = (p.bidders || []).map(b => key(b.vendor, b.amount == null ? "" : b.amount / 100, b.duration, b.experience, b.responsive === false)).sort().join("~");
+  if (live === mine) return null;
   const n = L.bids.filter(b => b.sub).length;
-  return o("div", { class: "card pcc-livebk" }, o("div", { class: "row", style: { alignItems: "center", gap: "12px" } }, o("div", { class: "grow" }, o("b", {}, `Bids from the live display · ${n} submitted`), o("div", { class: "small muted" }, "Saved " + fd(L.at.slice(0, 10)) + " " + L.at.slice(11, 16) + " — check them in the bids table, then Save bids.")), btn("Import from live display", () => bidsBulk(p, { live: true }), "primary")));
+  return o("div", { class: "card pcc-livebk" }, o("div", { class: "row", style: { alignItems: "center", gap: "12px" } }, o("div", { class: "grow" }, o("b", {}, `Bids from the live display · ${n} submitted`), o("div", { class: "small muted" }, "Saved " + fd(L.at.slice(0, 10)) + " " + L.at.slice(11, 16) + " — check them in the bids table, then Save bids.")), btn("Import from live display", () => bidsBulk(p, { live: true }), "primary"), btn("Dismiss", () => save(() => { p.liveImportedAt = L.at; }, "Hidden — it shows again if the live display saves new bids"), "small")));
 }

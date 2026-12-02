@@ -689,3 +689,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Registered businesses: information session settings moved into one "Info session" button with a small menu (switches for Information session held / Compulsory to bid, and Tick all attended).
 - Live TV Registered slide: when an information session is held, shows Registered ‹ Attended ‹ Submitted boxes and two lists (Attended / Not eligible, or Did not attend when not compulsory); English subtitle hidden.
 - Live display stays in sync: saving bids / registered / criteria in the portal updates an open live console and TV window straight away (same browser).
+- Live import card: hidden when the live display holds the same submitted bids as the portal; Dismiss button hides it until the live display saves new bids.
