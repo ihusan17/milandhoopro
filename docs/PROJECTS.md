@@ -691,3 +691,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Live display stays in sync: saving bids / registered / criteria in the portal updates an open live console and TV window straight away (same browser).
 - Live import card: hidden when the live display holds the same submitted bids as the portal; Dismiss button hides it until the live display saves new bids.
 - Live console → portal: bids changed on the live console are written straight into the project (no import card / import button). The console opens on the Bidders tab when opened from a project.
+- Checklist PDF redesigned (design 2): one navy accent, documents in the 4 groups down the side, bidders across with amount, totals / compulsory / result rows, signatures. Portrait up to 5 bidders, landscape above (10 bidders per page).

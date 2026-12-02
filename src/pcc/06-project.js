@@ -576,28 +576,51 @@ function bidsChecklist(p) {
   const D = docsOf(p), RQ = reqDocsOf(p), B = (p.bidders || []).slice().sort((a, b) => (a.rank || 99) - (b.rank || 99) || (a.responsive === false) - (b.responsive === false));
   if (!B.length) return xt("No bids recorded yet", "err");
   const E = s2 => String(s2 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  const mem = (p.committees.eval || []).filter(m => !m.onLeave);
-  const html = `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>Checklist ${E(p.ref)}</title><style>
-  @page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Faruma,"MV Faseyha","Segoe UI",Arial,sans-serif;color:#1f2937;margin:0;font-size:12px}
-  .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0b4f5c;padding-bottom:8px;margin-bottom:10px}.hd h1{margin:0;font-size:20px;color:#0b4f5c}.hd .s{color:#64748b;font-size:11px}
-  .box{background:#0b4f5c;color:#fff;padding:8px 14px;border-radius:6px;text-align:center}.box b{display:block;font-size:14px}.ttl{text-align:center;font-weight:bold;font-size:14px;margin:6px 0 2px}.sub{text-align:center;color:#64748b;margin-bottom:10px}
-  table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px 5px;text-align:center}th{background:#0b4f5c;color:#fff;font-size:11px}th.rq{background:#9a3412}
-  table.ck{table-layout:fixed}col.dc{width:34px}td.c{white-space:nowrap}
-  th.v{height:170px;padding:6px 2px;vertical-align:bottom}th.v span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:normal;max-height:160px;text-align:left;line-height:1.15;font-size:11px}td.n{text-align:right}tr:nth-child(even) td{background:#f8fafc}
-  .y{color:#15803d;font-weight:bold;font-size:15px}.x{color:#b91c1c;font-weight:bold;font-size:15px}.dq td{color:#b91c1c}.c{font-weight:bold}
-  .sig{display:flex;gap:24px;margin-top:28px}.sig div{flex:1;border-top:1px dashed #94a3b8;padding-top:6px;text-align:center}.sig b{display:block}.sig span{color:#64748b;font-size:11px}
-  .lg{margin-top:8px;color:#64748b;font-size:11px}</style></head><body>
-  <div class="hd"><div><h1>${E(OFF().officeDv)}</h1><div class="s">ބިޑް އިވެލުއޭޝަން ކޮމެޓީ · ${E(OFF().islandDv)}، ${E(OFF().countryDv)}</div></div><div class="box"><b>ލިޔެކިޔުންތަކުގެ ޗެކްލިސްޓް</b>${E(dvDate(today()))}</div></div>
-  <div class="ttl">${E(p.nameDv || p.name || "")}</div><div class="sub">ބީލަން ހުށައެޅުއްވި ފަރާތްތަކުން ހުށަހެޅި ލިޔެކިޔުންތައް${p.advertNo ? " · " + E(p.advertNo) : ""}</div>
-  <table class="ck"><colgroup><col style="width:28px"><col style="width:200px"><col style="width:100px">${D.map(() => '<col class="dc">').join("")}<col style="width:58px"><col style="width:84px"><col></colgroup>
-  <thead><tr><th>#</th><th>ބިޑް ހުށައެޅި ފަރާތް</th><th>ހުށަހެޅި އަގު</th>${D.map(d => `<th class="v${RQ.includes(d) ? " rq" : ""}"><span>${E(d)}${RQ.includes(d) ? " ★" : ""}</span></th>`).join("")}<th>ހުށަހެޅި</th><th>ޝަރުތު</th><th>ބަޔާން</th></tr></thead><tbody>
-  ${B.map((b, i) => { const n = D.filter(d => (b.docs || {})[d]).length; return `<tr class="${b.responsive === false ? "dq" : ""}"><td>${i + 1}</td><td class="n">${E(b.vendor)}</td><td>${b.amount == null ? "—" : E(ht(b.amount))}</td>${D.map(d => (b.docs || {})[d] ? '<td class="y">✓</td>' : '<td class="x">✗</td>').join("")}<td class="c"><bdi dir="ltr">${n} / ${D.length}</bdi></td><td>${b.responsive === false ? "ފުރިހަމަނުވޭ" : "ފުރިހަމަ"}</td><td class="n">${E(b.remarks || "")}</td></tr>`; }).join("")}
-  </tbody></table><div class="lg">✓ ހުށަހަޅާފައި · ✗ ހުށަހަޅާފައި ނުވޭ${RQ.length ? " · ★ ހުށަހަޅަންޖެހޭ ލާޒިމް ލިޔުން (މިއިން އެއްވެސް ލިޔުމެއް ނެތިއްޔާ ޝަރުތު ފުރިހަމަނުވޭ)" : ""}</div>
-  ${mem.length ? `<div class="sig">${mem.map(m => `<div><b>${E(noTitle(m.nameDv || m.name || ""))}</b><span>${E(m.designationDv || m.designation || "")}</span></div>`).join("")}</div>` : ""}
+  const mem = (p.committees.eval || []).filter(m => !m.onLeave), F = OFF();
+  // Design 2: one navy accent, documents down the side in the 4 groups, bidders across.
+  // Up to 5 bidders: A4 portrait. More: A4 landscape, 10 bidders per page (the document list repeats).
+  const land = B.length > 5, PER = 10, pages = []; for (let k = 0; k < B.length; k += PER) pages.push(B.slice(k, k + PER));
+  const G = DOC_GROUPS.map(([g, dv]) => [g, dv, D.filter(d => docGroupOf(p, d) === g)]).filter(x => x[2].length);
+  const has = (b, d) => !!(b.docs || {})[d];
+  const cell = (b, d) => has(b, d) ? '<span class="ok">✓</span>' : RQ.includes(d) ? '<span class="no">✗</span>' : '<span class="na">✗</span>';
+  const table = BB => { let n = 0; const cols = BB.length + 2;
+    return `<table class="ta"><colgroup><col style="width:24px"><col class="it">${BB.map(() => "<col>").join("")}</colgroup>
+    <thead><tr><th>#</th><th class="l">ލިޔުން</th>${BB.map(b => `<th class="bd"><span class="bn">${B.indexOf(b) + 1}</span>${E(b.vendor)}<small dir="ltr">${b.amount == null ? "—" : E(ht(b.amount))}</small></th>`).join("")}</tr></thead><tbody>
+    ${G.map(([g, dv, L]) => `<tr class="gh"><td colspan="${cols}"><span class="gn">${g}</span>${E(dv)}</td></tr>` + L.map(d => `<tr><td class="no2">${++n}</td><td class="l">${E(d)}${RQ.includes(d) ? ' <b class="st">★</b>' : ""}</td>${BB.map(b => `<td>${cell(b, d)}</td>`).join("")}</tr>`).join("")).join("")}
+    </tbody><tfoot>
+    <tr><td></td><td class="l">ހުށަހެޅި ލިޔުން</td>${BB.map(b => `<td><bdi dir="ltr">${D.filter(d => has(b, d)).length} / ${D.length}</bdi></td>`).join("")}</tr>
+    ${RQ.length ? `<tr><td></td><td class="l">ލާޒިމް ލިޔުން ★</td>${BB.map(b => { const k = RQ.filter(d => has(b, d)).length; return `<td class="${k < RQ.length ? "rd" : ""}"><bdi dir="ltr">${k} / ${RQ.length}</bdi></td>`; }).join("")}</tr>` : ""}
+    <tr><td></td><td class="l">ނަތީޖާ</td>${BB.map(b => `<td>${b.responsive === false ? '<span class="pill pr">ޑިސްކޮލިފައި</span>' : '<span class="pill pg">ސާބިތު ކުރެވޭ</span>'}</td>`).join("")}</tr>
+    </tfoot></table>`; };
+  const head = `<div class="hd"><div><div class="off">${E(F.officeDv)}</div><div class="ofs">ބިޑް އިވެލުއޭޝަން ކޮމެޓީ · ${E(F.islandDv)}، ${E(F.countryDv)}</div></div><div class="badge"><b>ލިޔެކިޔުންތަކުގެ ޗެކްލިސްޓް</b><span>${E(dvDate(today()))}</span></div></div>
+  <div class="info"><div><small>މަޝްރޫޢު</small><b>${E(p.nameDv || p.name || "")}</b></div><div><small>އިޢުލާން</small><b dir="ltr">${E(p.advertNo || p.ref || "")}</b></div><div><small>ބިޑް ހުށަހެޅި</small><b>${B.length} ފަރާތް</b></div></div>`;
+  const legend = `<div class="lg"><span class="ok">✓</span> ހުށަހަޅާފައި · <span class="no">✗</span> ލާޒިމް ލިޔުން ނެތް · <span class="na">✗</span> ނެތް${RQ.length ? " · ★ ލާޒިމް ލިޔުން" : ""}</div>`;
+  const sig = mem.length ? `<div class="sig">${mem.map(m => `<div><b>${E(noTitle(m.nameDv || m.name || ""))}</b><span>${E(m.designationDv || m.designation || "")}</span></div>`).join("")}</div>` : "";
+  const faces = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch (e) { return []; } }).filter(r => r.type === 5 && /Faruma|Thaana/i.test(r.style.getPropertyValue("font-family"))).map(r => r.cssText).join("\n");
+  const N = "#1e3a5f";
+  const html = `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>Checklist ${E(p.ref)}</title><style>${faces}
+  @page{size:A4 ${land ? "landscape" : "portrait"};margin:11mm}*{box-sizing:border-box}body{font-family:Faruma,"MV Faseyha",sans-serif;color:#1f2937;margin:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pg{page-break-after:always}.pg:last-child{page-break-after:auto}
+  .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ${N};padding-bottom:8px;margin-bottom:10px}.off{font-size:19px;font-weight:700;color:${N}}.ofs{font-size:11px;color:#64748b;margin-top:2px}
+  .badge{background:#f1f5f9;color:${N};border-radius:8px;padding:7px 14px;text-align:center}.badge b{display:block;font-size:13.5px}.badge span{font-size:11px}
+  .info{display:grid;grid-template-columns:2fr 1.3fr .8fr;gap:7px;margin-bottom:12px}.info div{background:#f8fafc;border-radius:7px;padding:6px 10px}.info small{display:block;color:#64748b;font-size:10px}.info b{font-size:12.5px}
+  .ta{width:100%;border-collapse:collapse;table-layout:fixed;border-top:2px solid ${N}}.ta col.it{width:${land ? "31%" : "40%"}}
+  .ta th{color:${N};font-weight:700;padding:7px 4px;border-bottom:1px solid #cbd5e1;vertical-align:bottom;font-size:${land ? "11px" : "12px"};line-height:1.35}.ta th.l{text-align:right}.ta th small{display:block;font:600 10px Arial,sans-serif;color:#475569;margin-top:2px}
+  .bn{display:inline-block;width:17px;height:17px;line-height:17px;border-radius:50%;background:${N};color:#fff;font:700 10px Arial,sans-serif;text-align:center;margin-left:4px;vertical-align:middle}
+  .ta td{padding:${land ? "4px 3px" : "5px 4px"};border-bottom:1px solid #eef2f6;text-align:center}.ta td.l{text-align:right}td.no2{color:#94a3b8;font:600 10px Arial,sans-serif}.st{color:${N}}
+  .gh td{text-align:right!important;color:${N};font-weight:700;padding-top:10px!important;border-bottom:1px solid ${N}!important}.gn{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:${N};color:#fff;font:700 10px Arial,sans-serif;text-align:center;margin-left:6px}
+  .ok,.no{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;font-weight:800;font-size:11px;text-align:center}.ok{background:#e8eef6;color:${N}}.no{background:#fdecec;color:#b91c1c}.na{color:#cbd5e1;font-weight:700}
+  tfoot td{background:#f8fafc;padding:6px 4px!important;border-bottom:1px solid #eef2f6}tfoot tr:first-child td{border-top:2px solid ${N}}.rd{color:#b91c1c;font-weight:700}
+  .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:700}.pg2,.pill.pg{background:${N};color:#fff}.pill.pr{color:#b91c1c;border:1px solid #b91c1c}
+  .lg{margin-top:7px;font-size:10.5px;color:#64748b}.lg .ok,.lg .no{width:15px;height:15px;line-height:15px;font-size:9px}
+  .sig{display:flex;gap:24px;margin-top:26px}.sig div{flex:1;border-top:1px dashed #94a3b8;padding-top:6px;text-align:center}.sig b{display:block;font-size:12.5px}.sig span{color:#64748b;font-size:10.5px}
+  tr{page-break-inside:avoid}</style></head><body>
+  ${pages.map(BB => `<div class="pg">${head}${table(BB)}${legend}${sig}</div>`).join("")}
   </body></html>`;
   const f = o("iframe", { style: { position: "fixed", right: "0", bottom: "0", width: "0", height: "0", border: "0" } }); document.body.append(f);
   f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(() => f.remove(), 60000); }, 400);
+  const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(() => f.remove(), 60000); };
+  (f.contentDocument.fonts ? f.contentDocument.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 200));
   xt("Choose “Save as PDF” in the print window to download the checklist");
 }
 // "Documents submitted" in the bid box (design A): summary bar, then the four headings with ✓ ހުށަހަޅާފައި / ✗ ނެތް per item.
