@@ -1,0 +1,81 @@
+// Shared A4 "PDF" pages printed from a hidden frame: council footer with "page N of M" on every page,
+// page breaks worked out in the document itself (so the browser adds no date / link), and a file name.
+// Used by the bid checklist and the work completion report.
+const PDF_NAVY = "#1e3a5f";
+const pdfEsc = s2 => String(s2 ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Thaana font rules copied from the portal so the print window has Faruma.
+const pdfFaces = () => [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch (e) { return []; } }).filter(r => r.type === 5 && /Faruma|Thaana/i.test(r.style.getPropertyValue("font-family"))).map(r => r.cssText).join("\n");
+function pdfFooter() {
+  const F = OFF(), ic = d => `<i class="ic"><svg viewBox="0 0 24 24" width="9" height="9">${d}</svg></i>`, W = 'fill="#fff"', SK = 'fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  const IC = {
+    fb: `<path ${W} d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.4c0-.8.2-1.4 1.4-1.4h1.5V5.5c-.3 0-1.1-.1-2.2-.1-2.2 0-3.6 1.3-3.6 3.7v2.1H8.2V14h2.4v7z"/>`,
+    x: `<path ${W} d="M4.5 4h4.3l3.6 5 4.3-5h2.1l-5.4 6.3L20 20h-4.3l-3.9-5.4L7.2 20H5.1l5.8-6.7z"/>`,
+    ig: `<rect ${SK} x="4.5" y="4.5" width="15" height="15" rx="4.5"/><circle ${SK} cx="12" cy="12" r="3.5"/><circle ${W} cx="16.6" cy="7.4" r="1"/>`,
+    tg: `<path ${W} d="M3.8 11.4l15.3-5.9c.7-.3 1.3.2 1.1 1.2l-2.6 12.2c-.2.9-.7 1.1-1.4.7l-3.9-2.9-1.9 1.8c-.2.2-.4.4-.8.4l.3-4 7.2-6.5c.3-.3-.1-.4-.5-.2l-8.9 5.6-3.8-1.2c-.8-.3-.8-.8.2-1.2z"/>`,
+    ph: `<path ${W} d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 013 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/>`,
+    ml: `<rect ${SK} x="3.5" y="5.5" width="17" height="13" rx="2"/><path ${SK} d="M4 7l8 6 8-6"/>`,
+    wb: `<circle ${SK} cx="12" cy="12" r="8.5"/><path ${SK} d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.5 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.5-3.5-8.5s1-5.9 3.5-8.5z"/>`
+  };
+  const E = pdfEsc, soc = F.social || "milandhoocouncil", phn = F.phone || "6540063", eml = F.email || "info@milandhoo.gov.mv", web = F.web || "milandhoo.gov.mv";
+  return `<div class="ft"><div class="pn">ޞަފްޙާ <span class="pt"></span> ގެ <span class="pi"></span></div><div class="rule"><i></i><i></i><i></i></div><div class="ct" dir="ltr">
+    <span>${ic(IC.fb)}${ic(IC.x)}${ic(IC.ig)}${ic(IC.tg)}<b>${E(soc)}</b></span><span>${ic(IC.ph)}<b>${E(phn)}</b></span><span>${ic(IC.ml)}<b>${E(eml)}</b></span><span>${ic(IC.wb)}<b>${E(web)}</b></span></div></div>`;
+}
+// Slim header: logo, office name, a label box on the left, then the three-colour rule.
+function pdfSlimHead(label, sub) {
+  const F = OFF(), E = pdfEsc;
+  return `<div class="hd"><div class="br"><img class="lg0" src="data:image/png;base64,${LOGO_PNG}" alt=""><div><div class="off">${E(F.officeDv)}</div><div class="ofs">${E(F.islandDv)}، ${E(F.countryDv)}</div></div></div><div class="badge"><b>${E(label)}</b><span>${E(sub || "")}</span></div></div><div class="rule top"><i></i><i></i><i></i></div>`;
+}
+const pdfBaseCss = (land, N = PDF_NAVY) => `@page{size:A4 ${land ? "landscape" : "portrait"};margin:0}*{box-sizing:border-box}body{font-family:Faruma,"MV Faseyha",sans-serif;color:#1f2937;margin:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sheet{position:relative;width:${land ? "297mm" : "210mm"};height:${land ? "210mm" : "297mm"};padding:11mm 11mm 0;overflow:hidden;page-break-after:always;break-after:page}.sheet:last-child{page-break-after:auto;break-after:auto}.src{position:absolute;visibility:hidden;width:${land ? "275mm" : "188mm"}}
+  .ft{position:absolute;left:11mm;right:11mm;bottom:7mm}.pn{text-align:right;font-size:11px;color:#334155;margin-bottom:5px}.pn span{font-family:Arial,sans-serif}
+  .rule{display:flex;height:3px}.rule i{flex:1;background:#3fb39a}.rule i:nth-child(2){background:#8fd0b8}
+  .ct{display:flex;justify-content:center;gap:34px;align-items:center;padding:7px 6px 0;font:500 11px Arial,sans-serif;color:#0b3b32}.ct span{display:flex;align-items:center;gap:3px}.ct b{font-weight:500;margin-left:4px}
+  .ic{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#0b4f3f}
+  .hd{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px}.rule.top{margin-bottom:10px}.br{display:flex;align-items:center;gap:12px}.lg0{height:60px;width:auto;flex:none}.off{font-size:19px;font-weight:700;color:${N}}.ofs{font-size:11px;color:#64748b;margin-top:2px}
+  .badge{background:#f1f5f9;color:${N};border-radius:8px;padding:7px 14px;text-align:center}.badge b{display:block;font-size:13.5px}.badge span{font-size:11px}
+  .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:700}.pill.pg{background:${N};color:#fff}.pill.pr{color:#b91c1c;border:1px solid #b91c1c}
+  tr{page-break-inside:avoid}`;
+// Page layout inside the print document (ES5). Each .src holds blocks: ".first" blocks stay at the top of its
+// first page; other blocks flow on; a "table.split" breaks between rows (heading row repeats, a ".gh" group row
+// goes with the next row); a ".keep" block (section title) moves with the block after it. Later pages start with
+// the #rep template when there is one.
+const PDF_PAGINATE = `(function(){
+  function paginate(){ var d=document, mm=96/25.4, land=document.body.getAttribute("data-land")==="1", H=(land?210:297)*mm, avail=H-11*mm-30*mm, ftT=d.getElementById("ft"), repT=d.getElementById("rep"), c=null;
+    function newPage(first){ var pg=d.createElement("div"); pg.className="sheet"; c=d.createElement("div"); pg.appendChild(c); pg.appendChild(ftT.content.cloneNode(true)); d.body.appendChild(pg); if(!first&&repT) c.appendChild(repT.content.cloneNode(true)); return c; }
+    function over(){ return c.scrollHeight>avail; }
+    function carryOn(nodes){ var last=c.lastElementChild; while(last&&last.classList.contains("keep")){ last.remove(); nodes.unshift(last); last=c.lastElementChild; } newPage(false); nodes.forEach(function(x){c.appendChild(x)}); }
+    function split(T){ var thead=T.tHead, tfoot=T.tFoot, cg=T.querySelector("colgroup"), rows=[].slice.call(T.tBodies[0].rows);
+      function mkT(){ var t=T.cloneNode(false); if(cg) t.appendChild(cg.cloneNode(true)); if(thead) t.appendChild(thead.cloneNode(true)); t.appendChild(d.createElement("tbody")); return t; }
+      T.remove(); var t=mkT(); c.appendChild(t); var started=false;
+      rows.forEach(function(r){ t.tBodies[0].appendChild(r); if(over()){ var n=t.tBodies[0].rows.length; r.remove(); var carry=[r], prev=t.tBodies[0].lastElementChild; if(prev&&prev.classList.contains("gh")){ prev.remove(); carry.unshift(prev); }
+          if(!t.tBodies[0].rows.length){ t.remove(); var nodes=[t]; carryOn(nodes); } else { t=mkT(); newPage(false); c.appendChild(t); } carry.forEach(function(x){t.tBodies[0].appendChild(x)}); } });
+      if(tfoot){ t.appendChild(tfoot); if(over()){ tfoot.remove(); t=mkT(); t.tBodies[0].remove(); t.appendChild(tfoot); newPage(false); c.appendChild(t); } } }
+    [].slice.call(d.querySelectorAll(".src")).forEach(function(src){ newPage(true);
+      [].slice.call(src.children).forEach(function(b){ c.appendChild(b); if(b.classList.contains("first")||!over()) return;
+        if(b.tagName==="TABLE"&&b.classList.contains("split")&&b.tBodies[0]&&b.tBodies[0].rows.length>1){ split(b); return; }
+        if(c.children.length<=1) return; b.remove(); carryOn([b]); });
+      src.remove(); });
+    var P=[].slice.call(d.querySelectorAll(".sheet")); P.forEach(function(pg,i){ pg.querySelector(".pt").textContent=P.length; pg.querySelector(".pi").textContent=i+1; }); }
+  var F=document.fonts, imgs=[].slice.call(document.images).map(function(i){ return i.complete?null:new Promise(function(r){ i.onload=i.onerror=r; }); }).filter(Boolean);
+  Promise.all(imgs.concat(F?[F.load("400 13px Faruma","ހ"),F.load("700 13px Faruma","ހ")]:[])).catch(function(){}).then(function(){ return F?F.ready:null; }).then(function(){ setTimeout(function(){ try{paginate()}catch(e){console.error(e)} window.__ready=true; },120); });
+})();`;
+// Build the document in a hidden frame, lay out the pages, then open the print window ("Save as PDF").
+// srcs: array of HTML strings (one per page group); rep: optional header repeated on later pages.
+function pdfPrint({ title, fname, land = false, css = "", srcs, rep = "", toast }) {
+  const E = pdfEsc;
+  const html = `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>${E(fname || title)}</title><style>${pdfFaces()}
+  ${pdfBaseCss(land)}
+  ${css}</style></head><body data-land="${land ? 1 : 0}">
+  ${srcs.map(s2 => `<div class="src">${s2}</div>`).join("")}<template id="ft">${pdfFooter()}</template>${rep ? `<template id="rep">${rep}</template>` : ""}<script>${PDF_PAGINATE}<\/script>
+  </body></html>`;
+  const f = o("iframe", { style: { position: "fixed", left: "-20000px", top: "0", width: "1200px", height: "900px", border: "0", visibility: "hidden" } }); document.body.append(f);
+  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+  // The browser names the saved PDF after the page title.
+  const name = String(fname || title).trim().replace(/[\\/:*?"<>|]+/g, "-");
+  const go = () => { const t0 = document.title; document.title = name; try { f.contentDocument.title = name; } catch (e) {}
+    const back = () => { document.title = t0; window.removeEventListener("afterprint", back); }; window.addEventListener("afterprint", back); f.contentWindow.addEventListener("afterprint", back);
+    try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(back, 120000); setTimeout(() => f.remove(), 60000); };
+  let tries = 0; const wait = () => (f.contentWindow && f.contentWindow.__ready) || ++tries > 80 ? go() : setTimeout(wait, 100); setTimeout(wait, 100);
+  xt(toast || "Choose “Save as PDF” in the print window to download it");
+  return f;
+}

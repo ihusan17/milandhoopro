@@ -592,37 +592,13 @@ function bidsChecklist(p) {
     ${RQ.length ? `<tr><td></td><td class="l">ލާޒިމް ލިޔުން ★</td>${BB.map(b => { const k = RQ.filter(d => has(b, d)).length; return `<td class="${k < RQ.length ? "rd" : ""}"><bdi dir="ltr">${k} / ${RQ.length}</bdi></td>`; }).join("")}</tr>` : ""}
     <tr><td></td><td class="l">ނަތީޖާ</td>${BB.map(b => `<td>${b.responsive === false ? '<span class="pill pr">ޑިސްކޮލިފައި</span>' : '<span class="pill pg">ޝަރުތުހަމަވޭ</span>'}</td>`).join("")}</tr>
     </tfoot></table>`; };
-  const logo = "data:image/png;base64," + LOGO_PNG;
-  const head = `<div class="hd"><div class="br">${logo ? `<img class="lg0" src="${logo}" alt="">` : ""}<div><div class="off">${E(F.officeDv)}</div><div class="ofs">ބިޑް އިވެލުއޭޝަން ކޮމެޓީ · ${E(F.islandDv)}، ${E(F.countryDv)}</div></div></div><div class="badge"><b>ލިޔެކިޔުންތަކުގެ ޗެކްލިސްޓް</b><span>${E(dvDate(today()))}</span></div></div><div class="rule top"><i></i><i></i><i></i></div>
-  <div class="info"><div><small>މަޝްރޫޢު</small><b>${E(p.nameDv || p.name || "")}</b></div><div><small>އިޢުލާން</small><b dir="ltr">${E(p.advertNo || p.ref || "")}</b></div><div><small>ބިޑް ހުށަހެޅި</small><b>${B.length} ފަރާތް</b></div></div>`;
+  const N = PDF_NAVY;
+  const head = pdfSlimHead("ލިޔެކިޔުންތަކުގެ ޗެކްލިސްޓް", dvDate(today())).replace('<div class="hd">', '<div class="hd first">').replace('<div class="rule top">', '<div class="rule top first">').replace('<div class="ofs">' + pdfEsc(F.islandDv), '<div class="ofs">ބިޑް އިވެލުއޭޝަން ކޮމެޓީ · ' + pdfEsc(F.islandDv))
+    + `<div class="info first"><div><small>މަޝްރޫޢު</small><b>${E(p.nameDv || p.name || "")}</b></div><div><small>އިޢުލާން</small><b dir="ltr">${E(p.advertNo || p.ref || "")}</b></div><div><small>ބިޑް ހުށަހެޅި</small><b>${B.length} ފަރާތް</b></div></div>`;
   const legend = `<div class="lg"><span class="ok">✓</span> ހުށަހަޅާފައި · <span class="no">✗</span> ލާޒިމް ލިޔުން ނެތް · <span class="na">✗</span> ނެތް${RQ.length ? " · ★ ލާޒިމް ލިޔުން" : ""}</div>`;
   const sig = mem.length ? `<div class="sig">${mem.map(m => `<div><b>${E(noTitle(m.nameDv || m.name || ""))}</b><span>${E(m.designationDv || m.designation || "")}</span></div>`).join("")}</div>` : "";
-  const faces = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch (e) { return []; } }).filter(r => r.type === 5 && /Faruma|Thaana/i.test(r.style.getPropertyValue("font-family"))).map(r => r.cssText).join("\n");
-  const N = "#1e3a5f";
-  // Footer (same on every page): page number, teal rule, social / phone / e-mail / website.
-  const ic = d => `<i class="ic"><svg viewBox="0 0 24 24" width="9" height="9">${d}</svg></i>`, W = 'fill="#fff"', SK = 'fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
-  const IC = {
-    fb: `<path ${W} d="M13.5 21v-7h2.4l.4-2.8h-2.8V9.4c0-.8.2-1.4 1.4-1.4h1.5V5.5c-.3 0-1.1-.1-2.2-.1-2.2 0-3.6 1.3-3.6 3.7v2.1H8.2V14h2.4v7z"/>`,
-    x: `<path ${W} d="M4.5 4h4.3l3.6 5 4.3-5h2.1l-5.4 6.3L20 20h-4.3l-3.9-5.4L7.2 20H5.1l5.8-6.7z"/>`,
-    ig: `<rect ${SK} x="4.5" y="4.5" width="15" height="15" rx="4.5"/><circle ${SK} cx="12" cy="12" r="3.5"/><circle ${W} cx="16.6" cy="7.4" r="1"/>`,
-    tg: `<path ${W} d="M3.8 11.4l15.3-5.9c.7-.3 1.3.2 1.1 1.2l-2.6 12.2c-.2.9-.7 1.1-1.4.7l-3.9-2.9-1.9 1.8c-.2.2-.4.4-.8.4l.3-4 7.2-6.5c.3-.3-.1-.4-.5-.2l-8.9 5.6-3.8-1.2c-.8-.3-.8-.8.2-1.2z"/>`,
-    ph: `<path ${W} d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 013 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/>`,
-    ml: `<rect ${SK} x="3.5" y="5.5" width="17" height="13" rx="2"/><path ${SK} d="M4 7l8 6 8-6"/>`,
-    wb: `<circle ${SK} cx="12" cy="12" r="8.5"/><path ${SK} d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.5 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.5-3.5-8.5s1-5.9 3.5-8.5z"/>`
-  };
-  const soc = F.social || "milandhoocouncil", phn = F.phone || "6540063", eml = F.email || "info@milandhoo.gov.mv", web = F.web || "milandhoo.gov.mv";
-  const foot = `<div class="ft"><div class="pn">ޞަފްޙާ <span class="pt"></span> ގެ <span class="pi"></span></div><div class="rule"><i></i><i></i><i></i></div><div class="ct" dir="ltr">
-    <span>${ic(IC.fb)}${ic(IC.x)}${ic(IC.ig)}${ic(IC.tg)}<b>${E(soc)}</b></span><span>${ic(IC.ph)}<b>${E(phn)}</b></span><span>${ic(IC.ml)}<b>${E(eml)}</b></span><span>${ic(IC.wb)}<b>${E(web)}</b></span></div></div>`;
-  const html = `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>Checklist ${E(p.ref)}</title><style>${faces}
-  @page{size:A4 ${land ? "landscape" : "portrait"};margin:0}*{box-sizing:border-box}body{font-family:Faruma,"MV Faseyha",sans-serif;color:#1f2937;margin:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .sheet{position:relative;width:${land ? "297mm" : "210mm"};height:${land ? "210mm" : "297mm"};padding:11mm 11mm 0;overflow:hidden;page-break-after:always;break-after:page}.sheet:last-child{page-break-after:auto;break-after:auto}.src{position:absolute;visibility:hidden;width:${land ? "275mm" : "188mm"}}
-  .ft{position:absolute;left:11mm;right:11mm;bottom:7mm}.pn{text-align:right;font-size:11px;color:#334155;margin-bottom:5px}.pn span{font-family:Arial,sans-serif}
-  .rule{display:flex;height:3px}.rule i{flex:1;background:#3fb39a}.rule i:nth-child(2){background:#8fd0b8}
-  .ct{display:flex;justify-content:center;gap:34px;align-items:center;padding:7px 6px 0;font:500 11px Arial,sans-serif;color:#0b3b32}.ct span{display:flex;align-items:center;gap:3px}.ct b{font-weight:500;margin-left:4px}
-  .ic{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#0b4f3f}
-  .hd{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px}.rule.top{margin-bottom:10px}.br{display:flex;align-items:center;gap:12px}.lg0{height:60px;width:auto;flex:none}.off{font-size:19px;font-weight:700;color:${N}}.ofs{font-size:11px;color:#64748b;margin-top:2px}
-  .badge{background:#f1f5f9;color:${N};border-radius:8px;padding:7px 14px;text-align:center}.badge b{display:block;font-size:13.5px}.badge span{font-size:11px}
-  .info{display:grid;grid-template-columns:2fr 1.3fr .8fr;gap:7px;margin-bottom:12px}.info div{background:#f8fafc;border-radius:7px;padding:6px 10px}.info small{display:block;color:#64748b;font-size:10px}.info b{font-size:12.5px}
+  pdfPrint({ title: "Checklist " + p.ref, fname: "CheckList " + (p.ref || p.advertNo || ""), land, srcs: pages.map(BB => head + table(BB).replace('<table class="ta">', '<table class="ta split">') + legend + sig),
+    css: `  .info{display:grid;grid-template-columns:2fr 1.3fr .8fr;gap:7px;margin-bottom:12px}.info div{background:#f8fafc;border-radius:7px;padding:6px 10px}.info small{display:block;color:#64748b;font-size:10px}.info b{font-size:12.5px}
   .ta{width:100%;border-collapse:collapse;table-layout:fixed;border-top:2px solid ${N}}.ta col.it{width:${land ? "31%" : "40%"}}
   .ta th{color:${N};font-weight:700;padding:7px 4px;border-bottom:1px solid #cbd5e1;vertical-align:bottom;font-size:${land ? "11px" : "12px"};line-height:1.35}.ta th.l{text-align:right}.ta th small{display:block;font:600 10px Arial,sans-serif;color:#475569;margin-top:2px}
   .bn{display:inline-block;width:17px;height:17px;line-height:17px;border-radius:50%;background:${N};color:#fff;font:700 10px Arial,sans-serif;text-align:center;margin-left:4px;vertical-align:middle}
@@ -633,36 +609,7 @@ function bidsChecklist(p) {
   .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:700}.pg2,.pill.pg{background:${N};color:#fff}.pill.pr{color:#b91c1c;border:1px solid #b91c1c}
   .lg{margin-top:7px;font-size:10.5px;color:#64748b}.lg .ok,.lg .no{width:15px;height:15px;line-height:15px;font-size:9px}
   .sig{display:flex;gap:24px;margin-top:26px}.sig div{flex:1;border-top:1px dashed #94a3b8;padding-top:6px;text-align:center}.sig b{display:block;font-size:12.5px}.sig span{color:#64748b;font-size:10.5px}
-  tr{page-break-inside:avoid}</style></head><body>
-  ${pages.map(BB => `<div class="src">${head}${table(BB)}${legend}${sig}</div>`).join("")}<template id="ft">${foot}</template><script>
-  // Lay the content out on fixed A4 pages so each page gets the footer and "page N of M".
-  (function(){ var land=${land ? "true" : "false"};
-  function paginate(){ var d=document, mm=96/25.4, H=(land?210:297)*mm, avail=H-11*mm-30*mm, ftT=d.getElementById("ft");
-    function newPage(){ var pg=d.createElement("div"); pg.className="sheet"; var c=d.createElement("div"); pg.appendChild(c); pg.appendChild(ftT.content.cloneNode(true)); d.body.appendChild(pg); return c; }
-    function over(c){ return c.scrollHeight>avail; }
-    [].slice.call(d.querySelectorAll(".src")).forEach(function(src){
-      var T=src.querySelector("table"), thead=T.tHead, tfoot=T.tFoot, cg=T.querySelector("colgroup"), rows=[].slice.call(T.tBodies[0].rows);
-      var top=[].slice.call(src.children).filter(function(x){return x.classList.contains("hd")||x.classList.contains("info")||x.classList.contains("rule")}), rest=[].slice.call(src.children).filter(function(x){return x!==T&&top.indexOf(x)<0});
-      function mkT(){ var t=T.cloneNode(false); t.appendChild(cg.cloneNode(true)); t.appendChild(thead.cloneNode(true)); t.appendChild(d.createElement("tbody")); return t; }
-      var c=newPage(); top.forEach(function(x){c.appendChild(x.cloneNode(true))}); var t=mkT(); c.appendChild(t);
-      rows.forEach(function(r){ t.tBodies[0].appendChild(r); if(over(c)&&t.tBodies[0].rows.length>1){ r.remove(); var carry=[r], prev=t.tBodies[0].lastElementChild; if(prev&&prev.classList.contains("gh")){prev.remove();carry.unshift(prev)} c=newPage(); t=mkT(); c.appendChild(t); carry.forEach(function(x){t.tBodies[0].appendChild(x)}); } });
-      t.appendChild(tfoot); rest.forEach(function(x){c.appendChild(x)});
-      if(over(c)){ tfoot.remove(); rest.forEach(function(x){x.remove()}); c=newPage(); t=mkT(); t.tBodies[0].remove(); t.appendChild(tfoot); c.appendChild(t); rest.forEach(function(x){c.appendChild(x)}); }
-      src.remove(); });
-    var P=[].slice.call(d.querySelectorAll(".sheet")); P.forEach(function(pg,i){ pg.querySelector(".pt").textContent=P.length; pg.querySelector(".pi").textContent=i+1; }); }
-  var F=document.fonts; (F?Promise.all([F.load("400 13px Faruma","ހ"),F.load("700 13px Faruma","ހ")]).catch(function(){}).then(function(){return F.ready}):Promise.resolve()).then(function(){ setTimeout(function(){ try{paginate()}catch(e){console.error(e)} window.__ready=true; },120); });
-  })();
-  <\/script>
-  </body></html>`;
-  const f = o("iframe", { style: { position: "fixed", left: "-20000px", top: "0", width: "1200px", height: "900px", border: "0", visibility: "hidden" } }); document.body.append(f);
-  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-  // The browser names the saved PDF after the page title: use "CheckList <procurement number>" while printing.
-  const fname = ("CheckList " + (p.ref || p.advertNo || "")).trim().replace(/[\\/:*?"<>|]+/g, "-");
-  const go = () => { const t0 = document.title; document.title = fname; try { f.contentDocument.title = fname; } catch (e) {}
-    const back = () => { document.title = t0; window.removeEventListener("afterprint", back); }; window.addEventListener("afterprint", back); f.contentWindow.addEventListener("afterprint", back);
-    try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(back, 120000); setTimeout(() => f.remove(), 60000); };
-  let tries = 0; const wait = () => (f.contentWindow && f.contentWindow.__ready) || ++tries > 60 ? go() : setTimeout(wait, 100); setTimeout(wait, 100);
-  xt("Choose “Save as PDF” in the print window to download the checklist");
+`, toast: "Choose “Save as PDF” in the print window to download the checklist" });
 }
 // "Documents submitted" in the bid box (design A): summary bar, then the four headings with ✓ ހުށަހަޅާފައި / ✗ ނެތް per item.
 // docs: [[name, checkbox], …]; resp: the Responsive select, set from the compulsory items.
