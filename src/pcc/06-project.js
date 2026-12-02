@@ -593,7 +593,7 @@ function bidsChecklist(p) {
     <tr><td></td><td class="l">ނަތީޖާ</td>${BB.map(b => `<td>${b.responsive === false ? '<span class="pill pr">ޑިސްކޮލިފައި</span>' : '<span class="pill pg">ސާބިތު ކުރެވޭ</span>'}</td>`).join("")}</tr>
     </tfoot></table>`; };
   const logo = "data:image/png;base64," + LOGO_PNG;
-  const head = `<div class="hd"><div class="br">${logo ? `<img class="lg0" src="${logo}" alt="">` : ""}<div><div class="off">${E(F.officeDv)}</div><div class="ofs">ބިޑް އިވެލުއޭޝަން ކޮމެޓީ · ${E(F.islandDv)}، ${E(F.countryDv)}</div></div></div><div class="badge"><b>ލިޔެކިޔުންތަކުގެ ޗެކްލިސްޓް</b><span>${E(dvDate(today()))}</span></div></div>
+  const head = `<div class="hd"><div class="br">${logo ? `<img class="lg0" src="${logo}" alt="">` : ""}<div><div class="off">${E(F.officeDv)}</div><div class="ofs">ބިޑް އިވެލުއޭޝަން ކޮމެޓީ · ${E(F.islandDv)}، ${E(F.countryDv)}</div></div></div><div class="badge"><b>ލިޔެކިޔުންތަކުގެ ޗެކްލިސްޓް</b><span>${E(dvDate(today()))}</span></div></div><div class="rule top"><i></i><i></i><i></i></div>
   <div class="info"><div><small>މަޝްރޫޢު</small><b>${E(p.nameDv || p.name || "")}</b></div><div><small>އިޢުލާން</small><b dir="ltr">${E(p.advertNo || p.ref || "")}</b></div><div><small>ބިޑް ހުށަހެޅި</small><b>${B.length} ފަރާތް</b></div></div>`;
   const legend = `<div class="lg"><span class="ok">✓</span> ހުށަހަޅާފައި · <span class="no">✗</span> ލާޒިމް ލިޔުން ނެތް · <span class="na">✗</span> ނެތް${RQ.length ? " · ★ ލާޒިމް ލިޔުން" : ""}</div>`;
   const sig = mem.length ? `<div class="sig">${mem.map(m => `<div><b>${E(noTitle(m.nameDv || m.name || ""))}</b><span>${E(m.designationDv || m.designation || "")}</span></div>`).join("")}</div>` : "";
@@ -620,7 +620,7 @@ function bidsChecklist(p) {
   .rule{display:flex;height:3px}.rule i{flex:1;background:#3fb39a}.rule i:nth-child(2){background:#8fd0b8}
   .ct{display:flex;justify-content:center;gap:34px;align-items:center;padding:7px 6px 0;font:500 11px Arial,sans-serif;color:#0b3b32}.ct span{display:flex;align-items:center;gap:3px}.ct b{font-weight:500;margin-left:4px}
   .ic{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#0b4f3f}
-  .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ${N};padding-bottom:8px;margin-bottom:10px}.br{display:flex;align-items:center;gap:12px}.lg0{height:60px;width:auto;flex:none}.off{font-size:19px;font-weight:700;color:${N}}.ofs{font-size:11px;color:#64748b;margin-top:2px}
+  .hd{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px}.rule.top{margin-bottom:10px}.br{display:flex;align-items:center;gap:12px}.lg0{height:60px;width:auto;flex:none}.off{font-size:19px;font-weight:700;color:${N}}.ofs{font-size:11px;color:#64748b;margin-top:2px}
   .badge{background:#f1f5f9;color:${N};border-radius:8px;padding:7px 14px;text-align:center}.badge b{display:block;font-size:13.5px}.badge span{font-size:11px}
   .info{display:grid;grid-template-columns:2fr 1.3fr .8fr;gap:7px;margin-bottom:12px}.info div{background:#f8fafc;border-radius:7px;padding:6px 10px}.info small{display:block;color:#64748b;font-size:10px}.info b{font-size:12.5px}
   .ta{width:100%;border-collapse:collapse;table-layout:fixed;border-top:2px solid ${N}}.ta col.it{width:${land ? "31%" : "40%"}}
@@ -642,7 +642,7 @@ function bidsChecklist(p) {
     function over(c){ return c.scrollHeight>avail; }
     [].slice.call(d.querySelectorAll(".src")).forEach(function(src){
       var T=src.querySelector("table"), thead=T.tHead, tfoot=T.tFoot, cg=T.querySelector("colgroup"), rows=[].slice.call(T.tBodies[0].rows);
-      var top=[].slice.call(src.children).filter(function(x){return x.classList.contains("hd")||x.classList.contains("info")}), rest=[].slice.call(src.children).filter(function(x){return x!==T&&top.indexOf(x)<0});
+      var top=[].slice.call(src.children).filter(function(x){return x.classList.contains("hd")||x.classList.contains("info")||x.classList.contains("rule")}), rest=[].slice.call(src.children).filter(function(x){return x!==T&&top.indexOf(x)<0});
       function mkT(){ var t=T.cloneNode(false); t.appendChild(cg.cloneNode(true)); t.appendChild(thead.cloneNode(true)); t.appendChild(d.createElement("tbody")); return t; }
       var c=newPage(); top.forEach(function(x){c.appendChild(x.cloneNode(true))}); var t=mkT(); c.appendChild(t);
       rows.forEach(function(r){ t.tBodies[0].appendChild(r); if(over(c)&&t.tBodies[0].rows.length>1){ r.remove(); var carry=[r], prev=t.tBodies[0].lastElementChild; if(prev&&prev.classList.contains("gh")){prev.remove();carry.unshift(prev)} c=newPage(); t=mkT(); c.appendChild(t); carry.forEach(function(x){t.tBodies[0].appendChild(x)}); } });
