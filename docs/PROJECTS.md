@@ -697,3 +697,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Completion tab: "↶ Undo completion" puts a project marked completed by mistake back to Ongoing (completion date and retention period cleared, logged in Activity).
 - PDF view: the completion report (👁 View report) and the Checklist PDF open in a preview window first, pages scaled to fit, with "Print / Save as PDF". Completion tab: 📷 Add photos uploads photos of the finished work straight from the report box.
 - Completion letter (PDF): Completion tab › Completion letter box — 👁 View letter / 📄 PDF in the same style (letterhead, letter number from the Letters series, details, how the work was completed, Hijri and Gregorian date, signature of the head of office). ✎ Number, date & signature sets them; the completion report shows the letter number.
+- Layout: page content and top bar use the full screen width (the 1560px cap was removed).
