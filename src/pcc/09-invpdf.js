@@ -271,12 +271,14 @@ function pr02Pdf(p, view = true) {
 // meeting (PR-03 tag, emblem and office, title, meeting / agenda / date, project details and budget by year,
 // Iulaan and bids, any earlier Bid Committee decision, recommendation of award, declaration and the prepared /
 // checked / approved signatures).
-async function pr03Pdf(m, view = true) {
+async function pr03Pdf(m, view = true, quiet = false) {
   const F = OFF(), E = pdfEsc, d0 = meetingData(m), EV = m.kind === "eval", rows = (d0.projects || []).filter(r => EV || r.is_award);
   if (!rows.length) return xt(EV ? "This meeting has no project" : "This meeting has no award item", "err");
   const S0 = m.pr03 || {}, prep = DVI(S0.prep || F.secretaryDv || ""), chk = DVI(S0.chk || F.pr03Chk || ""), apr = DVI(S0.apr || F.pr03Apr || ""), dt = D(S0.date || m.date || today());
-  if (!(await form("PR-03 Project summary — " + (m.ref || ""), [["Date", dt], ["Prepared by (ތައްޔާރުކުރީ)", prep], ["Checked by (ޗެކްކުރީ)", chk], ["Approved for the agenda by (އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި)", apr]], { top: kbToggle() }))) return;
-  save(() => { m.pr03 = { date: dt.value, prep: prep.value.trim(), chk: chk.value.trim(), apr: apr.value.trim() }; F.pr03Chk = chk.value.trim(); F.pr03Apr = apr.value.trim(); });
+  if (!(quiet && m.pr03)) {
+    if (!(await form("PR-03 Project summary — " + (m.ref || ""), [["Date", dt], ["Prepared by (ތައްޔާރުކުރީ)", prep], ["Checked by (ޗެކްކުރީ)", chk], ["Approved for the agenda by (އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި)", apr]], { top: kbToggle() }))) return;
+    save(() => { m.pr03 = { date: dt.value, prep: prep.value.trim(), chk: chk.value.trim(), apr: apr.value.trim() }; F.pr03Chk = chk.value.trim(); F.pr03Apr = apr.value.trim(); });
+  }
   const S = m.pr03, seq = d0.meeting_seq || "", dsh = iso => isISO(iso) ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "-";
   const L = v => `<bdi dir="ltr">${E(v)}</bdi>`, dash = v => v === "" || v == null ? "-" : v;
   const srcs = rows.flatMap(r => { const p = PRJ().find(x => x.ref === r.ref_no) || {}, d = dataFor(p); typeof roundData === "function" && roundData(p, d);

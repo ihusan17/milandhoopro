@@ -56,32 +56,43 @@ const PDF_PAGINATE = `(function(){
         if(b.tagName==="TABLE"&&b.classList.contains("split")&&b.tBodies[0]&&b.tBodies[0].rows.length>1){ split(b); return; }
         if(c.children.length<=1) return; b.remove(); carryOn([b]); });
       src.remove(); });
-    var P=[].slice.call(d.querySelectorAll(".sheet")); P.forEach(function(pg,i){ pg.querySelector(".pt").textContent=P.length; pg.querySelector(".pi").textContent=i+1; if(P.length===1) pg.querySelector(".pn").style.visibility="hidden"; }); }
+    var P=[].slice.call(d.querySelectorAll(".sheet")); P.forEach(function(pg,i){ var a=pg.querySelector(".pt"), b=pg.querySelector(".pi"), n=pg.querySelector(".pn"); if(a) a.textContent=P.length; if(b) b.textContent=i+1; if(P.length===1&&n) n.style.visibility="hidden"; }); }
   var F=document.fonts, imgs=[].slice.call(document.images).map(function(i){ return i.complete?null:new Promise(function(r){ i.onload=i.onerror=r; }); }).filter(Boolean);
   Promise.all(imgs.concat(F?[F.load("400 13px Faruma","ހ"),F.load("700 13px Faruma","ހ")]:[])).catch(function(){}).then(function(){ return F?F.ready:null; }).then(function(){ setTimeout(function(){ try{paginate()}catch(e){console.error(e)} var fit=function(){ var sh=document.querySelector('.sheet'); if(sh&&document.body.classList.contains('view')) document.body.style.setProperty('--z', Math.min(1,(window.innerWidth-36)/sh.offsetWidth)); }; fit(); window.addEventListener('resize',fit); window.__ready=true; },120); });
 })();`;
 // Build the document in a hidden frame, lay out the pages, then open the print window ("Save as PDF").
 // srcs: array of HTML strings (one per page group); rep: optional header repeated on later pages.
-function pdfPrint({ title, fname, land = false, css = "", srcs, rep = "", toast, view = false, foot = null, fit = false }) {
+// PDF_CAP: while a set is being put together, papers are collected here instead of shown.
+// PDF_MARK: set just before a paper is made from the Documents menu; called when it is printed.
+let PDF_CAP = null, PDF_MARK = null;
+function pdfPrint(opts) {
+  const mark = PDF_MARK; PDF_MARK = null;
+  if (PDF_CAP) { PDF_CAP.push({ ...opts, mark }); return null; }
+  return pdfShow(pdfHtml(opts), { ...opts, mark });
+}
+function pdfHtml({ title, fname, land = false, css = "", srcs, rep = "", view = false, foot = null, fit = false }) {
   const E = pdfEsc;
-  const html = `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>${E(fname || title)}</title><style>${pdfFaces()}
+  return `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>${E(fname || title)}</title><style>${pdfFaces()}
   ${pdfBaseCss(land)}
   ${css}
   @media screen{body.view{background:#e5e7eb;padding:14px 0}body.view .sheet{zoom:var(--z,1);margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}}</style></head><body data-land="${land ? 1 : 0}" data-fit="${fit ? 1 : 0}"${view ? ' class="view"' : ""}>
   ${srcs.map(s2 => `<div class="src">${s2}</div>`).join("")}<template id="ft">${foot == null ? pdfFooter() : foot}</template>${rep ? `<template id="rep">${rep}</template>` : ""}<script>${PDF_PAGINATE}<\/script>
   </body></html>`;
+}
+// Show the document (view) or print it straight away. Used for one paper and for a set.
+function pdfShow(html, { title, fname, land = false, toast, view = false, mark = null }) {
   // view: show the pages in a window first, with Print / Save as PDF; otherwise print straight away.
   const f = view ? o("iframe", { class: "pcc-pdfview", style: { width: land ? "min(1180px,90vw)" : "min(860px,90vw)", height: "74vh", border: "1px solid #e2e8f0", borderRadius: "8px", background: "#e5e7eb" } })
     : o("iframe", { style: { position: "fixed", left: "-20000px", top: "0", width: "1200px", height: "900px", border: "0", visibility: "hidden" } });
   if (!view) document.body.append(f);
   // The browser names the saved PDF after the page title.
   const name = String(fname || title).trim().replace(/[\\/:*?"<>|]+/g, "-");
-  const go = () => { const t0 = document.title; document.title = name; try { f.contentDocument.title = name; } catch (e) {}
+  const go = () => { try { mark && mark(); } catch (e) {} const t0 = document.title; document.title = name; try { f.contentDocument.title = name; } catch (e) {}
     const back = () => { document.title = t0; window.removeEventListener("afterprint", back); }; window.addEventListener("afterprint", back); f.contentWindow.addEventListener("afterprint", back);
     try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(back, 120000); setTimeout(() => f.remove(), 60000); };
   const write = () => { f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close(); };
   if (view) {
-    const goV = () => { const t0 = document.title; document.title = name; try { f.contentDocument.title = name; } catch (e) {} const back = () => { document.title = t0; window.removeEventListener("afterprint", back); }; window.addEventListener("afterprint", back); try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(back, 120000); };
+    const goV = () => { try { mark && mark(); } catch (e) {} const t0 = document.title; document.title = name; try { f.contentDocument.title = name; } catch (e) {} const back = () => { document.title = t0; window.removeEventListener("afterprint", back); }; window.addEventListener("afterprint", back); try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { xt(e.message, "err"); } setTimeout(back, 120000); };
     Mt(title, [f], [{ label: "🖨 Print / Save as PDF", primary: true, value: false, onClick: () => { f.contentWindow && f.contentWindow.__ready ? goV() : xt("Still preparing the pages…"); return false; } }, { label: "Close", value: true }]);
     setTimeout(write, 30); return f;
   }
@@ -89,4 +100,43 @@ function pdfPrint({ title, fname, land = false, css = "", srcs, rep = "", toast,
   let tries = 0; const wait = () => (f.contentWindow && f.contentWindow.__ready) || ++tries > 80 ? go() : setTimeout(wait, 100); setTimeout(wait, 100);
   xt(toast || "Choose “Save as PDF” in the print window to download it");
   return f;
+}
+
+// Lay out one paper in a hidden frame and hand back its style and finished pages.
+function pdfRender(opts) {
+  return new Promise(res => {
+    const f = o("iframe", { style: { position: "fixed", left: "-20000px", top: "0", width: "1200px", height: "900px", border: "0", visibility: "hidden" } });
+    document.body.append(f);
+    f.contentDocument.open(); f.contentDocument.write(pdfHtml({ ...opts, view: false })); f.contentDocument.close();
+    let tries = 0;
+    const wait = () => { const w = f.contentWindow; if ((w && w.__ready) || ++tries > 150) { const d = f.contentDocument, st = d.querySelector("style");
+      const out = { land: !!opts.land, css: st ? st.textContent.replace(/@font-face\s*{[^}]*}/g, "").replace(/@page\s*{[^}]*}/g, "").replace(/(^|[},\s])body(?=[\s{,])/g, "$1:host") : "", body: [...d.querySelectorAll(".sheet")].map(x => x.outerHTML).join("") };
+      f.remove(); res(out); } else setTimeout(wait, 100); };
+    setTimeout(wait, 100);
+  });
+}
+// Several papers in one PDF, in the order given. jobs: [{ label, run }] where run() makes the paper as usual
+// (it is collected instead of shown). Each paper keeps its own look (kept apart in its own shadow root) and
+// its own page numbers; landscape papers get landscape pages.
+async function pdfBundle({ title, fname, jobs, view = true, toast }) {
+  const got = [];
+  for (const j of jobs) {
+    PDF_CAP = [];
+    try { await j.run(); } catch (e) { xt((j.label ? j.label + ": " : "") + e.message, "err"); }
+    const c = PDF_CAP; PDF_CAP = null; got.push(...c);
+  }
+  if (!got.length) return xt("Nothing to put in the set", "err");
+  xt("Putting the set together…");
+  const parts = [];
+  for (const op of got) parts.push(await pdfRender(op));
+  const E = pdfEsc, wide = parts.some(x => x.land);
+  const html = `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>${E(fname || title)}</title><style>${pdfFaces()}
+  @page{size:A4 portrait;margin:0}@page land{size:A4 landscape;margin:0}body{margin:0;font-family:Faruma,"MV Faseyha",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.part{display:block;font-size:12px;color:#1f2937}.part+.part{break-before:page}.part.l{page:land}
+  @media screen{body.view{background:#e5e7eb;padding:14px 0}}</style></head><body${view ? ' class="view"' : ""}>
+  ${parts.map((x, i) => `<div class="part ${x.land ? "l" : "p"}" data-i="${i}"></div><template id="t${i}"><style>${x.css}@media screen{.sheet{zoom:var(--z,1);margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}}</style>${x.body}</template>`).join("")}
+  <script>(function(){[].slice.call(document.querySelectorAll(".part")).forEach(function(h){var t=document.getElementById("t"+h.getAttribute("data-i"));h.attachShadow({mode:"open"}).appendChild(t.content.cloneNode(true));});
+  var fit=function(){ if(document.body.classList.contains("view")) document.body.style.setProperty("--z", Math.min(1,(window.innerWidth-36)/${wide ? 1123 : 794})); }; fit(); window.addEventListener("resize",fit);
+  var F=document.fonts; Promise.all(F?[F.load("400 13px Faruma","ހ"),F.load("700 13px Faruma","ހ")]:[]).catch(function(){}).then(function(){return F?F.ready:null}).then(function(){ setTimeout(function(){window.__ready=true},150); });})();<\/script></body></html>`;
+  const marks = got.map(x => x.mark).filter(Boolean);
+  return pdfShow(html, { title, fname, land: wide, view, toast, mark: marks.length ? () => marks.forEach(fn => { try { fn(); } catch (e) {} }) : null });
 }
