@@ -279,7 +279,7 @@ async function pr03Pdf(m, view = true) {
   save(() => { m.pr03 = { date: dt.value, prep: prep.value.trim(), chk: chk.value.trim(), apr: apr.value.trim() }; F.pr03Chk = chk.value.trim(); F.pr03Apr = apr.value.trim(); });
   const S = m.pr03, seq = d0.meeting_seq || "", dsh = iso => isISO(iso) ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "-";
   const L = v => `<bdi dir="ltr">${E(v)}</bdi>`, dash = v => v === "" || v == null ? "-" : v;
-  const srcs = rows.map(r => { const p = PRJ().find(x => x.ref === r.ref_no) || {}, d = dataFor(p); typeof roundData === "function" && roundData(p, d);
+  const srcs = rows.flatMap(r => { const p = PRJ().find(x => x.ref === r.ref_no) || {}, d = dataFor(p); typeof roundData === "function" && roundData(p, d);
     const w = winner(p) || {}, est = p.estimate, y = Number((p.advertised || m.date || today()).slice(0, 4)), B = p.bidders || [];
     const yrs = [y, y + 1, y + 2].map(Y => [Y, Y === y && est != null ? ht(est) : "-"]);
     return `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div><div class="ttl">މައްސަލައިގެ ޚުލާޞާ ކަރުދާސް</div><div class="t2">ޕްރޮޖެކްޓް ޚުލާޞާ ${E(y)}</div></div>
@@ -305,16 +305,16 @@ async function pr03Pdf(m, view = true) {
     <tr><th>އިވެލުއޭޝަނުން އެވޯޑް ކުރުމަށް ލަފާއަރުވާ ފަރާތް:</th><td>${E(vendorOf(p).nameDv || w.vendor || "")}</td></tr>
     <tr><th>އެފަރާތުން ޖީ.އެސް.ޓީއާއެކު ހުށަހަޅާ އަގު:</th><td>${w.amount == null ? "" : L(ht(w.amount)) + " ދިވެހި ރުފިޔާ"}</td></tr>
     <tr><th>މަސައްކަތް ނިންމުމަށް ހުށަހަޅާފައިވާ މުއްދަތު:</th><td>${w.duration != null && w.duration !== "" ? E(w.duration) + " ދުވަސް" : ""}</td></tr></table>
-    <table class="ps sg"><colgroup><col style="width:30%"><col style="width:70%"></colgroup>
+    @@SPLIT@@<table class="ps sg"><colgroup><col style="width:30%"><col style="width:70%"></colgroup>
     <tr><td colspan="2" class="g"><b>އިޤުރާރު:</b> މި ފޯމާއި އެކު އެއްއުރަކޮށްފައިވާ މަޢުލޫމާތުތަކަކީ ބީލަންވެރިޔާ ނުވަތަ އޮފީހަކުން ނުވަތަ އިވެލުއޭޓުކުރި ފަރާތްތަކުން ހުށަހެޅި ގޮތަށް އުނި އިތުރުކުރުމެއްނެތި ހުށަހަޅާފައިވާ ތެދު އަދި ސައްޙަ މަޢުލޫމަތުތަކެއް ކަމަށް ސޮއިކުރަމެވެ.</td></tr>
-    ${[["ތައްޔާރުކުރީ:", S.prep], ["ޗެކްކުރީ:", S.chk], ["އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި: (ޕްރޮކިޔުމަންޓް ގެ މަސްއޫލިއްޔަތާ ހަވާލުވެ ހުންނަ ފަރާތް)", S.apr]].map(([a, n]) => `<tr class="tall"><th>${a}</th><td><span class="nm">ނަން: ${E(n || "")}</span><span>ސޮއި:</span></td></tr>`).join("")}</table>`; });
+    ${[["ތައްޔާރުކުރީ:", S.prep], ["ޗެކްކުރީ:", S.chk], ["އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި: (ޕްރޮކިޔުމަންޓް ގެ މަސްއޫލިއްޔަތާ ހަވާލުވެ ހުންނަ ފަރާތް)", S.apr]].map(([a, n]) => `<tr class="tall"><th>${a}</th><td><span class="nm">ނަން: ${E(n || "")}</span><span>ސޮއި:</span></td></tr>`).join("")}</table>`.split("@@SPLIT@@"); });
   const foot = `<div class="tag">PR-03</div><div class="ft yft"><span class="pn">ސަފުހާ <b class="pi"></b> - <b class="pt"></b></span><span class="ft2">މައްސަލައިގެ ޚުލާޞާ ކަރުދާސް</span></div>`;
   const css = `body{color:#000}.sheet{padding:13mm 13mm 0}
   .tag{position:absolute;top:6mm;left:12mm;border:1.5px solid #c0392b;color:#7f7f7f;font:700 11px Arial,sans-serif;padding:5px 12px}
   .yh{text-align:center;margin-bottom:6px}.yh img{height:38px;display:block;margin:0 auto}.yh .o1{font-size:12.5px;margin-top:2px}.yh .o2{font-size:11.5px;margin-top:2px}.ttl{font-size:15px;font-weight:700;margin-top:6px}.t2{font-size:13px;margin-top:2px}
-  table{border-collapse:collapse;width:100%;margin-bottom:12px}.ps th,.ps td{border:1px solid #9ca3af;padding:4px 7px;font-size:12px;text-align:right;vertical-align:top;line-height:1.75}
-  .ps th{background:#d9d9d9;font-weight:400;font-style:italic}.ps.yr{margin-top:-13px}.ps.yr td,.ps.yr th{border-top:0}.ps td.c{text-align:center}.en{font:13px Arial,sans-serif}.ps tr.tall td,.ps tr.tall th{height:44px}
+  table{border-collapse:collapse;width:100%;margin-bottom:12px}.ps th,.ps td{border:1px solid #9ca3af;padding:calc(4px * var(--k,1)) 7px;font-size:calc(12px * var(--k,1));text-align:right;vertical-align:top;line-height:1.75}
+  .ps th{background:#d9d9d9;font-weight:400;font-style:italic}.ps.yr{margin-top:-13px}.ps.yr td,.ps.yr th{border-top:0}.ps td.c{text-align:center}.en{font:13px Arial,sans-serif}.ps tr.tall td,.ps tr.tall th{height:calc(44px * var(--k,1))}.ps.sg th,.ps.sg td{font-size:12.5px;padding:6px 8px}.ps.sg tr.tall td,.ps.sg tr.tall th{height:60px}
   .cap{font-size:12px;font-style:italic;margin:4px 0 2px}.sg td.g{background:#d9d9d9}.sg td{display:table-cell}.sg .nm{display:inline-block;min-width:60%}
   .yft{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;left:20mm;right:20mm;border-top:1px solid #000;padding-top:4px}.yft .pn{margin:0;text-align:right;color:#000;font-size:11.5px}.yft .pn b{font:700 12px Arial,sans-serif}`;
-  pdfPrint({ view, title: "PR-03 Project summary — " + (m.ref || ""), fname: "PR-03 - Project summary sheet" + (rows.length === 1 ? " " + String(rows[0].no).padStart(2, "0") : ""), srcs, foot, css, toast: "Choose “Save as PDF” in the print window to download the project summary" });
+  pdfPrint({ view, fit: true, title: "PR-03 Project summary — " + (m.ref || ""), fname: "PR-03 - Project summary sheet" + (rows.length === 1 ? " " + String(rows[0].no).padStart(2, "0") : ""), srcs, foot, css, toast: "Choose “Save as PDF” in the print window to download the project summary" });
 }
