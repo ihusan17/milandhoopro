@@ -272,19 +272,20 @@ function pr02Pdf(p, view = true) {
 // Iulaan and bids, any earlier Bid Committee decision, recommendation of award, declaration and the prepared /
 // checked / approved signatures).
 async function pr03Pdf(m, view = true) {
-  const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(r => r.is_award);
-  if (!rows.length) return xt("This meeting has no award item", "err");
+  const F = OFF(), E = pdfEsc, d0 = meetingData(m), EV = m.kind === "eval", rows = (d0.projects || []).filter(r => EV || r.is_award);
+  if (!rows.length) return xt(EV ? "This meeting has no project" : "This meeting has no award item", "err");
   const S0 = m.pr03 || {}, prep = DVI(S0.prep || F.secretaryDv || ""), chk = DVI(S0.chk || F.pr03Chk || ""), apr = DVI(S0.apr || F.pr03Apr || ""), dt = D(S0.date || m.date || today());
   if (!(await form("PR-03 Project summary — " + (m.ref || ""), [["Date", dt], ["Prepared by (ތައްޔާރުކުރީ)", prep], ["Checked by (ޗެކްކުރީ)", chk], ["Approved for the agenda by (އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި)", apr]], { top: kbToggle() }))) return;
   save(() => { m.pr03 = { date: dt.value, prep: prep.value.trim(), chk: chk.value.trim(), apr: apr.value.trim() }; F.pr03Chk = chk.value.trim(); F.pr03Apr = apr.value.trim(); });
   const S = m.pr03, seq = d0.meeting_seq || "", dsh = iso => isISO(iso) ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "-";
   const L = v => `<bdi dir="ltr">${E(v)}</bdi>`, dash = v => v === "" || v == null ? "-" : v;
   const srcs = rows.flatMap(r => { const p = PRJ().find(x => x.ref === r.ref_no) || {}, d = dataFor(p); typeof roundData === "function" && roundData(p, d);
+    const bm = EV ? (() => { const M = MEETS().filter(x => x.kind === "bid" && mItems(x).some(it => it.projectId === p.id)).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))[0]; return M ? { seq: mSeq(M), no: mItems(M).findIndex(it => it.projectId === p.id) + 1 } : null; })() : null;
     const w = winner(p) || {}, est = p.estimate, y = Number((p.advertised || m.date || today()).slice(0, 4)), B = p.bidders || [];
     const yrs = [y, y + 1, y + 2].map(Y => [Y, Y === y && est != null ? ht(est) : "-"]);
     return `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div><div class="ttl">މައްސަލައިގެ ޚުލާޞާ ކަރުދާސް</div><div class="t2">ޕްރޮޖެކްޓް ޚުލާޞާ ${E(y)}</div></div>
     <table class="ps"><colgroup><col style="width:23%"><col style="width:9%"><col style="width:18%"><col style="width:16%"><col style="width:9%"><col style="width:25%"></colgroup>
-    <tr><th>ޖަލްސާ ނަންބަރު:</th><td colspan="2" class="c">${L(Number(seq) || seq)}</td><th>އެޖެންޑާ ނަންބަރު:</th><td class="c">${L(String(r.no).padStart(2, "0"))}</td><td>ތާރީޚު: ${L(dsh(S.date))}</td></tr>
+    <tr><th>ޖަލްސާ ނަންބަރު:</th><td colspan="2" class="c">${L(EV ? (bm ? Number(bm.seq) || bm.seq : "") : Number(seq) || seq)}</td><th>އެޖެންޑާ ނަންބަރު:</th><td class="c">${L(EV ? (bm && bm.no ? String(bm.no).padStart(2, "0") : "") : String(r.no).padStart(2, "0"))}</td><td>ތާރީޚު: ${L(dsh(S.date))}</td></tr>
     <tr class="tall"><th>ޕްރޮޖެކްޓް ނަންބަރު:</th><td colspan="2" class="en">${L(p.ref || "")}</td><th>ޕްރޮޖެކްޓުގެ ނަން:</th><td colspan="2">${E(p.nameDv || p.name || "")}</td></tr>
     <tr><th>ކްލަޔަންޓްގެ ނަން:</th><td colspan="5">${E(F.shortDv || F.officeDv || "")}</td></tr>
     <tr><th>ފަންޑިންގ އެޖެންސީ:</th><td colspan="5">${E(p.funding || F.shortDv || F.officeDv || "")}</td></tr>
