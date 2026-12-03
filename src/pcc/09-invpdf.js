@@ -218,18 +218,20 @@ function evFormPdf(p, view = true) {
   const nCols = C.reduce((a, c) => a + (man(c) ? 1 : 2), 0);
   const rows = B.map((b, i) => { const dq = b.responsive === false, win = top && b === top;
     const cells = dq ? `<td colspan="${nCols}" class="dq">ޑިސްކޮލިފައި ކުރެވިފައި</td>` : C.map(c => (man(c) ? "" : `<td class="${c.type === "duration" ? "dv" : "num"}">${E(val(b, c))}</td>`) + `<td class="num ptc">${f2((b.points || {})[c.key])}</td>`).join("");
-    return `<tr class="${win ? "win" : ""}"><td class="c">${i + 1}</td><td class="nm">${E(b.vendor || "")}</td>${cells}<td class="num tot">${dq ? "0.00" : f2(b.total)}</td></tr>`; }).join("");
+    return `<tr class="${win ? "win" : ""}"><td class="c b">${i + 1}</td><td class="nm">${E(b.vendor || "")}</td>${cells}<td class="num tot">${dq ? "0.00" : f2(b.total)}</td></tr>`; }).join("");
   const sigs = mem.map(m => `<div><div>ސޮއި:</div><div>ނަން: ${E(noTitle(m.nameDv || m.name || ""))}</div><div>މަޤާމް: ${E(m.designationDv || m.designation || "")}</div><div>ތާރީޚް: ${E(dvDate(dt))}</div></div>`).join("");
-  const body = `<div class="hdr"><div class="rt"><b>ބިޑް އިވެލުއޭޝަން ކޮމެޓީ / ${E(F.officeDv || "")}</b><div>${E(F.islandDv)} / ${E(F.countryDv)}</div></div><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div></div></div>
+  const body = `<div class="hdr"><div class="rt"><b>ބިޑް އިވެލުއޭޝަން ކޮމެޓީ / ${E(F.officeDv || "")}</b><div>${E(F.islandDv)} / ${E(F.countryDv)}</div></div><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div></div></div><div class="rule"><i></i><i></i><i></i></div>
   <div class="ttl">${E(p.nameDv || p.name || "")} ކޮށްދޭނެ ފަރާތެއް ހޯދުމަށްކުރި އިޢުލާނާ ގުޅިގެން ބީލަން ހުށައެޅުއްވި ފަރާތްތަކަށް ޕޮއިންޓް ލިބިފައިވާގޮތުގެ ތަފްޞީލް</div>
   <table class="ef"><thead><tr><th rowspan="2" style="width:26px">#</th><th rowspan="2" class="nmh">ނަން</th>${C.map(c => `<th colspan="${man(c) ? 1 : 2}">${E(lab(c))}</th>`).join("")}<th rowspan="2" style="width:84px">މުޅި ޖުމްލަ</th></tr>
-  <tr>${C.map(c => (man(c) ? "" : `<th class="s">${c.type === "price" ? "ހުށައެޅި އަގު" : "ޖުމްލަ"}</th>`) + `<th class="s r">ލިބުނު ޕޮއިންޓް</th>`).join("")}</tr></thead><tbody>${rows}<tr class="blank"><td></td><td></td>${"<td></td>".repeat(nCols)}<td></td></tr></tbody></table>
+  <tr>${C.map(c => (man(c) ? "" : `<th class="s">${c.type === "price" ? "ހުށައެޅި އަގު" : "ޖުމްލަ"}</th>`) + `<th class="s r">ލިބުނު ޕޮއިންޓް</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
   <div class="dt">${E(dvDate(dt))}</div><div class="sg">${sigs}</div>`;
-  const css = `body{color:#000}.sheet{padding:10mm 12mm 0}.hdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;margin-top:4mm}.hdr img{height:44px;margin-top:6px}.hdr .rt{font-size:12px;line-height:1.7}
-  .ttl{text-align:center;font-weight:700;font-size:14px;margin:16px 0 18px}
-  .ef{width:100%;border-collapse:collapse;border:1px solid #000}.ef th{border:1px solid #000;padding:6px 4px;font-size:12px;text-align:center}.ef th.s{font-size:11px}.ef th.r{color:#c00}.ef th.nmh{width:22%}
-  .ef td{border:1px solid #000;padding:3px 6px;font-size:12px;height:20px}.ef td.c{text-align:center;font-family:Arial,sans-serif}.ef td.nm{text-align:right}.ef td.num{text-align:center;font:12.5px Arial,sans-serif;direction:ltr}.ef td.ptc{color:#c00}.ef td.dv{text-align:center}
-  .ef tr.win td{background:#d8e4bc}.ef td.dq{background:#f2dcdb;color:#c00;text-align:center;font-weight:700}.ef tr.blank td{height:22px}
-  .dt{text-align:center;margin:18px 0 22px;font-size:12.5px}.sg{display:flex;justify-content:space-around;gap:20px;font-size:12px;line-height:1.7}.sg>div{min-width:180px}`;
+  const T = "#14857a";
+  const css = `body{color:#000}.sheet{padding:10mm 14mm 0}.hdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;margin-top:6mm}.hdr img{height:40px}.hdr .rt{font-size:12px;line-height:1.8}.hdr .rt div{color:#64748b;font-size:11px}
+  .rule{display:flex;height:3px;margin-top:4px}.rule i{flex:1;background:#2bb39a}.rule i:first-child{background:${T}}.rule i:nth-child(2){background:#8fd0c4}
+  .ttl{text-align:center;font-weight:700;font-size:14px;margin:22px 0 22px}
+  .ef{width:100%;border-collapse:collapse}.ef th{border:1px solid #8fb3ad;background:#eef3f2;padding:8px 4px;font-size:12px;text-align:center;font-weight:700}.ef th.s{font-size:11px;font-weight:400}.ef th.r{color:#c00}.ef th.nmh{width:22%}
+  .ef td{border:1px solid #8fb3ad;padding:5px 8px;font-size:12px;height:22px}.ef td.c{text-align:center;font-family:Arial,sans-serif}.ef td.b{font-weight:700}.ef td.nm{text-align:right}.ef td.num{text-align:center;font:12.5px Arial,sans-serif;direction:ltr}.ef td.ptc{color:#c00;font-weight:700}.ef td.tot{font-weight:700}.ef td.dv{text-align:center}
+  .ef tr.win td{background:#e3f2ef}.ef td.dq{color:#c00;text-align:center;font-weight:700}
+  .dt{text-align:center;margin:20px 0 40px;font-size:12.5px}.sg{display:flex;justify-content:space-around;gap:20px;font-size:12px;line-height:2}.sg>div{min-width:190px}.sg>div div:nth-child(n+3){color:#475569;font-size:11.5px}`;
   pdfPrint({ view, land: true, title: "Bid Evaluation Form — " + p.ref, fname: "Bid Evaluation Form", srcs: [body], foot: "", css, toast: "Choose “Save as PDF” in the print window to download the evaluation form" });
 }
