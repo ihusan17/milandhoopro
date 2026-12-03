@@ -50,7 +50,8 @@ const PDF_PAGINATE = `(function(){
       rows.forEach(function(r){ t.tBodies[0].appendChild(r); if(over()){ var n=t.tBodies[0].rows.length; r.remove(); var carry=[r], prev=t.tBodies[0].lastElementChild; if(prev&&prev.classList.contains("gh")){ prev.remove(); carry.unshift(prev); }
           if(!t.tBodies[0].rows.length){ t.remove(); var nodes=[t]; carryOn(nodes); } else { t=mkT(); newPage(false); c.appendChild(t); } carry.forEach(function(x){t.tBodies[0].appendChild(x)}); } });
       if(tfoot){ t.appendChild(tfoot); if(over()){ tfoot.remove(); t=mkT(); t.tBodies[0].remove(); t.appendChild(tfoot); newPage(false); c.appendChild(t); } } }
-    [].slice.call(d.querySelectorAll(".src")).forEach(function(src){ newPage(true);
+    if(d.body.getAttribute("data-fit")==="1") [].slice.call(d.querySelectorAll(".src")).forEach(function(src){ var k=1.15; src.style.setProperty("--k",k); while(src.scrollHeight>avail&&k>0.6){ k-=0.02; src.style.setProperty("--k",k); } });
+    [].slice.call(d.querySelectorAll(".src")).forEach(function(src){ newPage(true); var kk=src.style.getPropertyValue("--k"); if(kk) c.style.setProperty("--k",kk);
       [].slice.call(src.children).forEach(function(b){ c.appendChild(b); if(b.classList.contains("first")||!over()) return;
         if(b.tagName==="TABLE"&&b.classList.contains("split")&&b.tBodies[0]&&b.tBodies[0].rows.length>1){ split(b); return; }
         if(c.children.length<=1) return; b.remove(); carryOn([b]); });
@@ -61,12 +62,12 @@ const PDF_PAGINATE = `(function(){
 })();`;
 // Build the document in a hidden frame, lay out the pages, then open the print window ("Save as PDF").
 // srcs: array of HTML strings (one per page group); rep: optional header repeated on later pages.
-function pdfPrint({ title, fname, land = false, css = "", srcs, rep = "", toast, view = false, foot = null }) {
+function pdfPrint({ title, fname, land = false, css = "", srcs, rep = "", toast, view = false, foot = null, fit = false }) {
   const E = pdfEsc;
   const html = `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>${E(fname || title)}</title><style>${pdfFaces()}
   ${pdfBaseCss(land)}
   ${css}
-  @media screen{body.view{background:#e5e7eb;padding:14px 0}body.view .sheet{zoom:var(--z,1);margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}}</style></head><body data-land="${land ? 1 : 0}"${view ? ' class="view"' : ""}>
+  @media screen{body.view{background:#e5e7eb;padding:14px 0}body.view .sheet{zoom:var(--z,1);margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}}</style></head><body data-land="${land ? 1 : 0}" data-fit="${fit ? 1 : 0}"${view ? ' class="view"' : ""}>
   ${srcs.map(s2 => `<div class="src">${s2}</div>`).join("")}<template id="ft">${foot == null ? pdfFooter() : foot}</template>${rep ? `<template id="rep">${rep}</template>` : ""}<script>${PDF_PAGINATE}<\/script>
   </body></html>`;
   // view: show the pages in a window first, with Print / Save as PDF; otherwise print straight away.

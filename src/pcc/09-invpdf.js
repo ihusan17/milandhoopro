@@ -258,11 +258,11 @@ function pr02Pdf(p, view = true) {
   const foot = `<div class="tag">PR-02</div><div class="ft yft"><span class="pn">ސަފުހާ <b class="pi"></b> - <b class="pt"></b></span><span class="ft2">ބީލަން/މަޝްރޫޢޫ އިވެލުއޭޓްކުރާ ފަރާތުގެ އިޤުރާރު</span></div>`;
   const css = `body{color:#000}.sheet{padding:11mm 11mm 0}
   .tag{position:absolute;top:30mm;left:13mm;border:1.5px solid #c0392b;color:#7f7f7f;font:700 11px Arial,sans-serif;padding:5px 12px}
-  .yh{text-align:center;margin-bottom:8px}.yh img{height:34px;display:block;margin:0 auto}.yh .o1{font-size:12.5px;margin-top:2px}.yh .o2{font-size:11.5px;margin-top:2px}.ttl{font-size:14px;font-weight:700;margin-top:6px}
-  table{border-collapse:collapse;width:100%}.pt2 th,.pt2 td{border:1px solid #9ca3af;padding:4px 7px;font-size:11.5px;text-align:right;vertical-align:middle;line-height:1.7}
+  .yh{text-align:center;margin-bottom:8px}.yh img{height:42px;display:block;margin:0 auto}.yh .o1{font-size:12.5px;margin-top:2px}.yh .o2{font-size:11.5px;margin-top:2px}.ttl{font-size:15px;font-weight:700;margin-top:8px}
+  table{border-collapse:collapse;width:100%}.pt2 th,.pt2 td{border:1px solid #9ca3af;padding:calc(6px * var(--k,1)) 8px;font-size:calc(12px * var(--k,1));text-align:right;vertical-align:middle;line-height:1.7}
   .pt2 th{background:#f2f2f2;font-weight:700;width:20%}.en{font:12.5px Arial,sans-serif}
-  .dc{border:1px solid #9ca3af;border-top:0;padding:6px 9px;font-size:10.6px;line-height:1.75}.dc p{margin:3px 0 4px;text-align:justify}.dc ul{margin:0;padding-right:18px}.dc li{text-align:justify}.dc ul.o{list-style:circle;padding-right:22px}.u{text-decoration:underline}
-  .mb{border-top:0}.mb td{width:50%;height:26px}.mb td.g{background:#f2f2f2}
+  .dc{border:1px solid #9ca3af;border-top:0;padding:8px 10px;font-size:calc(11.4px * var(--k,1));line-height:1.9}.dc p{margin:3px 0 4px;text-align:justify}.dc ul{margin:0;padding-right:18px}.dc li{text-align:justify}.dc ul.o{list-style:circle;padding-right:22px}.u{text-decoration:underline}
+  .mb{border-top:0}.mb td{width:50%;height:calc(32px * var(--k,1))}.mb td.g{background:#f2f2f2}
   .yft{display:flex;justify-content:space-between;align-items:center;font-size:11px;left:20mm;right:20mm}.yft .pn{margin:0;text-align:right;color:#000;font-size:11px}.yft .pn b{font:700 12px Arial,sans-serif}`;
-  pdfPrint({ view, title: "PR-02 Declarations — " + p.ref, fname: "PR-02 - Declaration of evaluation committee", srcs, foot, css, toast: "Choose “Save as PDF” in the print window to download the declarations" });
+  pdfPrint({ view, fit: true, title: "PR-02 Declarations — " + p.ref, fname: "PR-02 - Declaration of evaluation committee", srcs, foot, css, toast: "Choose “Save as PDF” in the print window to download the declarations" });
 }
