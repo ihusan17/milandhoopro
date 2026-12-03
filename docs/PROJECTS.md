@@ -706,3 +706,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Bid Evaluation Form (PDF): Bid evaluation tab › 📋 Evaluation form — council sheet layout (landscape, values and points per criterion, winner shaded, disqualified marked, committee signature blocks).
 - PR-02 Declarations (PDF): Bid evaluation tab › ✍ PR-02 declarations — council form, one page per Evaluation Committee member present (project, number, Iulaan, standard declaration, name, ID card, office, post, date).
 - PR-03 Project summary sheet (PDF): Committee meetings › 📑 PR-03 — council form, one per award item (meeting, agenda, project, budget by year, Iulaan and bids, earlier decision, recommendation of award, declaration, prepared/checked/approved).
+- Committee meetings: Evaluation Committee meetings show ✍ PR-02, 📋 Evaluation form and 📄 Evaluation report for their projects (project ref added when the meeting has several).
