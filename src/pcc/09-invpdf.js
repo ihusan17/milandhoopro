@@ -156,3 +156,48 @@ async function pr12Pdf(m, view = true) {
   .ad td{border:1px solid #000;padding:16px 8px;font-size:12.5px;vertical-align:middle}.ad td.dv{direction:rtl;text-align:right}.ad td.c{text-align:center}.ad td.n{font:13px Arial,sans-serif}`;
   pdfPrint({ view, land: true, title: "PR-12 Award Data Sheet — " + (m.ref || ""), fname: "PR-12 Award Data Sheet", srcs: [body], foot: "", css, toast: "Choose “Save as PDF” in the print window to download the award data sheet" });
 }
+
+// ----- Bid Evaluation Report, exactly like the council's form: emblem and office, title, details table (date,
+// project, number, estimate), introduction, findings (one point per disqualified bid with its reason, then the
+// highest points), decision, extra details, and the Evaluation Committee's names / posts / signatures.
+// The texts are written from the bids; each can be changed for the project (Reset brings the standard back).
+function evRptDefault(p) {
+  const B = p.bidders || [], dq = B.filter(b => b.responsive === false), ok = B.filter(b => b.responsive !== false && b.total != null).sort((a, b) => (b.total || 0) - (a.total || 0)), top = ok[0];
+  const nm = p.nameDv || p.name || "", f2 = v => (Math.round(v * 100) / 100).toFixed(2);
+  const intro = `މި ބީލަމަކީ ${nm.replace(/ުން$/, "ުން")} ކޮށްދޭނެ ފަރާތެއް ހޯދުމަށް ހުޅުވާލެވިފައިވާ ބީލަމެކެވެ.`;
+  const finds = dq.map(b => `މި ބީލަމަށް ${b.vendor} ނަމުގައި ހުށައަޅުއްވާފައިވާ ބީލަމާއެކު ${(b.remarks || "ޝަރުތު ފުރިހަމަ ނުވާ").replace(/\.$/, "")}ތީ އެ ބީލަން ބާތިލްކޮށް އެފަރާތަށް ލިޔުމުން އެކަން އެންގުމަށް ބިޑް އިވެލުއޭޝަން ކޮމެޓީގެ އިއްތިފާޤުން ނިންމުނެވެ.`);
+  top && finds.push(`ބީލަން ވަޒަންކުރުމަށް އިދާރާއިން އެކުލަވާލާފައިވާ ބީލަން ވަޒަންކުރުމުގެ މިންގަނޑުން ބީލަންތައް ވަޒަންކުރުމުން އެންމެ މަތިން ޕޮއިންޓް ލިބިފައިވަނީ (${top.vendor}، ${f2(top.total)} ޕޮއިންޓް) ކަމަށް ކޮމެޓީގެ އިއްތިފާޤުން ނިންމުނެވެ.`);
+  const dec = top ? `ދަޢުލަތުގެ މާލިއްޔަތު ޤަވާޢިދުގެ 10.45 ގެ (ހ) ވާގޮތުގެ މަތިން އިދާރާއިން ކަނޑައަޅުއްވާފައިވާ ބީލަން ވަޒަންކުރުމުގެ މިންގަނޑުން ބީލަންތައް ވަޒަންކުރުމުން އެންމެ މަތިން ޕޮއިންޓް ލިބިފައިވާ ފަރާތާއި (${top.vendor}، ${f2(top.total)} ޕޮއިންޓް) މިމަސައްކަތް ޙަވާލުކުރުމުގެ ހުއްދަ ހޯދުމަށް ބިޑް ކޮމެޓީއަށް ފޮނުވުމަށް ބިޑް އިވެލުއޭޝަން ކޮމެޓީން ނިންމުނެވެ.` : "";
+  return { intro, finds: finds.join("\n"), dec, extra: "ބީލަން ވަޒަންކުރުމުގެ މިންގަނޑުން ބީލަން ހުށައެޅުއްވި ފަރާތްތަކަށް ޕޮއިންޓް ލިބުނު ގޮތުގެ ތަފްޞީލް މިރިޕޯޓާއި އެއްކަރުދާސް ކުރެވިފައިވާނެއެވެ." };
+}
+async function evRptPdf(p, view = true) {
+  const F = OFF(), E = pdfEsc, std = evRptDefault(p), T = Object.assign({}, std, p.evRpt || {}), mem = (p.committees.eval || []).filter(m => !m.onLeave);
+  const ltr = s2 => E(s2).replace(/[-–]?\/?\(?[A-Za-z0-9%][A-Za-z0-9()\/.\-·:,%]*[A-Za-z0-9)%]|\d/g, x => `<bdi dir="ltr">${x}</bdi>`);
+  const dt = (p.evRpt && p.evRpt.date) || p.evaluation || today(), dsh = iso => iso ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "";
+  const body = `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div><div class="ttl">ބިޑް އިވެލުއޭޝަން ރިޕޯޓް</div></div>
+  <table class="er"><tr><th>ތާރީޚް:</th><td><bdi dir="ltr">${dsh(dt)}</bdi></td></tr><tr><th>މަޝްރޫޢުގެ ނަން:</th><td>${E(p.nameDv || p.name || "")}</td></tr>
+  <tr><th>މަޝްރޫޢު ނަންބަރު:</th><td><bdi dir="ltr" class="en">${E(p.ref || "")}</bdi></td></tr><tr><th>ޚަރަދުވާނޭކަމަށް އަންދާސާކޮށްފައިވާ އަގު:</th><td><bdi dir="ltr">${p.estimate == null ? "-" : E(ht(p.estimate))}</bdi></td></tr>
+  <tr><td colspan="2" class="bd"><b class="u">ތަޢާރަފް:</b><p>${ltr(T.intro)}</p>
+  <b class="u">ބީލަން ވަޒަންކުރުމުގައި ފާހަގަކުރެވުނު އަދި ނިންމުނު ކަންތައްތައް:</b><ul>${String(T.finds || "").split("\n").filter(x => x.trim()).map(x => `<li>${ltr(x.trim())}</li>`).join("")}</ul>
+  <b class="u">ނިންމުން:</b><p>${ltr(T.dec)}</p><b class="u">އިތުރު ތަފުސީލު:</b><p>${ltr(T.extra)}</p></td></tr></table>
+  <table class="er sg"><tr class="h"><th>ނަން</th><th>މަޤާމް</th><th>ސޮއި</th></tr>${mem.map(x => `<tr><td>${E(noTitle(x.nameDv || x.name || ""))}</td><td>${E(x.designationDv || x.designation || "")}</td><td></td></tr>`).join("")}</table>`;
+  const foot = `<div class="ft yft"><span class="pn">ސަފުހާ <b class="pi"></b> - <b class="pt"></b></span><span class="ft2">ބިޑް އިވެލުއޭޝަން ރިޕޯޓް</span></div>`;
+  const css = `body{color:#000}.sheet{padding:13mm 14mm 0}.yh{text-align:center;margin-bottom:8px}.yh img{height:40px;display:block;margin:0 auto}.yh .o1{font-size:13px;margin-top:2px}.yh .o2{font-size:12px;margin-top:4px}.ttl{font-size:16px;font-weight:700;text-decoration:underline;margin-top:6px}
+  table{border-collapse:collapse;width:100%}th,td{border:1px solid #9ca3af;padding:5px 8px;font-size:12.5px;line-height:1.8;text-align:right;vertical-align:middle}
+  .er th{background:#deeaf6;font-weight:700;width:34%}.en{font:13px Arial,sans-serif}.er td.bd{line-height:2}.bd p{margin:2px 0 10px}.bd ul{margin:4px 0 10px;padding-right:22px;list-style:"-  "}.bd li{margin-bottom:4px}.u{text-decoration:underline}
+  .sg{margin-top:22px}.sg tr.h th{width:auto;background:#deeaf6}.sg td{height:30px}
+  .yft{display:flex;justify-content:space-between;align-items:center;font-size:12px;left:24mm;right:24mm}.yft .pn{margin:0;text-align:right;color:#000;font-size:12px}.yft .pn b{font:700 13px Arial,sans-serif}`;
+  pdfPrint({ view, title: "Bid Evaluation Report — " + p.ref, fname: "BID EVALUATION REPORT", srcs: [body], foot, css, toast: "Choose “Save as PDF” in the print window to download the evaluation report" });
+}
+async function evRptOpen(p) {
+  const std = evRptDefault(p), cur = Object.assign({}, std, p.evRpt || {}), ed = can("pdocs");
+  const ta = (v, r) => { const t = DVT(v); t.rows = r; t.style.width = "100%"; return t; };
+  const a = ta(cur.intro, 2), b = ta(cur.finds, 7), c = ta(cur.dec, 4), e = ta(cur.extra, 2), dt = D((p.evRpt && p.evRpt.date) || p.evaluation || today());
+  const go = await Mt("Bid Evaluation Report — " + p.ref, [o("p", { class: "muted small" }, "Written from the bids (disqualified bids with their reasons, the highest points). Change any text for this project if needed; findings: one per line."),
+    o("label", {}, "Date"), dt, o("label", {}, "ތަޢާރަފް"), a, o("label", {}, "ފާހަގަކުރެވުނު އަދި ނިންމުނު ކަންތައްތައް"), b, o("label", {}, "ނިންމުން"), c, o("label", {}, "އިތުރު ތަފުސީލު"), e,
+    o("div", { style: { marginTop: "6px" } }, btn("↺ Standard wording", () => { a.value = std.intro; b.value = std.finds; c.value = std.dec; e.value = std.extra; }, "small"))],
+    [{ label: "Cancel", value: false }, { label: "👁 View report", value: true, primary: true }]);
+  if (!go) return;
+  if (ed) save(() => { const r = {}; [["intro", a], ["finds", b], ["dec", c], ["extra", e]].forEach(([k, el]) => { const v = el.value.trim(); v && v !== std[k] && (r[k] = v); }); dt.value && dt.value !== (p.evaluation || "") && (r.date = dt.value); p.evRpt = Object.keys(r).length ? r : undefined; });
+  evRptPdf(p, true).catch(x => xt(x.message, "err"));
+}
