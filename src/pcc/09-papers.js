@@ -18,7 +18,7 @@ function papersOf(p, M = {}) {
   const ev = "#/project/" + p.id + "/eval", cp = "#/project/" + p.id + "/completion", nb = (p.bidders || []).length, nm = (p.committees.eval || []).length;
   const bids = needL(!nb, "Bids", ev), L = [];
   L.push({ stage: "eval", key: "pr02", obj: p, ic: "✍", name: "PR-02 Declarations", note: nm ? nm + " members · one page each" : "one page per member", needs: needL(!nm, "Evaluation Committee members", ev), open: () => pr02Pdf(p), run: () => pr02Pdf(p, false) });
-  L.push({ stage: "eval", key: "evform", obj: p, ic: "📋", name: "Bid Evaluation Form", note: nb ? nb + " bid" + (nb === 1 ? "" : "s") : "", needs: bids, open: () => evFormPdf(p), run: () => evFormPdf(p, false) });
+  L.push({ stage: "eval", key: "evform", obj: p, ic: "📋", name: "Bid Evaluation Form", note: nb ? nb + " bid" + (nb === 1 ? "" : "s") : "", needs: [...needL(!critsOf(p).length, "Evaluation criteria", ev), ...bids], open: () => evFormPdf(p), run: () => evFormPdf(p, false) });
   L.push({ stage: "eval", key: "evrpt", obj: p, ic: "📄", name: "Bid Evaluation Report", note: "findings & decision", needs: bids, open: () => evRptOpen(p), run: () => evRptPdf(p, false) });
   L.push({ stage: "eval", key: "pr03", obj: E, ic: "📑", name: "PR-03 Project summary", note: E ? E.ref || "" : "", needs: [...needL(!E, "Evaluation meeting", meetHref(null, "eval")), ...needF(p, ["nameDv", "estimate", "advertised"]), ...bids], open: () => pr03Pdf(E), run: () => pr03Pdf(E, false, true) });
   const its = B ? mItems(B) : [], award = !B || its.some(it => it.projectId === p.id && it.type === "award"), noB = needL(!B, "Bid Committee meeting", meetHref(null, "bid"));
