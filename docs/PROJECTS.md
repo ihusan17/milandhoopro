@@ -704,3 +704,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - PR-12 Award Data Sheet (PDF): Committee meetings › 📊 PR-12 — council layout (landscape, green title bar, one row per award item).
 - Bid Evaluation Report (PDF): Bid evaluation tab › 📄 Evaluation report — council layout; introduction, findings (disqualified bids with reasons, highest points) and decision written from the bids, editable per project; Evaluation Committee signatures.
 - Bid Evaluation Form (PDF): Bid evaluation tab › 📋 Evaluation form — council sheet layout (landscape, values and points per criterion, winner shaded, disqualified marked, committee signature blocks).
+- PR-02 Declarations (PDF): Bid evaluation tab › ✍ PR-02 declarations — council form, one page per Evaluation Committee member present (project, number, Iulaan, standard declaration, name, ID card, office, post, date).
