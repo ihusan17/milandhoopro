@@ -85,7 +85,7 @@ async function generateDocs(p, t, data, opts = {}) {
   for (const r of runs) {
     const bytes = t.type === "xlsx" ? await fillXlsx(u8, r.d, t.cellMap || [], t.replace) : await decorateDocx(fillDocx(u8, r.d, t.replace), r.d);
     const version = nextVersion(p.id, t.code, r.key);
-    const fileName = `${safeName(p.ref)}_${t.code}${r.label ? "_" + safeName(r.label) : ""}_v${version}.${t.type}`;
+    const fileName = tplFileName(t, r.label, version, t.type);
     const fileId = await fput(bytes, { name: fileName, mime: MIME[t.type] });
     const snap = {}; Object.keys(r.d).forEach(k => { (tops.has(k) || k.startsWith("member_") || k === "letter_ref") && (snap[k] = r.d[k]); });
     const doc = { id: uid(), projectId: p.id, templateId: t.id, code: t.code, title: (t.nameEn || t.code) + (r.label ? " — " + r.label : ""), group: t.group, key: r.key, fileName, fileId, templateVersion: t.version, version, status: "Draft", by: me(), at: Vt(), snapshot: snap, pack: opts.pack || null, ref: opts.ref || r.d.letter_ref || r.d.memo_ref || "" };

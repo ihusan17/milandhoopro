@@ -24,7 +24,7 @@ async function genOne(p, code, extra = {}, opts = {}) {
     if (refKind) { const ref = refNext(refKind, p); data = { ...data, letter_ref: ref }; }
     const out = await generateDocs(p, t, { ...data, ...(refKind ? { letter_ref: data.letter_ref } : {}) }, { ...opts, ref: refKind ? data.letter_ref : opts.ref });
     K.Qt();
-    if (!opts.noDownload) out.length === 1 ? ii(new Blob([out[0].data], { type: MIME[t.type] }), out[0].name) : ii(new Blob([await zipFiles(out)], { type: MIME.zip }), `${safeName(p.ref)}_${t.code}_${today()}.zip`);
+    if (!opts.noDownload) out.length === 1 ? ii(new Blob([out[0].data], { type: MIME[t.type] }), out[0].name) : ii(new Blob([await zipFiles(out)], { type: MIME.zip }), tplFileName(t, "", 0, "zip"));
     xt(`${out.length} document${out.length === 1 ? "" : "s"} generated and saved under Files`);
     K.le();
     return out;

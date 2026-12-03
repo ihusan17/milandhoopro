@@ -28,6 +28,10 @@ const money = v => (v == null || v === "" ? "—" : ht(v));
 const mvr = v => (v == null || v === "" ? "—" : ht(v) + " MVR");
 const num = v => (v === "" || v == null || isNaN(Number(v)) ? null : Number(v));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Readable file names ("PR-05 - Award sheet or decision - Agenda 1.docx"): keep spaces, drop characters Windows refuses.
+const niceName = s => String(s || "").replace(/\s*\/\s*/g, " or ").replace(/[\\:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 120) || "file";
+// Document name from a template: PR-xx forms keep their number in front.
+const tplFileName = (t, label, version, ext) => niceName((/^PR-\d+/i.test(t.code) ? t.code + " - " : "") + (t.nameEn || t.code) + (label ? " - " + label : "") + (version > 1 ? " (v" + version + ")" : "")) + "." + ext;
 const safeName = s => String(s || "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "").slice(0, 80) || "file";
 const byId = (L, id) => (L || []).find(x => String(x.id) === String(id));
 const me = () => { const m = ME() || {}; return m.name || m.email || "Office"; };

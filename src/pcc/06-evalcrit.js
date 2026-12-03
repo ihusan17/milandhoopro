@@ -137,6 +137,9 @@ function evalView(p) {
 // right to left (#, name, then for each criterion the value and the points, then the total), two
 // heading rows, live formulas (MIN(...)/value × weight, MIN(documents × marks, weight), SUM), the
 // date and the Evaluation Committee's signature block. Four designs: original, emerald, navy, scorecard.
+// File names for the evaluation sheets (as the council names them).
+const EVAL_FILE = { evreport: "BID EVALUATION REPORT", evform: "Bid Evaluation Form", award: "PR-12 Award Data Sheet", report: "Bid Evaluation Sheet", calc: "Bid Evaluation - Step-by-step calculation", matrix: "Bid Comparison Sheet" };
+const evalDesignName = (D, full) => full && EVAL_FILE[D] ? EVAL_FILE[D] : ((EVAL_DESIGNS.find(x => x[0] === D) || [0, D])[1]).replace(/^Original — /, "");
 const EVAL_DESIGNS = [["original", "Original (council form)"], ["polished", "Original — polished"], ["styled", "Original — restyled (teal)"], ["royal", "Original — royal (navy & gold)"], ["minimal", "Original — minimal"], ["ocean", "Original — ocean"], ["evreport", "Evaluation report (stages, compliance, recommendation)"], ["evform", "Official evaluation form (numbered sections)"], ["award", "Award recommendation (summary panel)"], ["report", "Formal report"], ["calc", "Step-by-step calculation"], ["matrix", "Comparison matrix"]];
 const evalDesign = () => Z().evalDesign || "original";
 async function critSheet(p, design) {
@@ -248,7 +251,7 @@ async function critSheet(p, design) {
     [0, 1, 2, 3].forEach(k => { H[r + k] = 21.75; }); r += 3;
   }
   const u8 = await xlsxBuild({ images: orig ? [emblemAt(WD, first, last, 3)] : [], name: orig ? "AB" : "Evaluation", sheet: W, widths: WD, heights: H, landscape: true, font: "Faruma", area: [2, first, r, last] });
-  ii(new Blob([u8], { type: MIME.xlsx }), `Evaluation_${safeName(p.ref)}${orig ? "" : "_" + D}.xlsx`);
+  ii(new Blob([u8], { type: MIME.xlsx }), niceName("Bid Evaluation & Data Sheet" + (orig ? "" : " - " + evalDesignName(D))) + ".xlsx");
   audit(p, "Evaluation sheet generated", critLine(p) + " · " + D);
 }
 
@@ -385,7 +388,7 @@ async function evalSheetPro(p, D) {
   }
   for (let c = c1; c <= cN; c++) WD[c] = WD[c] || 14;
   const u8 = await xlsxBuild({ name: "Evaluation", sheet: W, widths: WD, heights: H, landscape: D !== "calc", onePage: D !== "calc", font: F, rtl: true, area: [2, c1, r, cN] });
-  ii(new Blob([u8], { type: MIME.xlsx }), `Evaluation_${safeName(p.ref)}_${D}.xlsx`);
+  ii(new Blob([u8], { type: MIME.xlsx }), niceName(evalDesignName(D, true)) + ".xlsx");
   audit(p, "Evaluation sheet generated", critLine(p) + " · " + D);
 }
 
@@ -558,7 +561,7 @@ async function evalSheetStyled(p, V = "styled") {
   else if (V === "polished") { r -= 1; }
   else { band(r, "", { fill: "99F6E4" }, 3); band(r + 1, "", { fill: "38BDF8" }, 4); band(r + 2, "", { fill: "0C4A6E" }, 6); r += 2; }
   const u8 = await xlsxBuild({ name: "AB", sheet: W, widths: WD, heights: H, landscape: true, onePage: true, font: F, area: [1, 1, r, cN + 1], images: V === "polished" ? [emblemAt(WD, c1, cN, 3)] : [] });
-  ii(new Blob([u8], { type: MIME.xlsx }), `Evaluation_${safeName(p.ref)}_${V}.xlsx`);
+  ii(new Blob([u8], { type: MIME.xlsx }), niceName("Bid Evaluation & Data Sheet" + (V === "original" ? "" : " - " + evalDesignName(V))) + ".xlsx");
   audit(p, "Evaluation sheet generated", critLine(p) + " · " + V);
 }
 
@@ -698,7 +701,7 @@ async function evalSheetBid(p, D) {
   if (D === "evform") { r++; mergeSet(r, c1, cN, "", { border: { style: "double", color: "000000", only: "top" } }, 6); }
   if (typeof panelEnd === "number") r = Math.max(r, panelEnd);
   const u8 = await xlsxBuild({ name: "Evaluation", sheet: W, widths: WD, heights: H, landscape: D !== "evform" || cN - c1 > 9, onePage: D !== "evform", font: F, rtl: true, area: [1, 1, r + 1, cN + 1] });
-  ii(new Blob([u8], { type: MIME.xlsx }), `Evaluation_${safeName(p.ref)}_${D}.xlsx`);
+  ii(new Blob([u8], { type: MIME.xlsx }), niceName(evalDesignName(D, true)) + ".xlsx");
   audit(p, "Evaluation sheet generated", critLine(p) + " · " + D);
 }
 
