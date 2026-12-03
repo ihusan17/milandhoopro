@@ -658,7 +658,7 @@ function autoRank(p) {
   awardSync(p);
 }
 function tBid(n, p) {
-  n.append(packCard(p, "bid"), meetingsCard(p, "bid"), committeeCard(p, "bid"), docsCard(p, ["Bid Committee"], "Bid Committee documents"));
+  n.append(meetingsCard(p, "bid"), committeeCard(p, "bid"));
 }
 // Bid evaluation: the project's evaluation criteria, then the bids received with their points.
 function tEval(n, p) {

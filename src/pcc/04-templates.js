@@ -97,6 +97,8 @@ async function generateDocs(p, t, data, opts = {}) {
 }
 
 // ---------- Templates admin (#/projects/templates) ----------
+// Documents now made in the portal as PDFs (no Word / Excel generation any more): hidden from the Templates page.
+const PDF_REPLACED = ["BC-INV", "BC-INV-M", "BC-YAU", "BC-YAU-M", "EV-YAU-M", "PR-02", "PR-03", "PR-05", "PR-12", "EV-RPT", "EV-FORM", "WCL", "WCR"];
 function TPLPAGE(n) {
   const admin = can("templates");
   const todo = TPL().filter(t => !(curVer(t) || {}).tags);
@@ -107,7 +109,7 @@ function TPLPAGE(n) {
   n.append(o("div", { class: "alert warn pcc-note" }, o("b", {}, "Using your original documents as they are? "), "The program only changes text it is told about. Either type placeholders such as {project_name_dv} into the file, or press ", o("b", {}, "Replace text"), " on the template: pick the project the document was made for and the program finds that project's name, Iulaan number, dates and amounts in the file and swaps them for every new project."));
   n.append(o("div", { class: "alert info pcc-note" }, "Upload the council's original Word (.docx) and Excel (.xlsx) files once. Put placeholders such as {project_name_dv} or {contract_value_words_dv} where values go; the program fills them and keeps everything else — letterhead, fonts, borders, RTL text and signature blocks — exactly as in your file. Built-in demo templates are marked Demo: replace each with your original using Upload new version."));
   TGROUPS.forEach(g => {
-    const L2 = TPL().filter(t => t.group === g).sort((a, b) => (a.order || 0) - (b.order || 0) || a.code.localeCompare(b.code));
+    const L2 = TPL().filter(t => t.group === g && !PDF_REPLACED.includes(t.code)).sort((a, b) => (a.order || 0) - (b.order || 0) || a.code.localeCompare(b.code));
     if (!L2.length) return;
     n.append(o("div", { class: "card flush" }, o("h3", { class: "pcc-ch" }, g + (g.includes("Committee") ? " pack" : "")), tbl(["#", "Code", "Document", "Format", "Version", "Placeholders", "In pack", "Status", ""], L2.map((t, i) => {
       const v = curVer(t) || {}, tags = v.tags;
