@@ -87,7 +87,7 @@ async function yauPdf(m, view = true) {
   .ttl{font-size:15px;font-weight:700;text-decoration:underline;margin-top:8px}.ttl b{font-family:"Times New Roman",serif}
   table{border-collapse:collapse;width:100%}td,th{border:1px solid #808080;padding:5px 7px;vertical-align:top;font-size:12.5px;line-height:1.8}
   .inf{margin-bottom:18px}.inf th{text-align:right;font-weight:700;width:20%}.inf td{width:30%}.inf td.t{font:15px Arial,sans-serif;text-align:left;width:20%}
-  .box{margin:0 auto 22px}.mem{width:92%}.g,td.g,tr.g td{background:#d9d9d9}.c{text-align:center}.b{font-weight:700}td.n{width:26px;text-align:center;font-family:"Times New Roman",serif;font-size:14px}
+  .box{margin:0 auto 22px}.mem{width:100%}.g,td.g,tr.g td{background:#d9d9d9}.c{text-align:center}.b{font-weight:700}td.n{width:26px;text-align:center;font-family:"Times New Roman",serif;font-size:14px}
   .mem td{height:30px}.mem .who div{margin:3px 0}
   .ag tbody td{height:96px}.ds td.u,.ds .u{text-decoration:underline;font-weight:700}.ds td.dash{width:22px;text-align:center}.ds tr.sp td{height:18px}.ds.dh{margin-bottom:0}.ds.di{margin:0 auto;border-top:0}.ds.di + :not(.di){margin-top:22px}
   .sg td{height:40px}.sg td.w{width:36%}.end{text-align:center;color:#808080;letter-spacing:2px;margin-top:6px}
