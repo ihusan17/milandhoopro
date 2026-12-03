@@ -94,3 +94,47 @@ async function yauPdf(m, view = true) {
   .yft{display:flex;justify-content:space-between;align-items:center;font-size:12px;left:24mm;right:24mm}.yft .pn{margin:0;text-align:right;color:#000;font-size:12px}.yft .pn b{font:700 13px Arial,sans-serif}.yft .ft2 i{font-style:normal;color:#c00;font-weight:700;font-family:"Times New Roman",serif}`;
   pdfPrint({ view, title: "Yaumiyya — " + (m.ref || ""), fname: "PR-07 - Yaumiyya " + (m.ref || ""), srcs: [body], foot, css, toast: "Choose “Save as PDF” in the print window to download the Yaumiyya" });
 }
+
+// ----- PR-05 Award sheet / decision, exactly like the council's form: one page per award item of a Bid Committee
+// meeting (PR-05 tag, emblem and office, title with year and meeting no. in red, details table, decision, extra
+// details, declaration with pass / fail signatures for each member, chair and secretary).
+async function pr05Pdf(m, view = true) {
+  const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(r => r.is_award);
+  if (!rows.length) return xt("This meeting has no award item", "err");
+  const mem = (m.members || []).filter(x => !x.onLeave), chair = mem.find(x => /chair/i.test(x.role || "")) || {}, sec = d0.meeting_secretary_dv || "";
+  const yr = d0.meeting_year || (m.date || "").slice(0, 4), seq = Number(d0.meeting_seq) || "";
+  const nm = x => E(noTitle(x.nameDv || x.name || "")), off = x => E(x.officeDv || F.memberOfficeDv || "");
+  const ltr = s2 => E(s2).replace(/\(?[A-Za-z0-9][A-Za-z0-9()\/.\-·:,]*[A-Za-z0-9)]|\d/g, x => `<bdi dir="ltr">${x}</bdi>`);
+  const dash = s2 => s2 === "" || s2 == null ? "-" : s2;
+  const srcs = rows.map(r => { const p = PRJ().find(x => x.ref === r.ref_no) || {}, d = dataFor(p);
+    const w = winner(p) || {}, amt = w.amount, est = p.estimate;
+    const head = `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div>
+      <div class="t1">އެވޯޑް ޝީޓް/ ނިންމުން</div><div class="t2">ބިޑު ކޮމިޓީގެ <i>${E(yr)}</i> ވަނަ އަހަރުގެ <i>${E(seq)}</i> ވަނަ ޖަލްސާ</div></div>`;
+    const tr = (a, b, c, e2) => c ? `<tr><th>${a}</th><td>${b}</td><th>${c}</th><td>${e2}</td></tr>` : `<tr><th>${a}</th><td colspan="3">${b}</td></tr>`;
+    const det = `<table class="aw">${tr("ތާރީޚް:", `<bdi dir="ltr">${E(dash(d0.meeting_date ? d0.meeting_date.replace(/\./g, "-") : ""))}</bdi>`)}
+      ${tr("ޖަލްސާ ނަންބަރު:", `<bdi dir="ltr" class="en">${E(m.ref || "")}</bdi>`, "ޕްރޮކިއުމަންޓް/މަޝްރޫޢު ނަންބަރު:", `<bdi dir="ltr" class="en">${E(p.ref || "")}</bdi>`)}
+      ${tr("ޕްރޮކިއުމަންޓް/މަޝްރޫޢުގެ ނަން:", E(p.nameDv || p.name || ""))}
+      ${tr("މަޝްރޫޢު ހިންގާ އޮފީސް:", E(F.memberOfficeDv || F.officeDv || ""))}
+      ${tr("ހަމަޖެހިފައިވާ ޖުމުލަ ބަޖެޓް:", `<bdi dir="ltr">${E(dash(est == null ? "" : ht(est)))}</bdi>`, "ބަޖެޓުގެ ބާކީ:", `<bdi dir="ltr">${E(dash(d.budget_after_award))}</bdi>`)}
+      ${tr("އިތުރަށް ބަޖެޓަށް ބޭނުންވާ ޖުމުލަ އަދަދު:", `<bdi dir="ltr">${E(dash(d.budget_extra_needed))}</bdi>`)}
+      ${tr("މަސައްކަތް ހަވާލުކުރަން ހުށަހަޅާ ފަރާތް:", E(d.award_bidder || ""))}
+      ${tr("މަސައްކަތް ނިންމަން ހުށަހަޅާ އަގު:", `<bdi dir="ltr">${E(dash(amt == null ? "" : ht(amt)))}</bdi>`, "މަސައްކަތް ނިންމަން ހުށަހަޅާ މުއްދަތު:", d.award_duration !== "" ? E(d.award_duration) + " ދުވަސް" : "-")}
+      <tr><td colspan="4" class="dc"><b>ނިންމުން:</b> ${ltr(r.decision_dv || "")}</td></tr>
+      <tr><td colspan="4" class="ex"><b>އިތުރު ތަފުސީލު:</b> ${ltr(r.item_note || "")}</td></tr></table>`;
+    const decl = `<table class="aw dl"><tr><td colspan="4" class="g"><b>އިޤުރާރު:</b><br>މަތީގައިވާ މަޝްރޫޢުއާ ގުޅިގެން ހުށަހަޅާފައިވާ އެންމެހާ ލިޔެކިޔުންތައް ބިޑު ކޮމިޓީގައި މަޝްވަރާކޮށް ބަލައި ޗެކްކުރުމަށްފަހު، ދައުލަތުގެ މާލިއްޔަތުގެ ގަވާއިދާއި އެގަވާއިދުގެ ދަށުން ހަދާފައިވާ އުސޫލުތަކާ އެއްގޮތްވާ ގޮތުގެ މަތިން ފެންނަ/ނުފެންނަކަމަށް ނިންމާ ސޮއިކުރަމެވެ.</td></tr>
+      <tr class="g"><th>މެންބަރުންގެ ނަން</th><th>މަގާމު/އޮފީސް</th><th class="s">ފާސް (ސޮއި)</th><th class="s">ފެއިލް (ސޮއި)</th></tr>
+      ${mem.map(x => `<tr class="mr"><td>${nm(x)}</td><td>${off(x)}</td><td></td><td></td></tr>`).join("")}</table>`;
+    const sg = `<table class="aw sg"><tr><th>ބައްދަލުވުމުގެ ޗެއަރޕަރސަން:</th><td>ނަން: ${nm(chair)}</td><td>ސޮއި:</td></tr><tr><th>ބައްދަލުވުމުގެ ސެކްރެޓަރީ:</th><td>ނަން: ${E(sec)}</td><td>ސޮއި:</td></tr></table>`;
+    return head + det + decl + sg; });
+  const foot = `<div class="tag">PR-05</div><div class="ft yft"><span class="pn">ސަފުހާ <b class="pi"></b> - <b class="pt"></b></span><span class="ft2">އެވޯޑު ޝީޓް / ނިންމުން</span></div>`;
+  const css = `body{color:#000}.sheet{padding:13mm 14mm 0}
+  .tag{position:absolute;top:7mm;left:9mm;border:1.5px solid #e67e22;color:#7f7f7f;font:700 11px Arial,sans-serif;padding:5px 12px}
+  .yh{text-align:center;margin-bottom:8px}.yh img{height:40px;display:block;margin:0 auto}.yh .o1{font-size:13px;margin-top:2px}.yh .o2{font-size:12px;margin-top:4px}
+  .yh .t1{color:#c00;font-weight:700;font-size:14px;margin-top:6px}.yh .t2{font-weight:700;font-size:14px;margin-top:4px}.yh i{font-style:normal;color:#c00;font-family:"Times New Roman",serif}
+  table{border-collapse:collapse;width:100%}th,td{border:1px solid #9ca3af;padding:5px 7px;font-size:12.5px;line-height:1.7;text-align:right;vertical-align:middle}
+  .aw th,.aw .g,tr.g th{background:#d5dce4;font-weight:700;width:27%}.aw td{width:23%}.en{font:13px Arial,sans-serif;white-space:nowrap}
+  .aw td.dc{line-height:1.9}.aw td.ex{height:52px;vertical-align:top}.dl{margin-top:24px}.dl td.g{line-height:1.9}.dl th.s{width:15%;text-align:center}.dl tr.mr td{height:28px}
+  .sg{margin-top:22px}.sg td{width:auto}
+  .yft{display:flex;justify-content:space-between;align-items:center;font-size:12px;left:24mm;right:24mm}.yft .pn{margin:0;text-align:right;color:#000;font-size:12px}.yft .pn b{font:700 13px Arial,sans-serif}`;
+  pdfPrint({ view, title: "PR-05 Award sheet — " + (m.ref || ""), fname: "PR-05 - Award sheet or decision" + (rows.length === 1 ? " - Agenda " + rows[0].no : ""), srcs, foot, css, toast: "Choose “Save as PDF” in the print window to download the award sheet" });
+}
