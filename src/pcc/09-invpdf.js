@@ -50,3 +50,38 @@ async function bcInvOpen(m) {
   save(() => { need("pdocs"); const t = ta.value.trim(); m.invText = t && t !== std ? t : ""; m.invSigner = sg.value.trim() !== (F.headName || "") ? sg.value.trim() : ""; m.invSignerTitle = st.value.trim() !== (F.headTitleDv || "") ? st.value.trim() : ""; m.invDate = dt.value && dt.value !== bcInvDate({ ...m, invDate: "" }) ? dt.value : ""; });
   bcInvPdf(m, true).catch(e => xt(e.message, "err"));
 }
+
+// ----- Yaumiyya (minutes) of a committee meeting as a PDF, in the council's PR-07 layout: title, place / dates /
+// times, members present and absent, chair and secretary, agenda, what was discussed and decided for each item
+// (the texts of the meeting box — standard wording unless changed), members' and secretary's signatures.
+async function yauPdf(m, view = true) {
+  const F = OFF(), E = pdfEsc, N = PDF_NAVY, IT = mItems(m);
+  if (!IT.length) return xt("Add the projects of this meeting first", "err");
+  const d = meetingData(m), rows = d.projects || [], mem = m.members || [], pres = mem.filter(x => !x.onLeave), abs = mem.filter(x => x.onLeave);
+  const nm = x => E(noTitle(x.nameDv || x.name || "")), com = m.kind === "eval" ? "އިވެލުއޭޝަން ކޮމިޓީ" : "ބިޑު ކޮމިޓީ";
+  const chair = (mem.find(x => /chair/i.test(x.role || "") && !x.onLeave) || {}), sec = d.meeting_secretary_dv || "";
+  const yr = d.meeting_year || (m.date || "").slice(0, 4), seq = Number(d.meeting_seq) || "";
+  const title = `${com}ގެ (${yr}) ވަނަ އަހަރުގެ ${seq} ވަނަ ޖަލްސާގެ ޔައުމިއްޔާ`;
+  let lh = "data:image/png;base64," + LETTERHEAD_PNG;
+  if (F.letterhead) { try { lh = await u8DataUrl(await fget(F.letterhead), "image/png"); } catch (e) {} }
+  const ltr = s2 => E(s2).replace(/\(?[A-Za-z0-9][A-Za-z0-9()\/.\-·:,]*[A-Za-z0-9)]|\d/g, x => `<bdi dir="ltr">${x}</bdi>`);
+  const sec2 = t => `<div class="sec keep">${t}</div>`;
+  const info = `<table class="inf"><tr><th>ޖަލްސާ ބޭއްވިތަން:</th><td>${E(m.place || F.placeDv || "")}</td><th>ފެށުމަށް ހަމަޖެހިފައިވާ ގަޑި:</th><td class="t">${E(m.time || m.start || "")}</td></tr>
+    <tr><th>ތާރީޚް (މީލާދީ):</th><td>${E(dvDate(m.date))}</td><th>ފެށުނު ގަޑި:</th><td class="t">${E(m.start || m.time || "")}</td></tr>
+    <tr><th>ތާރީޚް (ހިޖުރީ):</th><td>${E(hijri(m.date))}</td><th>ނިމުނު ގަޑި:</th><td class="t">${E(m.end || "")}</td></tr></table>`;
+  const n = Math.max(pres.length, abs.length, 1), memT = `${sec2(com + "ގެ މެންބަރުން")}<table class="tb mem"><thead><tr><th>ހާޒިރުވި މެންބަރުން</th><th>ހާޒިރުނުވާ / ސަލާމު ފޮނުވި މެންބަރުން</th></tr></thead><tbody>${Array.from({ length: n }, (_, i) => `<tr><td>${pres[i] ? nm(pres[i]) : ""}</td><td>${abs[i] ? nm(abs[i]) + ` <span class="lv">(${E(abs[i].leaveText || LEAVE_TEXTS[0])})</span>` : ""}</td></tr>`).join("")}</tbody></table>
+    <div class="who"><div><span>ޖަލްސާގެ ރިޔާސަތު ބެލެހެއްޓެވީ:</span> <b>${nm(chair)}</b></div><div><span>ޖަލްސާގެ ސެކްރެޓޭރިއޭޓް ބެލެހެއްޓެވީ:</span> <b>${E(sec)}</b></div></div>`;
+  const agT = `${sec2("އެޖެންޑާ")}<table class="tb split"><thead><tr><th style="width:26px">#</th><th>އެޖެންޑާ އައިޓަމް</th><th style="width:42%">ހުށަހަޅާ ކަރުދާހާއި އެހެނިހެން ލިޔެކިޔުން</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td>${ltr(r.agenda_text_dv || "")}</td><td class="sm">${ltr(r.agenda_docs_dv || "")}</td></tr>`).join("")}</tbody></table>`;
+  const dis = `${sec2("މަޝްވަރާކުރެވުނު ކަންތައްތައް")}${rows.map((r, i) => `<table class="tb ds"><tbody><tr><td class="n" rowspan="3">${i + 1}</td><td class="k">އެޖެންޑާ އައިޓަމް / މައްސަލަ</td><td>${ltr(r.agenda_text_dv || "")}</td></tr><tr><td class="k">މަޝްވަރާ ކުރެވުނު ކަންތައް</td><td>${ltr(r.discussion_dv || "")}</td></tr><tr><td class="k">ނިންމުން</td><td class="dc">${ltr(r.decision_dv || "")}</td></tr></tbody></table>`).join("")}`;
+  const sig = `${sec2("ބައިވެރިވެ ވަޑައިގެންނެވި މެންބަރުން")}<table class="tb sg split"><thead><tr><th style="width:26px">#</th><th>ނަން</th><th style="width:38%">ސޮއި</th></tr></thead><tbody>${pres.map((x, i) => `<tr><td class="n">${i + 1}</td><td>${nm(x)}</td><td></td></tr>`).join("")}</tbody></table>
+    ${sec2("ޔައުމިއްޔާ ލިޔުނީ")}<table class="tb sg"><thead><tr><th style="width:26px">#</th><th>ނަން</th><th style="width:38%">ސޮއި</th></tr></thead><tbody><tr><td class="n">1</td><td>${E(sec)}</td><td></td></tr></tbody></table><div class="end">**************************</div>`;
+  const body = `<div class="lh first"><img src="${lh}" alt=""></div><div class="ttl first"><b>${E(title)}</b><span dir="ltr">${E(m.ref || "")}</span></div>${info}${memT}${agT}${dis}${sig}`;
+  const css = `.lh{margin:-11mm -11mm 0}.lh img{width:100%;display:block}.ttl{text-align:center;margin:8px 0 12px}.ttl b{display:block;font-size:17px;color:${N}}.ttl span{font:600 11px Arial,sans-serif;color:#64748b}
+  .sec{font-weight:700;color:${N};font-size:13.5px;margin:14px 0 6px;padding-bottom:4px;border-bottom:1px solid ${N}}
+  .inf{width:100%;border-collapse:collapse}.inf th{text-align:right;color:#475569;font-weight:400;padding:6px;background:#f8fafc;border:1px solid #e2e8f0;width:22%;font-size:12px}.inf td{padding:6px;border:1px solid #e2e8f0;font-weight:700;font-size:12.5px}.inf td.t{font-family:Arial,sans-serif;width:14%}
+  .tb{width:100%;border-collapse:collapse;border-top:2px solid ${N}}.tb th{color:${N};background:#f8fafc;text-align:right;padding:6px;border:1px solid #e2e8f0;font-size:11.5px}.tb td{padding:7px 6px;border:1px solid #e2e8f0;font-size:12.5px;line-height:1.9;vertical-align:top}td.n{font:700 11.5px Arial,sans-serif;text-align:center;width:26px}td.sm{font-size:11.5px;color:#334155}
+  .lv{color:#b45309;font-size:11px}.who{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:12.5px}.who span{color:#64748b}
+  .ds{margin-bottom:8px}.ds td.k{width:120px;color:#475569;background:#f8fafc;font-size:11.5px}.ds td.dc{font-weight:700}
+  .sg td{height:34px;vertical-align:middle}.end{text-align:center;color:#94a3b8;margin-top:14px;letter-spacing:2px}`;
+  pdfPrint({ view, title: "Yaumiyya — " + (m.ref || ""), fname: "Yaumiyya " + (m.ref || ""), srcs: [body], rep: pdfSlimHead(title, dvDate(m.date)), css, toast: "Choose “Save as PDF” in the print window to download the Yaumiyya" });
+}
