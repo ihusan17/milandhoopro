@@ -266,3 +266,55 @@ function pr02Pdf(p, view = true) {
   .yft{display:flex;justify-content:space-between;align-items:center;font-size:11px;left:20mm;right:20mm}.yft .pn{margin:0;text-align:right;color:#000;font-size:11px}.yft .pn b{font:700 12px Arial,sans-serif}`;
   pdfPrint({ view, fit: true, title: "PR-02 Declarations — " + p.ref, fname: "PR-02 - Declaration of evaluation committee", srcs, foot, css, toast: "Choose “Save as PDF” in the print window to download the declarations" });
 }
+
+// ----- PR-03 Project summary sheet, exactly like the council's form: one per award item of a Bid Committee
+// meeting (PR-03 tag, emblem and office, title, meeting / agenda / date, project details and budget by year,
+// Iulaan and bids, any earlier Bid Committee decision, recommendation of award, declaration and the prepared /
+// checked / approved signatures).
+async function pr03Pdf(m, view = true) {
+  const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(r => r.is_award);
+  if (!rows.length) return xt("This meeting has no award item", "err");
+  const S0 = m.pr03 || {}, prep = DVI(S0.prep || F.secretaryDv || ""), chk = DVI(S0.chk || F.pr03Chk || ""), apr = DVI(S0.apr || F.pr03Apr || ""), dt = D(S0.date || m.date || today());
+  if (!(await form("PR-03 Project summary — " + (m.ref || ""), [["Date", dt], ["Prepared by (ތައްޔާރުކުރީ)", prep], ["Checked by (ޗެކްކުރީ)", chk], ["Approved for the agenda by (އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި)", apr]], { top: kbToggle() }))) return;
+  save(() => { m.pr03 = { date: dt.value, prep: prep.value.trim(), chk: chk.value.trim(), apr: apr.value.trim() }; F.pr03Chk = chk.value.trim(); F.pr03Apr = apr.value.trim(); });
+  const S = m.pr03, seq = d0.meeting_seq || "", dsh = iso => isISO(iso) ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "-";
+  const L = v => `<bdi dir="ltr">${E(v)}</bdi>`, dash = v => v === "" || v == null ? "-" : v;
+  const srcs = rows.map(r => { const p = PRJ().find(x => x.ref === r.ref_no) || {}, d = dataFor(p); typeof roundData === "function" && roundData(p, d);
+    const w = winner(p) || {}, est = p.estimate, y = Number((p.advertised || m.date || today()).slice(0, 4)), B = p.bidders || [];
+    const yrs = [y, y + 1, y + 2].map(Y => [Y, Y === y && est != null ? ht(est) : "-"]);
+    return `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div><div class="ttl">މައްސަލައިގެ ޚުލާޞާ ކަރުދާސް</div><div class="t2">ޕްރޮޖެކްޓް ޚުލާޞާ ${E(y)}</div></div>
+    <table class="ps"><colgroup><col style="width:23%"><col style="width:9%"><col style="width:18%"><col style="width:16%"><col style="width:9%"><col style="width:25%"></colgroup>
+    <tr><th>ޖަލްސާ ނަންބަރު:</th><td colspan="2" class="c">${L(Number(seq) || seq)}</td><th>އެޖެންޑާ ނަންބަރު:</th><td class="c">${L(String(r.no).padStart(2, "0"))}</td><td>ތާރީޚު: ${L(dsh(S.date))}</td></tr>
+    <tr class="tall"><th>ޕްރޮޖެކްޓް ނަންބަރު:</th><td colspan="2" class="en">${L(p.ref || "")}</td><th>ޕްރޮޖެކްޓުގެ ނަން:</th><td colspan="2">${E(p.nameDv || p.name || "")}</td></tr>
+    <tr><th>ކްލަޔަންޓްގެ ނަން:</th><td colspan="5">${E(F.shortDv || F.officeDv || "")}</td></tr>
+    <tr><th>ފަންޑިންގ އެޖެންސީ:</th><td colspan="5">${E(p.funding || F.shortDv || F.officeDv || "")}</td></tr>
+    <tr><th>މަސައްކަތުގެ ސްކޯޕް (ތަފުސީލުކޮށް):</th><td colspan="5">${E(d.scope_dv || p.nameDv || "")}</td></tr>
+    <tr><th>ހަމަޖެހިފައިވާ ޖުމުލަ ބަޖެޓް:</th><td colspan="2">${L(dash(est == null ? "" : ht(est)))}</td><th>ލަފާ ކުރެވޭ ޚަރަދު:</th><td colspan="2">${L(dash(est == null ? "" : ht(est)))}</td></tr>
+    </table><table class="ps yr"><colgroup>${"<col style=\"width:8%\"><col style=\"width:25.33%\">".repeat(3)}</colgroup><tr>${yrs.map(([Y, v]) => `<th>${Y}:</th><td>${L(v)}</td>`).join("")}</tr></table>
+    <table class="ps"><colgroup><col style="width:23%"><col style="width:27%"><col style="width:22%"><col style="width:28%"></colgroup>
+    <tr><th>އިޢުލާނު ކުރެވުނު އަދަދު:</th><td>${L(d.iulaan_count || "01")}</td><th>އިޢުލާނު ކުރެވުނު ތާރީޚު:</th><td>${E(dvDate(p.advertised) || "-")}</td></tr>
+    <tr><th>ޝައުގުވެރިކަން ފާޅުކުރި އަދަދު:</th><td>${L(String(d.registered_count || 0).padStart(2, "0"))}</td><th>ބީލަން ހުށަހެޅި އަދަދު:</th><td>${L(String(B.length).padStart(2, "0"))}</td></tr>
+    <tr><th>ބީލަން ހުށަހެޅި ފަރާތްތައް:</th><td colspan="3">${B.map(b => E(b.vendor || "")).join("<br>")}</td></tr>
+    <tr class="tall"><th>އިތުރު ތަފުސީލު:</th><td colspan="3">${E(r.item_note || "")}</td></tr></table>
+    <div class="cap">މިމަސައްކަތް ކުރިން ބިޑު ކޮމިޓީއަށް ހުށަހަޅާފައިވާނަމަ:</div>
+    <table class="ps"><colgroup><col style="width:23%"><col style="width:27%"><col style="width:22%"><col style="width:28%"></colgroup>
+    <tr><th>ހުށަހެޅުނު ޖަލްސާގެ ނަންބަރު:</th><td>${L(dash(d.prev_meeting_no))}</td><th>ހުށަހެޅުނު ތާރީޚު:</th><td>${L(dash(d.prev_meeting_date))}</td></tr>
+    <tr class="tall"><th>ނިންމުނުގޮތުގެ ތަފުސީލު:</th><td colspan="3">${E(dash(d.prev_decision_dv))}</td></tr></table>
+    <div class="cap">ރިކޮމެންޑޭޝަން އޮފް އެވޯޑް:</div>
+    <table class="ps"><colgroup><col style="width:40%"><col style="width:60%"></colgroup>
+    <tr><th>އިވެލުއޭޝަނުން އެވޯޑް ކުރުމަށް ލަފާއަރުވާ ފަރާތް:</th><td>${E(vendorOf(p).nameDv || w.vendor || "")}</td></tr>
+    <tr><th>އެފަރާތުން ޖީ.އެސް.ޓީއާއެކު ހުށަހަޅާ އަގު:</th><td>${w.amount == null ? "" : L(ht(w.amount)) + " ދިވެހި ރުފިޔާ"}</td></tr>
+    <tr><th>މަސައްކަތް ނިންމުމަށް ހުށަހަޅާފައިވާ މުއްދަތު:</th><td>${w.duration != null && w.duration !== "" ? E(w.duration) + " ދުވަސް" : ""}</td></tr></table>
+    <table class="ps sg"><colgroup><col style="width:30%"><col style="width:70%"></colgroup>
+    <tr><td colspan="2" class="g"><b>އިޤުރާރު:</b> މި ފޯމާއި އެކު އެއްއުރަކޮށްފައިވާ މަޢުލޫމާތުތަކަކީ ބީލަންވެރިޔާ ނުވަތަ އޮފީހަކުން ނުވަތަ އިވެލުއޭޓުކުރި ފަރާތްތަކުން ހުށަހެޅި ގޮތަށް އުނި އިތުރުކުރުމެއްނެތި ހުށަހަޅާފައިވާ ތެދު އަދި ސައްޙަ މަޢުލޫމަތުތަކެއް ކަމަށް ސޮއިކުރަމެވެ.</td></tr>
+    ${[["ތައްޔާރުކުރީ:", S.prep], ["ޗެކްކުރީ:", S.chk], ["އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި: (ޕްރޮކިޔުމަންޓް ގެ މަސްއޫލިއްޔަތާ ހަވާލުވެ ހުންނަ ފަރާތް)", S.apr]].map(([a, n]) => `<tr class="tall"><th>${a}</th><td><span class="nm">ނަން: ${E(n || "")}</span><span>ސޮއި:</span></td></tr>`).join("")}</table>`; });
+  const foot = `<div class="tag">PR-03</div><div class="ft yft"><span class="pn">ސަފުހާ <b class="pi"></b> - <b class="pt"></b></span><span class="ft2">މައްސަލައިގެ ޚުލާޞާ ކަރުދާސް</span></div>`;
+  const css = `body{color:#000}.sheet{padding:13mm 13mm 0}
+  .tag{position:absolute;top:6mm;left:12mm;border:1.5px solid #c0392b;color:#7f7f7f;font:700 11px Arial,sans-serif;padding:5px 12px}
+  .yh{text-align:center;margin-bottom:6px}.yh img{height:38px;display:block;margin:0 auto}.yh .o1{font-size:12.5px;margin-top:2px}.yh .o2{font-size:11.5px;margin-top:2px}.ttl{font-size:15px;font-weight:700;margin-top:6px}.t2{font-size:13px;margin-top:2px}
+  table{border-collapse:collapse;width:100%;margin-bottom:12px}.ps th,.ps td{border:1px solid #9ca3af;padding:4px 7px;font-size:12px;text-align:right;vertical-align:top;line-height:1.75}
+  .ps th{background:#d9d9d9;font-weight:400;font-style:italic}.ps.yr{margin-top:-13px}.ps.yr td,.ps.yr th{border-top:0}.ps td.c{text-align:center}.en{font:13px Arial,sans-serif}.ps tr.tall td,.ps tr.tall th{height:44px}
+  .cap{font-size:12px;font-style:italic;margin:4px 0 2px}.sg td.g{background:#d9d9d9}.sg td{display:table-cell}.sg .nm{display:inline-block;min-width:60%}
+  .yft{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;left:20mm;right:20mm;border-top:1px solid #000;padding-top:4px}.yft .pn{margin:0;text-align:right;color:#000;font-size:11.5px}.yft .pn b{font:700 12px Arial,sans-serif}`;
+  pdfPrint({ view, title: "PR-03 Project summary — " + (m.ref || ""), fname: "PR-03 - Project summary sheet" + (rows.length === 1 ? " " + String(rows[0].no).padStart(2, "0") : ""), srcs, foot, css, toast: "Choose “Save as PDF” in the print window to download the project summary" });
+}
