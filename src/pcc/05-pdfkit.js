@@ -61,13 +61,13 @@ const PDF_PAGINATE = `(function(){
 })();`;
 // Build the document in a hidden frame, lay out the pages, then open the print window ("Save as PDF").
 // srcs: array of HTML strings (one per page group); rep: optional header repeated on later pages.
-function pdfPrint({ title, fname, land = false, css = "", srcs, rep = "", toast, view = false }) {
+function pdfPrint({ title, fname, land = false, css = "", srcs, rep = "", toast, view = false, foot = null }) {
   const E = pdfEsc;
   const html = `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>${E(fname || title)}</title><style>${pdfFaces()}
   ${pdfBaseCss(land)}
   ${css}
   @media screen{body.view{background:#e5e7eb;padding:14px 0}body.view .sheet{zoom:var(--z,1);margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}}</style></head><body data-land="${land ? 1 : 0}"${view ? ' class="view"' : ""}>
-  ${srcs.map(s2 => `<div class="src">${s2}</div>`).join("")}<template id="ft">${pdfFooter()}</template>${rep ? `<template id="rep">${rep}</template>` : ""}<script>${PDF_PAGINATE}<\/script>
+  ${srcs.map(s2 => `<div class="src">${s2}</div>`).join("")}<template id="ft">${foot == null ? pdfFooter() : foot}</template>${rep ? `<template id="rep">${rep}</template>` : ""}<script>${PDF_PAGINATE}<\/script>
   </body></html>`;
   // view: show the pages in a window first, with Print / Save as PDF; otherwise print straight away.
   const f = view ? o("iframe", { class: "pcc-pdfview", style: { width: land ? "min(1180px,90vw)" : "min(860px,90vw)", height: "74vh", border: "1px solid #e2e8f0", borderRadius: "8px", background: "#e5e7eb" } })
