@@ -589,20 +589,18 @@ function bidsChecklist(p, view = true) {
     ${G.map(([g, dv, L]) => `<tr class="gh"><td colspan="${cols}"><span class="gn">${g}</span>${E(dv)}</td></tr>` + L.map(d => `<tr><td class="no2">${++n}</td><td class="l">${E(d)}${RQ.includes(d) ? ' <b class="st">★</b>' : ""}</td>${BB.map(b => `<td>${cell(b, d)}</td>`).join("")}</tr>`).join("")).join("")}
     </tbody><tfoot>
     <tr><td></td><td class="l">ހުށަހެޅި ލިޔުން</td>${BB.map(b => `<td><bdi dir="ltr">${D.filter(d => has(b, d)).length} / ${D.length}</bdi></td>`).join("")}</tr>
-    ${RQ.length ? `<tr><td></td><td class="l">ލާޒިމް ލިޔުން ★</td>${BB.map(b => { const k = RQ.filter(d => has(b, d)).length; return `<td class="${k < RQ.length ? "rd" : ""}"><bdi dir="ltr">${k} / ${RQ.length}</bdi></td>`; }).join("")}</tr>` : ""}
-    <tr><td></td><td class="l">ނަތީޖާ</td>${BB.map(b => `<td>${b.responsive === false ? '<span class="pill pr">ޑިސްކޮލިފައި</span>' : '<span class="pill pg">ޝަރުތުހަމަވޭ</span>'}</td>`).join("")}</tr>
     </tfoot></table>`; };
   const N = PDF_NAVY;
   const head = pdfSlimHead("ލިޔެކިޔުންތަކުގެ ޗެކްލިސްޓް", dvDate(today())).replace('<div class="hd">', '<div class="hd first">').replace('<div class="rule top">', '<div class="rule top first">').replace('<div class="ofs">' + pdfEsc(F.islandDv), '<div class="ofs">ބިޑް އިވެލުއޭޝަން ކޮމެޓީ · ' + pdfEsc(F.islandDv))
     + `<div class="info first"><div><small>މަޝްރޫޢު</small><b>${E(p.nameDv || p.name || "")}</b></div><div><small>އިޢުލާން</small><b dir="ltr">${E(p.advertNo || p.ref || "")}</b></div><div><small>ބިޑް ހުށަހެޅި</small><b>${B.length} ފަރާތް</b></div></div>`;
   const legend = `<div class="lg"><span class="ok">✓</span> ހުށަހަޅާފައި · <span class="no">✗</span> ލާޒިމް ލިޔުން ނެތް · <span class="na">✗</span> ނެތް${RQ.length ? " · ★ ލާޒިމް ލިޔުން" : ""}</div>`;
   const sig = mem.length ? `<div class="sig">${mem.map(m => `<div><b>${E(noTitle(m.nameDv || m.name || ""))}</b><span>${E(m.designationDv || m.designation || "")}</span></div>`).join("")}</div>` : "";
-  pdfPrint({ view, title: "Checklist — " + p.ref, fname: "CheckList " + (p.ref || p.advertNo || ""), land, srcs: pages.map(BB => head + table(BB).replace('<table class="ta">', '<table class="ta split">') + legend + sig),
+  pdfPrint({ view, title: "Checklist — " + p.ref, fname: "CheckList " + (p.ref || p.advertNo || ""), land, srcs: pages.map(BB => head + table(BB).replace('<table class="ta">', '<table class="ta split">') + legend),
     css: `  .info{display:grid;grid-template-columns:2fr 1.3fr .8fr;gap:7px;margin-bottom:12px}.info div{background:#f8fafc;border-radius:7px;padding:6px 10px}.info small{display:block;color:#64748b;font-size:10px}.info b{font-size:12.5px}
   .ta{width:100%;border-collapse:collapse;table-layout:fixed;border-top:2px solid ${N}}.ta col.it{width:${land ? "31%" : "40%"}}
   .ta th{color:${N};font-weight:700;padding:7px 4px;border-bottom:1px solid #cbd5e1;vertical-align:bottom;font-size:${land ? "11px" : "12px"};line-height:1.35}.ta th.l{text-align:right}.ta th small{display:block;font:600 10px Arial,sans-serif;color:#475569;margin-top:2px}
   .bn{display:inline-block;width:17px;height:17px;line-height:17px;border-radius:50%;background:${N};color:#fff;font:700 10px Arial,sans-serif;text-align:center;margin-left:4px;vertical-align:middle}
-  .ta td{padding:${land ? "4px 3px" : "5px 4px"};border-bottom:1px solid #eef2f6;text-align:center}.ta td.l{text-align:right}td.no2{color:#94a3b8;font:600 10px Arial,sans-serif}.st{color:${N}}
+  .ta td{padding:${land ? "4px 3px" : "3px 4px"};line-height:1.55;border-bottom:1px solid #eef2f6;text-align:center}.ta td.l{text-align:right}td.no2{color:#94a3b8;font:600 10px Arial,sans-serif}.st{color:${N}}
   .gh td{text-align:right!important;color:${N};font-weight:700;padding-top:10px!important;border-bottom:1px solid ${N}!important}.gn{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:${N};color:#fff;font:700 10px Arial,sans-serif;text-align:center;margin-left:6px}
   .ok,.no{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;font-weight:800;font-size:11px;text-align:center}.ok{background:#e8eef6;color:${N}}.no{background:#fdecec;color:#b91c1c}.na{color:#cbd5e1;font-weight:700}
   tfoot td{background:#f8fafc;padding:6px 4px!important;border-bottom:1px solid #eef2f6}tfoot tr:first-child td{border-top:2px solid ${N}}.rd{color:#b91c1c;font-weight:700}
