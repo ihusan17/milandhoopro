@@ -138,3 +138,21 @@ async function pr05Pdf(m, view = true) {
   .yft{display:flex;justify-content:space-between;align-items:center;font-size:12px;left:24mm;right:24mm}.yft .pn{margin:0;text-align:right;color:#000;font-size:12px}.yft .pn b{font:700 13px Arial,sans-serif}`;
   pdfPrint({ view, title: "PR-05 Award sheet — " + (m.ref || ""), fname: "PR-05 - Award sheet or decision" + (rows.length === 1 ? " - Agenda " + rows[0].no : ""), srcs, foot, css, toast: "Choose “Save as PDF” in the print window to download the award sheet" });
 }
+
+// ----- PR-12 Award Data Sheet, like the council's sheet: landscape, emblem and office, green title bar
+// "AWARD DATA SHEET <year>", one row per award item of the meeting (project, client, awarded party, currency,
+// price, award date, duration).
+async function pr12Pdf(m, view = true) {
+  const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(r => r.is_award);
+  if (!rows.length) return xt("This meeting has no award item", "err");
+  const yr = d0.meeting_year || (m.date || "").slice(0, 4);
+  const body = `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div></div>
+  <table class="ad split" dir="ltr"><thead><tr><th colspan="8" class="tt">AWARD DATA SHEET ${E(yr)}</th></tr>
+  <tr><th style="width:34px">#</th><th style="width:22%">PROJECT NAME</th><th style="width:14%">CLIENT</th><th style="width:16%">AWARDED PARTY</th><th style="width:8%">CURRENCY</th><th style="width:12%">AWARDED PRICE</th><th style="width:10%">AWARDED DATE</th><th style="width:8%">DURATION</th></tr></thead>
+  <tbody>${rows.map((r, i) => { const p = PRJ().find(x => x.ref === r.ref_no) || {}, w = winner(p) || {}, dt = p.award || m.date;
+    return `<tr><td class="c">${i + 1}</td><td class="dv">${E(p.nameDv || p.name || "")}</td><td class="dv">${E(F.shortDv || F.officeDv || "")}</td><td class="dv">${E(vendorOf(p).nameDv || p.vendor || w.vendor || "")}</td><td class="dv c">ރުފިޔާ</td><td class="c n">${w.amount == null ? "" : E(ht(w.amount))}</td><td class="dv c">${E(dvDate(dt))}</td><td class="dv c">${w.duration != null && w.duration !== "" ? E(w.duration) + " ދުވަސް" : ""}</td></tr>`; }).join("")}</tbody></table>`;
+  const css = `body{color:#000}.sheet{padding:12mm 10mm 0}.yh{text-align:center;margin:6px 0 10px}.yh img{height:46px;display:block;margin:0 auto}.yh .o1{font-size:13px;margin-top:4px}
+  .ad{width:100%;border-collapse:collapse;border:1.5px solid #000}.ad th{background:#d8e4bc;font:700 12px Arial,sans-serif;padding:14px 6px;border:1px solid #000;text-align:center}.ad th.tt{font-size:19px;padding:10px;border-bottom:2px solid #000}
+  .ad td{border:1px solid #000;padding:16px 8px;font-size:12.5px;vertical-align:middle}.ad td.dv{direction:rtl;text-align:right}.ad td.c{text-align:center}.ad td.n{font:13px Arial,sans-serif}`;
+  pdfPrint({ view, land: true, title: "PR-12 Award Data Sheet — " + (m.ref || ""), fname: "PR-12 Award Data Sheet", srcs: [body], foot: "", css, toast: "Choose “Save as PDF” in the print window to download the award data sheet" });
+}
