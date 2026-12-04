@@ -128,12 +128,18 @@ async function meetingEdit(m, k, p, pre) {
   evShow = () => { evBox.style.display = k === "bid" && awardPs().length ? "" : "none"; };
   agenda.addEventListener("change", () => setTimeout(evShow, 0));
   drawList(); drawAgenda(); drawSrc(); evShow();
-  const ok = await form((m ? "Edit " : "New ") + KLAB[k] + " meeting", [["Meeting date", date], ["Meeting no. (automatic if empty)", ref], ["Starts", time], ["Ends", end], o("div", { style: { gridColumn: "1/-1" } }, L("Place", place), o("label", { style: { marginTop: "10px" } }, "Projects at this meeting"), o("div", { class: "pcc-mq" }, q, qt), list, o("p", { class: "muted small", style: { margin: "-4px 0 8px" } }, "Only projects with an Iulaan number that are not completed are listed. Add the Iulaan number on the project to see it here."), o("label", { style: { marginTop: "10px" } }, "Agenda — what each project is for"), k === "bid" ? o("p", { class: "muted small", style: { margin: "2px 0 4px" } }, "Details marked ", o("b", { class: "pcc-req" }, "**"), " are needed for an award, variation or time extension. They come from the project — click the project number to fill or change them.") : null, agenda, L("Committee members", src), mprev, evBox, L("Secretary (writes the Yaumiyya)", secretary.el), L("Notes", notes))], {
+  let goPapers = false, saved = null;
+  const fp = form(m ? "Meeting" : "New meeting", [["Meeting date", date], ["Meeting no. (automatic if empty)", ref], ["Starts", time], ["Ends", end], o("div", { style: { gridColumn: "1/-1" } }, L("Place", place), o("label", { style: { marginTop: "10px" } }, "Projects at this meeting"), o("div", { class: "pcc-mq" }, q, qt), list, o("p", { class: "muted small", style: { margin: "-4px 0 8px" } }, "Only projects with an Iulaan number that are not completed are listed. Add the Iulaan number on the project to see it here."), o("label", { style: { marginTop: "10px" } }, "Agenda — what each project is for"), k === "bid" ? o("p", { class: "muted small", style: { margin: "2px 0 4px" } }, "Details marked ", o("b", { class: "pcc-req" }, "**"), " are needed for an award, variation or time extension. They come from the project — click the project number to fill or change them.") : null, agenda, L("Committee members", src), mprev, evBox, L("Secretary (writes the Yaumiyya)", secretary.el), L("Notes", notes))], {
     check: () => { if (!date.value) throw err("Choose the meeting date"); if (time.value && end.value && end.value <= time.value) throw err("The end time must be after the start time"); if (items.length < 1) throw err("Tick at least one project"); if (!mrows.length) throw err(`Add ${KLAB[k]} members first`); if (!mrows.some(r => r.cb.checked)) throw err("Tick the members at this meeting"); if (k === "bid" && awardPs().length && evRows.length && !evRows.some(r => r.cb.checked)) throw err("Tick the evaluators (Evaluation Committee)"); if (MAXM && mrows.filter(r => r.cb.checked).length > MAXM) throw err(`An Evaluation Committee meeting has ${MAXM} members at most — untick one`);
       items.forEach(it => { if (it.type === "variation" && it._amtEl && it._amtEl.value.trim()) signedMoney(it._amtEl, "Variation amount"); });
       const miss = []; items.forEach(it => { if (!mNeeds(k, it.type)) return; const x = prj(it.projectId), mm = mMissing(x); mm.length && miss.push(x.ref + ": " + mm.join(", ")); });
       if (miss.length) throw err("Fill these in the project (click its project number) — " + miss.slice(0, 3).join("; ") + (miss.length > 3 ? ` and ${miss.length - 3} more` : "")); },
   });
+  // Same size as the papers studio, with Meeting / Papers tabs: Papers saves the meeting and opens its papers.
+  const mbk = lastBack(), md = mbk && mbk.querySelector(".modal");
+  if (md) { md.classList.add("pcc-mbig");
+    md.querySelector("h3")?.after(mTabs("meet", () => { goPapers = true; md.querySelector(".modal-actions .btn.primary")?.click(); setTimeout(() => { goPapers = false; }, 400); })); }
+  const ok = await fp;
   if (!ok) return;
   save(() => {
     need("pdocs");
@@ -148,7 +154,9 @@ async function meetingEdit(m, k, p, pre) {
       awardPs().forEach(p => { evDate.value && (p.evaluation = evDate.value);
         if (sel.length) p.committees.eval = sel.map(x => { const old = (p.committees.eval || []).find(y => sameM(y, x)), y = { ...JSON.parse(JSON.stringify(x)) }; old && ["idCard", "designationDv", "designation", "officeDv"].forEach(f2 => { old[f2] && (y[f2] = old[f2]); }); delete y.def; delete y.onLeave; return y; }); }); }
     o2.projectIds.forEach(id => audit(prj(id), `${KLAB[k]} meeting ${m ? "changed" : "recorded"}`, `${mm.ref} · ${fd(o2.date)} · ${its.filter(it => it.projectId === id).map(it => mtype(k, it.type)[1]).join(", ")}`));
+    saved = mm;
   }, m ? "Meeting saved" : "Meeting recorded");
+  if (goPapers && saved && mItems(saved).length) setTimeout(() => meetReview(saved), 60);
 }
 // The project's own meeting fields (used by single-project documents) follow the meeting
 // that awarded / evaluated it, unless staff typed different ones.
@@ -280,4 +288,10 @@ async function meetingGen(m) {
     xt(`${all.length} document${all.length === 1 ? "" : "s"} saved to each project's Files`);
     K.le();
   } catch (e) { xt(e.message, "err"); }
+}
+
+// Tabs at the top of the meeting box and the papers studio: "on" is the one open, go() opens the other.
+function mTabs(on, go) {
+  const t = (k, label) => o("button", { type: "button", class: "pcc-mtab" + (k === on ? " on" : ""), onclick: k === on ? null : go }, label);
+  return o("div", { class: "pcc-mtabs" }, t("meet", "✎ Meeting"), t("papers", "🔍 Papers"));
 }

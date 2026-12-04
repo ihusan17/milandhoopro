@@ -292,7 +292,7 @@ async function meetReview(m) {
   const onKey = e => { if (e.key === "Escape" && !document.querySelector(".modal-back")) close(); };
   const close = () => { clearTimeout(tmr); tok++; back.remove(); document.removeEventListener("keydown", onKey); document.body.classList.remove("pcc-rv-open"); try { save(() => {}); } catch (e) {} };
   const back = o("div", { class: "pcc-rv-back" }, o("div", { class: "pcc-rv pcc-st", role: "dialog", "aria-label": "Document studio" },
-    o("div", { class: "pcc-st-hd" }, o("div", {}, hdT, hdS), o("span", { class: "grow" }), hdBtns),
+    o("div", { class: "pcc-st-hd" }, o("div", {}, hdT, hdS), o("span", { class: "grow" }), ED ? mTabs("papers", () => { close(); meetingEdit(m, m.kind); }) : null, hdBtns),
     o("div", { class: "pcc-st-body" }, thumbs, canvas, insp)));
   document.body.append(back); document.body.classList.add("pcc-rv-open"); document.addEventListener("keydown", onKey);
   show(); setTimeout(countAll, 600);

@@ -721,3 +721,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - One "+ New meeting" button: a Bid Committee meeting with an award has an Evaluation section (evaluation date + 3 evaluators, defaults ticked) saved on each award project; no separate Evaluation meeting needed (old ones stay in the list).
 - Studio: "In set" and "Checked" next to each paper in the left list; the right panel keeps only fields that are not on the page (dates, signers, secretary); texts are typed on the page only (PR-02 post / ID card and the invitation signer added); wider panels.
 - Studio: left list shows only the In-set switch beside each paper; Checked is back on the right.
+- Meeting box renamed "Meeting" / "New meeting", opens at the same size as the papers studio, with ✎ Meeting / 🔍 Papers tabs in both (Papers saves the meeting first).
