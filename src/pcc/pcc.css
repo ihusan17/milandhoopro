@@ -932,3 +932,4 @@ body.pcc-rv-open{overflow:hidden}.pcc-rv-back{position:fixed;inset:0;background:
 body.pcc-rv-open{overflow:hidden}
 @media (max-width:640px){.pcc-rv-back{padding:0!important}.pcc-rv{height:100vh;max-height:100vh}.modal-back:has(.pcc-mbig){padding:0}.modal.pcc-mbig{width:100%!important;height:100%!important}.pcc-mtabs.pcc-mt-c,.modal.pcc-mbig>.pcc-mtabs.pcc-mt-c{position:static;transform:none;margin:8px 16px 0}}
 .pcc-rv .pcc-mtabs.pcc-mt-c{top:14px}
+.pcc-p3sec{background:#f8fafc;border-color:#e2e8f0}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media (max-width:760px){.grid3{grid-template-columns:1fr}}

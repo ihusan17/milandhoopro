@@ -726,3 +726,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Meeting box and papers studio behave as one window: same size, place and backdrop, Meeting / Papers tabs fixed at the top centre, the new box opens before the old one closes, page behind stays locked.
 - Committee members have a separate Title (e.g. އަލްފާޟިލް): own column in Templates › Standing committees and a field in member edit; titles typed inside names were split out once (standing, projects, meetings). Only the invitation prints title + name; template fields {member_title_dv}, {member_full_dv}.
 - PR-12: every cell centred.
+- PR-03 signers (prepared / checked / approved) moved to the meeting box; the papers studio shows no boxes for PR-03.
