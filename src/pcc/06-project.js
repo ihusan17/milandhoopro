@@ -699,6 +699,7 @@ function meetView(p, k) {
   const line = (m, it) => o("div", { class: "pcc-mv-row" }, o("b", {}, m.ref || "—"), it ? mChip(k, it.type) : null, o("span", {}, fd(m.date)), (m.start || m.time) ? o("span", { class: "muted" }, (m.start || m.time) + (m.end ? " – " + m.end : "")) : null, m.id && can("pdocs") ? btn("Open meeting", () => meetingEdit(m, k), "small") : null);
   if (L2.length) L2.forEach(m => box.append(line(m, mItems(m).find(it => it.projectId === p.id))));
   else if (p && p[pre + "No"]) box.append(line({ ref: p[pre + "No"], date: p[pre + "Date"], start: p[pre + "Start"] || p[pre + "Time"], end: p[pre + "End"] }), o("div", { class: "muted small" }, "Typed on the project before the register — add it to the register from Committee meetings."));
+  else if (k === "eval") box.append(o("div", { class: "muted small" }, p && p.evaluation ? "Evaluated on " + fd(p.evaluation) + " by " + ((p.committees.eval || []).length) + " members — set in the Bid Committee meeting box." : "The evaluation date and the 3 evaluators are chosen in the Bid Committee meeting box (award items)."));
   else box.append(o("div", { class: "muted small" }, p ? "No " + L0 + " meeting recorded yet. " : "Save the project first, then record its meetings. "), p && can("pdocs") ? btn("New " + L0 + " meeting", () => meetingEdit(null, k, p), "small") : null);
   return { label: L0, el: box, w: 12 };
 }
