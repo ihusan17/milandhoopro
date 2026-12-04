@@ -867,3 +867,23 @@ input.pcc-sw{appearance:none;-webkit-appearance:none;position:relative;width:36p
 
 .pcc-mtick{display:flex;align-items:center;gap:9px;cursor:pointer;margin:0;font-weight:500}.pcc-mtick input{width:17px;height:17px;accent-color:#0f766e;margin:0}.pcc-mrow2.off{opacity:.55;background:#f8fafc}.pcc-mrow2.off .pcc-leave{visibility:hidden}.pcc-mcount{margin-top:2px}
 .pcc-secpick{display:flex;gap:8px;flex-wrap:wrap}.pcc-secpick select{flex:1;min-width:200px}.pcc-secpick input{flex:1;min-width:180px}
+
+/* Review papers (one at a time) */
+body.pcc-rv-open{overflow:hidden}.pcc-rv-back{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:900;display:flex;align-items:stretch;justify-content:center;padding:18px}
+.pcc-rv{background:#fff;border-radius:16px;width:min(1500px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.3);color:#0f172a}
+.pcc-rv-hd{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #e2e8f0;background:#f3faf8}.pcc-rv-hd b{font-size:16px}.pcc-rv-hd small{display:block;color:#64748b;font-size:12px;margin-top:2px}.pcc-rv-hd .grow,.pcc-rv-ft .grow{flex:1}.pcc-rv-pages{color:#64748b;font-size:12.5px}
+.pcc-rv-body{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 340px}.pcc-rv-need .pcc-pp-form label{grid-template-columns:1fr;gap:4px}.pcc-rv-need .btn{margin-top:4px}
+.pcc-rv-list{background:#f8fafc;border-right:1px solid #e2e8f0;padding:12px;overflow:auto}.pcc-rv-list h5{margin:4px 6px 10px;font:700 11px inherit;font-family:inherit;letter-spacing:.08em;color:#64748b}
+.pcc-rv-it{display:flex;align-items:center;gap:9px;width:100%;text-align:start;border:0;background:none;padding:9px 10px;border-radius:10px;font:13.5px inherit;font-family:inherit;color:#0f172a;cursor:pointer;margin-bottom:3px}.pcc-rv-it:hover{background:#eef6f4}.pcc-rv-it.on{background:#0f766e;color:#fff}.pcc-rv-it .nm{flex:1;min-width:0}.pcc-rv-it small{display:block;font-size:11px;opacity:.75}
+.pcc-rv-st{font:700 11px inherit;font-family:inherit;border-radius:999px;padding:2px 8px}.pcc-rv-st.ok{background:#dcfce7;color:#166534}.pcc-rv-st.ms{background:#fff7ed;color:#9a3412}.pcc-rv-st.now{background:rgba(255,255,255,.25);color:#fff}
+.pcc-rv-pw{margin:16px 6px 0}.pcc-rv-prog{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#475569}.pcc-rv-prog i{display:block;height:7px;background:#e2e8f0;border-radius:9px;overflow:hidden}.pcc-rv-prog i b{display:block;height:100%;background:#0f766e;transition:width .3s}
+.pcc-rv-pv{background:#e5e7eb;position:relative;overflow:hidden;display:flex}.pcc-rv-frame{flex:1;border:0;width:100%;height:100%;background:#e5e7eb}
+.pcc-rv-miss{margin:40px auto;max-width:420px;background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:18px 20px;color:#9a3412;align-self:flex-start}.pcc-rv-miss ul{margin:8px 0;padding-inline-start:20px}
+.pcc-rv-ed{border-left:1px solid #e2e8f0;padding:16px;overflow:auto}.pcc-rv-ed h4{margin:0 0 4px;font-size:15.5px}.pcc-rv-ed h4 small{color:#64748b;font-weight:500}.pcc-rv-ed>p{margin:0 0 12px}
+.pcc-rv-f{margin-bottom:11px}.pcc-rv-f label{display:block;font-size:12px;color:#475569;margin-bottom:4px;font-weight:600}.pcc-rv-f input,.pcc-rv-f textarea,.pcc-rv-f select{width:100%;box-sizing:border-box}.pcc-rv-f small{display:block;margin-top:3px;font-size:11.5px}
+.pcc-rv-mem{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:10px}.pcc-rv-mem>b{display:block;margin-bottom:6px}
+.pcc-rv-need{border:1px solid #fed7aa;background:#fff7ed;border-radius:12px;padding:10px 12px;margin-bottom:12px}.pcc-rv-need>b{color:#9a3412}
+.pcc-rv-info{background:#f1f5f9;border-radius:10px;padding:10px 12px;color:#475569;font-size:13px}
+.pcc-rv-ft{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #e2e8f0;background:#fafcfc;flex-wrap:wrap}
+.btn.pcc-rv-done{background:#15803d;border-color:#15803d}
+@media (max-width:900px){.pcc-rv-back{padding:0}.pcc-rv{border-radius:0}.pcc-rv-body{grid-template-columns:1fr;grid-template-rows:auto 55vh auto;overflow:auto}.pcc-rv-list{display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid #e2e8f0;padding:8px}.pcc-rv-list h5,.pcc-rv-pw{display:none}.pcc-rv-it{width:auto;flex:none;margin:0}.pcc-rv-ed{border-left:0;border-top:1px solid #e2e8f0}}
