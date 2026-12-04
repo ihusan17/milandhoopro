@@ -729,3 +729,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - PR-03 signers (prepared / checked / approved) moved to the meeting box; the papers studio shows no boxes for PR-03.
 - Templates › PR-03 signers: one name list and a default for Prepared / Checked / Approved; the meeting box picks them from dropdowns (Other… to type another).
 - Meeting box redesigned (design C): date / time / number / place in one strip; agenda as compact rows (project · for · details or what is missing · ⋯ for subject, Yaumiyya wording, another item · ✕) with ＋ Add project; Bid Committee, Evaluation, secretary and PR-03 signers on the right.
+- PR-03: 2026 under the budget and 2027 under the estimated cost box; "extra details" typing area fills the whole cell.

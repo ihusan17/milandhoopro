@@ -238,7 +238,7 @@ async function meetReview(m) {
         o("label", { class: "pcc-st-c1", title: swI.title, onclick: stop }, swI))); });
     thumbs.replaceChildren(...rows); };
   const setZoom = z => { zoom = Math.max(0.5, Math.min(1.8, Math.round(z * 10) / 10)); zl.textContent = Math.round(zoom * 100) + "%"; try { const w = frame.contentWindow, d = frame.contentDocument, sh = d.querySelector(".sheet"); if (sh) d.body.style.setProperty("--z", Math.min(1, (w.innerWidth - 36) / sh.offsetWidth) * zoom); } catch (e) {} };
-  const ED_CSS = `[data-ed]:empty{display:inline-block;min-width:90px;min-height:1.2em;vertical-align:middle}[data-ed]{outline:1px dashed rgba(245,158,11,.6);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
+  const ED_CSS = `[data-ed]:not(td):not(th):empty{display:inline-block;min-width:90px;min-height:1.2em;vertical-align:middle}[data-ed]{outline:1px dashed rgba(245,158,11,.6);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
   const render = async () => {
     const x = L[i], t = ++tok;
     canvas.querySelector(".pcc-rv-miss")?.remove();
