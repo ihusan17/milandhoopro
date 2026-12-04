@@ -49,9 +49,9 @@ async function meetingEdit(m, k, p, pre) {
   (pre || []).forEach(it => { dropP(it.projectId); items.push({ ...it }); });
   const secretary = secPick(v.secretary ?? secDefault(k));
   // PR-03 signers (prepared / checked / approved); Checked and Approved are remembered for the next meeting.
-  const P3 = v.pr03 || {}, p3prep = DVI(P3.prep || secDefault("eval")), p3chk = DVI(P3.chk || OFF().pr03Chk || ""), p3apr = DVI(P3.apr || OFF().pr03Apr || "");
+  const P3 = v.pr03 || {}, p3L = p3List(), [p3prep, p3chk, p3apr] = P3_ROLES.map(([r]) => secPick(m && P3[r] != null ? P3[r] : p3Default(r), p3L));
   const p3Box = o("div", { class: "pcc-evsec pcc-p3sec" }, o("div", { class: "pcc-evsec-h" }, o("b", {}, "PR-03 Project summary"), o("span", { class: "muted small" }, " — who signs it")),
-    o("div", { class: "grid3" }, L("Prepared by (ތައްޔާރުކުރީ)", p3prep), L("Checked by (ޗެކްކުރީ)", p3chk), L("Approved for the agenda by (ހުއްދަ ދެއްވި)", p3apr)));
+    o("div", { class: "grid3" }, ...[p3prep, p3chk, p3apr].map((pk, i) => L(`${P3_ROLES[i][2]} (${P3_ROLES[i][3]})`, pk.el))), o("div", { class: "muted small", style: { marginTop: "6px" } }, "Names and defaults: Templates › PR-03 signers."));
   // End time follows the start (+30 min) until it is changed by hand.
   const plus30 = t => { if (!t) return ""; const [h, mi] = t.split(":").map(Number), x = Math.min(h * 60 + mi + 30, 23 * 60 + 59); return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
   let endAuto = !end.value || end.value === plus30(time.value);
@@ -151,8 +151,7 @@ async function meetingEdit(m, k, p, pre) {
     need("pdocs");
     const members = mrows.filter(r => r.cb.checked).map(({ x, lf }) => { const y = { ...JSON.parse(JSON.stringify(x)), ...lf.read() }; delete y.def; return y; });
     const its = items.filter(it => prj(it.projectId)).map(it => { const r = { projectId: it.projectId, type: it.type }; it.texts && Object.keys(it.texts).length && (r.texts = { ...it.texts }); it.daysText && (r.daysText = it.daysText); it.note && it.note.trim() && (r.note = it.note.trim()); it.type === "retender" && it.reason && (r.reason = it.reason); if (it.type === "variation" && it._amtEl && it._amtEl.value.trim()) r.amount = signedMoney(it._amtEl, "Variation amount"); else if (it.type === "variation" && it.amount != null && !it._amtEl) r.amount = it.amount; if ((it.type === "variation" || it.type === "extension") && it.days != null) r.days = it.days; return r; });
-    const o2 = { kind: k, date: date.value, time: time.value.trim(), start: time.value.trim(), end: end.value.trim(), place: place.value.trim(), notes: notes.value.trim(), items: its, projectIds: [...new Set(its.map(it => it.projectId))], members, secretary: secretary.read(), pr03: { ...(v.pr03 || {}), prep: p3prep.value.trim(), chk: p3chk.value.trim(), apr: p3apr.value.trim() } };
-    OFF().pr03Chk = p3chk.value.trim(); OFF().pr03Apr = p3apr.value.trim();
+    const o2 = { kind: k, date: date.value, time: time.value.trim(), start: time.value.trim(), end: end.value.trim(), place: place.value.trim(), notes: notes.value.trim(), items: its, projectIds: [...new Set(its.map(it => it.projectId))], members, secretary: secretary.read(), pr03: { ...(v.pr03 || {}), prep: p3prep.read(), chk: p3chk.read(), apr: p3apr.read() } };
     let mm = m;
     if (m) Object.assign(m, o2, ref.value.trim() ? { ref: ref.value.trim() } : {}); else { mm = { id: uid(), ref: ref.value.trim() || refNext(kind, null, date.value.slice(0, 4)), ...o2, by: me(), at: Vt() }; MEETS().push(mm); }
     meetingSync(mm);

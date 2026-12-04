@@ -209,7 +209,7 @@ async function meetReview(m) {
   if (!mItems(m).length) return xt("Add the projects of this meeting first", "err");
   const ED = can("pdocs");
   let L = meetPapers(m).L, tok = 0, tmr = null, zoom = 1, cur = null, halt = false;
-  if (!m.pr03 && ED && L.some(x => x.key === "pr03")) save(() => { m.pr03 = { prep: secDefault("eval"), chk: OFF().pr03Chk || "", apr: OFF().pr03Apr || "" }; });
+  if (!m.pr03 && ED && L.some(x => x.key === "pr03")) save(() => { m.pr03 = { prep: p3Default("prep"), chk: p3Default("chk"), apr: p3Default("apr") }; });
   const isOn = x => paperOn(x, m), isChk = x => !!(m.checked && m.checked[x.id]);
   let i = L.findIndex(x => isOn(x) && !isChk(x)); if (i < 0) i = 0;
   // Pages of each paper (count and orientation), worked out in the background for the thumbnails.

@@ -44,9 +44,24 @@ async function officeEdit() {
 // Secretaries list (Office settings) and the default for each committee.
 const secList = () => { const f = OFF(), L = Array.isArray(f.secretaries) ? f.secretaries.slice() : []; [f.secretaryDv, f.secretaryEvDv].forEach(x => { x && !L.includes(x) && L.push(x); }); return L; };
 const secDefault = k => { const f = OFF(); return (k === "eval" ? f.secretaryEvDv || f.secretaryDv : f.secretaryDv) || ""; };
-// Dropdown of the secretaries, with "Other…" to type a name not on the list.
-function secPick(v) {
-  const L = secList(), sel = S([["", "— none —"], ...L.map(n => [n, n]), ...(v && !L.includes(v) ? [[v, v]] : []), ["@other", "Other… (type a name)"]], v || ""), txt = DVI("");
+// Dropdown of names, with "Other…" to type a name not on the list.
+function secPick(v, list) {
+  const L = list || secList(), sel = S([["", "— none —"], ...L.map(n => [n, n]), ...(v && !L.includes(v) ? [[v, v]] : []), ["@other", "Other… (type a name)"]], v || ""), txt = DVI("");
   const sync = () => { txt.style.display = sel.value === "@other" ? "" : "none"; }; sel.addEventListener("change", () => { sync(); sel.value === "@other" && txt.focus(); }); sync();
   return { el: o("div", { class: "pcc-secpick" }, sel, txt), read: () => sel.value === "@other" ? txt.value.trim() : sel.value };
+}
+
+// PR-03 signers: one list of names (Templates › PR-03 signers) and the usual person for each role.
+const P3_ROLES = [["prep", "pr03Prep", "Prepared by", "ތައްޔާރުކުރީ"], ["chk", "pr03Chk", "Checked by", "ޗެކްކުރީ"], ["apr", "pr03Apr", "Approved for the agenda by", "އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި"]];
+const p3List = () => { const f = OFF(), L = Array.isArray(f.pr03Names) ? f.pr03Names.slice() : []; P3_ROLES.forEach(([, k]) => { f[k] && !L.includes(f[k]) && L.push(f[k]); }); return L; };
+const p3Default = r => { const f = OFF(); return r === "prep" ? f.pr03Prep || secDefault("eval") : r === "chk" ? f.pr03Chk || "" : f.pr03Apr || ""; };
+function P3CARD(n) {
+  if (!can("templates")) return;
+  const f = OFF(), ta = o("textarea", { rows: 4, dir: "rtl", lang: "dv", class: "dv", placeholder: "One name per line" }); ta.value = p3List().join("\n");
+  const sels = P3_ROLES.map(([r, k]) => S([], ""));
+  const fill = () => { const L = ta.value.split("\n").map(x => x.trim()).filter(Boolean); sels.forEach((sel, i) => { const cur = sel.value || p3Default(P3_ROLES[i][0]); sel.replaceChildren(o("option", { value: "" }, "— none —"), ...L.map(x => o("option", { value: x }, x))); sel.value = L.includes(cur) ? cur : ""; }); };
+  ta.addEventListener("input", fill); fill();
+  n.append(o("div", { class: "card" }, o("h3", {}, "PR-03 signers"), o("p", { class: "muted small" }, "Names for the PR-03 Project summary (one per line) and who is chosen first in every new meeting. A meeting can still pick another name."),
+    o("div", { class: "grid2" }, o("div", { style: { gridColumn: "1/-1" } }, o("label", {}, "Names"), ta), ...P3_ROLES.map(([r, k, en, dv], i) => o("div", {}, o("label", {}, `Default — ${en} (${dv})`), sels[i]))),
+    o("div", { class: "row", style: { marginTop: "10px" } }, btn("Save", () => save(() => { need("templates"); const z = OFF(); z.pr03Names = ta.value.split("\n").map(x => x.trim()).filter(Boolean); P3_ROLES.forEach(([, k], i) => { z[k] = sels[i].value; }); }, "PR-03 signers saved"), "primary small"))));
 }
