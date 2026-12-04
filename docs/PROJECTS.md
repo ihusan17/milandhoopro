@@ -713,3 +713,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Meeting members: tick who is at each meeting (e.g. 3 of 4 evaluators); standing committee members marked Default are ticked first in every new meeting. Secretary picked from a dropdown: list of secretaries and a default for each committee in Office settings, "Other…" to type a name.
 - Evaluation Committee meetings: 3 members at most (the other boxes grey out once 3 are ticked).
 - Meeting rows: one "🔍 Review papers · n/N" button replaces the paper buttons. Review mode shows one paper at a time: the page as it prints, its own details beside it (the page follows each change), missing details filled in place, "Looks good — next" to mark it checked (a later change un-checks it), Print this, and Print all once every paper is checked.
+- Fix: meeting row buttons stay inside their row (the buttons cell is a normal table cell again).

@@ -406,7 +406,7 @@ tr.pcc-cancelled td{opacity:.6}tr.pcc-cancelled td:nth-child(3) b,tr.pcc-cancell
 @media (max-width:700px){.pcc-ag-row{grid-template-columns:26px 1fr}.pcc-ag-row>select,.pcc-ag-row>input{grid-column:2}}
 .pcc-mpick{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 8px;margin:6px 0 10px}
 .pcc-mpick .pcc-mrow{grid-template-columns:auto 150px 1fr auto;align-items:center}.pcc-mpick .pcc-mrow>span[dir]{text-align:start}
-.pcc-macts{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:96px}
+.pcc-macts{vertical-align:middle;min-width:150px;white-space:nowrap}.pcc-macts .btn{display:flex;width:100%;justify-content:center;margin:4px 0}
 .pcc-mv{display:flex;flex-direction:column;gap:6px}.pcc-mv-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--brand) 4%,var(--card))}
 .pcc-mv-row .btn{margin-inline-start:auto}
 input.pcc-ro{background:color-mix(in srgb,var(--line) 35%,transparent);color:var(--fg)}
