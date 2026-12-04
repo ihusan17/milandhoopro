@@ -146,43 +146,32 @@ const rvId = x => x.id;
 const rvChecked = m => { const L = meetPapers(m).L.filter(x => paperOn(x, m)); return [L.filter(x => m.checked && m.checked[x.id]).length, L.length]; };
 function rvEditor(x, m) {
   const F = OFF(), fld = (label, el, hint) => o("div", { class: "pcc-rv-f" }, o("label", {}, label), el, hint ? o("small", { class: "muted" }, hint) : null);
-  const ta = (v, r) => { const t = DVT(v); t.rows = r; return t; }, info = t => o("p", { class: "pcc-rv-info" }, t);
-  const p = x.p;
+  const p = x.p, T = s2 => "Type on the page: " + s2 + ".";
   if (x.key === "inv") {
-    const std = bcInvDefault(m), t = ta(m.invText || std, 6), dt = D(bcInvDate(m)), sg = DVI(m.invSigner || F.headName || ""), st = DVI(m.invSignerTitle || F.headTitleDv || "");
-    return { note: "Changes are kept for this meeting only.", nodes: [fld("Invitation text", t), fld("Letter date", dt), fld("Signed by", sg), fld("Post", st)],
-      read: () => { const v = t.value.trim(); m.invText = v && v !== std ? v : ""; m.invSigner = sg.value.trim() !== (F.headName || "") ? sg.value.trim() : ""; m.invSignerTitle = st.value.trim() !== (F.headTitleDv || "") ? st.value.trim() : ""; m.invDate = dt.value && dt.value !== bcInvDate({ ...m, invDate: "" }) ? dt.value : ""; },
-      reset: () => { t.value = std; } };
+    const dt = D(bcInvDate(m));
+    return { note: T("the invitation text, who signs and the post"), nodes: [fld("Letter date", dt)],
+      read: () => { m.invDate = dt.value && dt.value !== bcInvDate({ ...m, invDate: "" }) ? dt.value : ""; },
+      reset: () => { m.invText = ""; m.invSigner = ""; m.invSignerTitle = ""; } };
   }
   if (x.key === "evrpt") {
-    const std = evRptDefault(p), cur = Object.assign({}, std, p.evRpt || {}), a = ta(cur.intro, 3), b = ta(cur.finds, 7), c = ta(cur.dec, 4), e = ta(cur.extra, 2), dt = D((p.evRpt && p.evRpt.date) || p.evaluation || today());
-    return { note: "Changes are kept for this project only.", nodes: [fld("Report date", dt), fld("ތަޢާރަފް — Introduction", a), fld("ފާހަގަކުރެވުނު ކަންތައްތައް — Findings", b, "One per line"), fld("ނިންމުން — Decision", c), fld("އިތުރު ތަފުސީލު — More details", e)],
-      read: () => { const r = {}; [["intro", a], ["finds", b], ["dec", c], ["extra", e]].forEach(([k, el]) => { const v = el.value.trim(); v && v !== std[k] && (r[k] = v); }); dt.value && dt.value !== (p.evaluation || "") && (r.date = dt.value); p.evRpt = Object.keys(r).length ? r : undefined; },
-      reset: () => { a.value = std.intro; b.value = std.finds; c.value = std.dec; e.value = std.extra; } };
-  }
-  // Agenda item texts of this project at this meeting (PR-05: decision and extra details).
-  const itemFields = keys => { const IT = mItems(m), F2 = [];
-    IT.forEach((it, n) => { if (!p || it.projectId !== p.id || !DEC_TYPES.includes(it.type)) return; const row = meetingData(m).projects[n] || {};
-      keys.forEach(([k, label]) => { const v = k === "note" ? it.note || "" : (it.texts && it.texts[k]) || row[k + "_dv"] || ""; const el = ta(v, k === "note" ? 2 : 4); F2.push({ n, k, el, label: (IT.length > 1 ? `Item ${n + 1} · ` : "") + label }); }); });
-    return F2; };
-  if (x.key === "pr05") {
-    const F2 = itemFields([["decision", "ނިންމުން — Decision"], ["note", "އިތުރު ތަފުސީލު — Extra details"]]);
-    return { note: "The decision is the same text as in the Yaumiyya. Kept for this meeting only.", nodes: F2.map(f => fld(f.label, f.el)), read: () => F2.forEach(f => rvWrite(m, (f.k === "note" ? "note:" : "it:") + f.n + (f.k === "note" ? "" : ":" + f.k), f.el.value)) };
+    const dt = D((p.evRpt && p.evRpt.date) || p.evaluation || today());
+    return { note: T("introduction, findings (one per line), decision and more details"), nodes: [fld("Report date", dt)],
+      read: () => { const r = { ...(p.evRpt || {}) }; dt.value && dt.value !== (p.evaluation || "") ? (r.date = dt.value) : delete r.date; p.evRpt = Object.keys(r).length ? r : undefined; },
+      reset: () => { const r = { ...(p.evRpt || {}) }; ["intro", "finds", "dec", "extra"].forEach(k => delete r[k]); p.evRpt = Object.keys(r).length ? r : undefined; } };
   }
   if (x.key === "pr03") {
     const S0 = m.pr03 || {}, dt = D(S0.date || m.date || today()), a = DVI(S0.prep || secDefault("eval")), b = DVI(S0.chk || F.pr03Chk || ""), c = DVI(S0.apr || F.pr03Apr || "");
-    return { note: "Kept for this meeting; Checked by and Approved by are remembered for the next one.", nodes: [fld("Date", dt), fld("Prepared by (ތައްޔާރުކުރީ)", a), fld("Checked by (ޗެކްކުރީ)", b), fld("Approved for the agenda by (ހުއްދަ ދެއްވި)", c)],
+    return { note: T("the extra details") + " The signers are remembered for the next meeting.", nodes: [fld("Date", dt), fld("Prepared by (ތައްޔާރުކުރީ)", a), fld("Checked by (ޗެކްކުރީ)", b), fld("Approved for the agenda by (ހުއްދަ ދެއްވި)", c)],
       read: () => { m.pr03 = { date: dt.value, prep: a.value.trim(), chk: b.value.trim(), apr: c.value.trim() }; F.pr03Chk = b.value.trim(); F.pr03Apr = c.value.trim(); } };
   }
-  if (x.key === "pr02") {
-    const L = (p.committees.eval || []).filter(y => !y.onLeave), rows = L.map(y => ({ y, des: DVI(y.designationDv || ""), id: I(y.idCard || "", { placeholder: "e.g. A123456", dir: "ltr" }) }));
-    return { note: "One page per member. Saved on this project's Evaluation Committee.", nodes: rows.length ? rows.map(r => o("div", { class: "pcc-rv-mem" }, o("b", { dir: "auto" }, r.y.nameDv || r.y.name), fld("Post", r.des), fld("ID card number", r.id))) : [info("No Evaluation Committee members on this project.")],
-      read: () => rows.forEach(r => { r.y.designationDv = r.des.value.trim(); r.y.idCard = r.id.value.trim(); }) };
-  }
+  const myItems = () => (Array.isArray(m.items) ? m.items : []).filter(it => p && it.projectId === p.id);
+  if (x.key === "pr05") return { note: T("the decision (the same text as in the Yaumiyya) and the extra details"), nodes: [], read: null,
+    reset: () => myItems().forEach(it => { if (it.texts) { delete it.texts.decision; Object.keys(it.texts).length || delete it.texts; } delete it.note; }) };
+  if (x.key === "pr02") return { note: T("each member's post and ID card number (one page per member)") + " Saved on the project's Evaluation Committee.", nodes: [], read: null };
   if (x.key === "yau") {
     const sp = secPick(m.secretary ?? secDefault(m.kind));
-    sp.el.querySelector("select").dataset.rv = "1";
-    return { note: "The wording of each agenda item is changed in the meeting box (✎ Meeting).", nodes: [fld("Secretary (writes the Yaumiyya)", sp.el)], read: () => { m.secretary = sp.read(); } };
+    return { note: T("each agenda item, the papers submitted, what was discussed and the decision"), nodes: [fld("Secretary (writes the Yaumiyya)", sp.el)], read: () => { m.secretary = sp.read(); },
+      reset: () => (Array.isArray(m.items) ? m.items : []).forEach(it => { delete it.texts; }) };
   }
   return { note: x.key === "evform" ? "Made from the bids and the evaluation criteria — change them on the project's Bid evaluation tab." : "Made from the bids, the winning bid and the meeting — nothing to type here.", nodes: [], read: null };
 }
@@ -192,6 +181,8 @@ function rvEditor(x, m) {
 function rvWrite(m, key, text) {
   const t = String(text || "").replace(/ /g, " ").replace(/[ \t]+\n/g, "\n").trim(), [a, b, c] = key.split(":");
   if (a === "inv") { const std = bcInvDefault(m); m.invText = t && t !== std ? t : ""; return; }
+  if (a === "invsg" || a === "invst") { const F = OFF(), k2 = a === "invsg" ? "invSigner" : "invSignerTitle", d0 = a === "invsg" ? F.headName : F.headTitleDv; m[k2] = t && t !== (d0 || "") ? t : ""; return; }
+  if (a === "mem") { const p = prj(Number(b)) || prj(b), y = p && (p.committees.eval || [])[Number(c)], f2 = key.split(":")[3]; if (y && f2) y[f2] = t; return; }
   if (a === "it" || a === "note") {
     if (!Array.isArray(m.items) || !m.items.length) m.items = mItems(m).map(x => ({ ...x }));
     const it = m.items[Number(b)]; if (!it) return;
@@ -246,11 +237,15 @@ async function meetReview(m) {
       if (x.sub && x.sub !== s0) { s0 = x.sub; rows.push(o("div", { class: "pcc-st-sub" }, x.sub)); }
       const n = pagesOf(x), land = PC[x.id] ? PC[x.id].land : !!LAND[x.key], on = isOn(x);
       const pg = o("span", { class: "pg" + (land ? " l" : "") + (n > 1 ? " stack" : "") }, isChk(x) && on ? o("i", { class: "ok" }, "✓") : x.needs.length && on ? o("i", { class: "ms" }, "!") : null);
-      rows.push(o("button", { type: "button", class: "pcc-st-t" + (j === i ? " on" : "") + (on ? "" : " off"), onclick: () => { i = j; show(); } }, pg,
-        o("span", { class: "nm" }, short(x), o("small", {}, !on ? "left out" : x.needs.length ? "needs details" : n ? (n === 1 ? "1 page" : "pages 1–" + n) : "…")))); });
+      const stop = e => e.stopPropagation();
+      const swI = o("input", { type: "checkbox", class: "pcc-sw", checked: on, disabled: !ED, title: on ? "In the set — switch off to leave it out" : "Left out — switch on to put it in the set", onclick: stop, onchange: e => { setOn(x, e.target.checked); show(); } });
+      const ckI = o("input", { type: "checkbox", class: "pcc-st-ck", checked: on && isChk(x), disabled: !on || !!x.needs.length, title: isChk(x) ? "Checked " + fd(m.checked[x.id]) + " — untick if it needs another look" : "Tick when you have checked this paper", onclick: stop, onchange: e => { setChk(x, e.target.checked); if (e.target.checked && j === i) { const n2 = nextOf(i); i = n2 >= 0 ? n2 : i; } show(); } });
+      rows.push(o("div", { class: "pcc-st-t" + (j === i ? " on" : "") + (on ? "" : " off"), role: "button", tabindex: "0", onclick: () => { i = j; show(); } }, pg,
+        o("span", { class: "nm" }, short(x), o("small", {}, !on ? "left out" : x.needs.length ? "needs details" : n ? (n === 1 ? "1 page" : "pages 1–" + n) : "…")),
+        o("span", { class: "pcc-st-ctl" }, o("label", { class: "pcc-st-c1", title: swI.title, onclick: stop }, swI, o("small", {}, "In set")), o("label", { class: "pcc-st-c1", title: ckI.title, onclick: stop }, ckI, o("small", {}, "Checked"))))); });
     thumbs.replaceChildren(...rows); };
   const setZoom = z => { zoom = Math.max(0.5, Math.min(1.8, Math.round(z * 10) / 10)); zl.textContent = Math.round(zoom * 100) + "%"; try { const w = frame.contentWindow, d = frame.contentDocument, sh = d.querySelector(".sheet"); if (sh) d.body.style.setProperty("--z", Math.min(1, (w.innerWidth - 36) / sh.offsetWidth) * zoom); } catch (e) {} };
-  const ED_CSS = `[data-ed]{outline:1px dashed rgba(245,158,11,.6);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
+  const ED_CSS = `[data-ed]:empty{display:inline-block;min-width:90px;min-height:1.2em;vertical-align:middle}[data-ed]{outline:1px dashed rgba(245,158,11,.6);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
   const render = async () => {
     const x = L[i], t = ++tok;
     canvas.querySelector(".pcc-rv-miss")?.remove();
@@ -285,12 +280,11 @@ async function meetReview(m) {
     const { F: NF, links } = needInputs(x.needs);
     const fill = on && (NF.length || links.length) ? o("div", { class: "pcc-rv-need" }, o("b", {}, "▲ Missing"), NF.length ? o("div", { class: "pcc-pp-form" }, NF.map(({ n, el }) => o("label", {}, o("span", {}, n.label), el))) : null,
       NF.length && ED ? btn("Save", () => { try { needSave(NF); } catch (e) { return xt(e.message, "err"); } L = meetPapers(m).L; show(); }, "small primary") : null, needLinks(links, close)) : null;
-    const sw = o("label", { class: "pcc-st-sw" }, o("span", {}, "In the set"), o("input", { type: "checkbox", class: "pcc-sw", checked: on, disabled: !ED, onchange: e => { setOn(x, e.target.checked); show(); } }));
-    const chkB = on && !x.needs.length ? (isChk(x) ? btn("✓ Checked " + fd(m.checked[x.id]).slice(0, 5), () => { setChk(x, false); show(); }, "small pcc-st-ok") : btn("✓ Checked", () => { setChk(x, true); const n2 = nextOf(i); i = n2 >= 0 ? n2 : i; show(); }, "small primary")) : null;
+    const chkB = on && !x.needs.length ? (isChk(x) ? o("span", { class: "pcc-st-okl" }, "✓ Checked " + fd(m.checked[x.id]).slice(0, 5)) : btn("✓ Checked — next ›", () => { setChk(x, true); const n2 = nextOf(i); i = n2 >= 0 ? n2 : i; show(); }, "small primary")) : null;
     insp.replaceChildren(o("h4", {}, x.ic + " " + short(x)), o("p", { class: "pcc-st-pg muted small" }, x.sub ? x.sub : x.obj === m ? "Whole meeting" : ""),
       o("div", { class: "pcc-st-kv" }, rvFacts(x, m).map(([k, v]) => o("div", {}, o("span", {}, k), o("b", /[\u0780-\u07BF]/.test(v) ? { dir: "rtl", lang: "dv" } : {}, v)))),
-      sw, fill, on && cur.nodes.length ? o("div", { class: "pcc-st-fl" }, o("div", { class: "pcc-st-cap" }, "DETAILS"), o("p", { class: "muted small" }, cur.note), ...cur.nodes) : on ? o("p", { class: "muted small", style: { marginTop: "12px" } }, cur.note) : null,
-      o("div", { class: "pcc-st-acts" }, cur.reset && ED && on ? btn("↺ Standard wording", () => { cur.reset(); apply(); }, "small") : null, on && !x.needs.length ? btn("🖨 Print this", async () => { halt = true; await CAP_Q; halt = false; PDF_MARK = () => paperMark(x); Promise.resolve(x.run()).catch(e => xt(e.message, "err")).finally(() => { PDF_MARK = null; }); }, "small") : null, chkB));
+      fill, on ? o("div", { class: "pcc-st-note" + (/^Type on the page/.test(cur.note) ? " ed" : "") }, cur.note) : null, on && cur.nodes.length ? o("div", { class: "pcc-st-fl" }, o("div", { class: "pcc-st-cap" }, "DETAILS"), ...cur.nodes) : null,
+      o("div", { class: "pcc-st-acts" }, cur.reset && ED && on ? btn("↺ Standard wording", async () => { if (!(await jt("Put back the standard wording of this paper? Text typed on it is replaced.", "Put back"))) return; save(() => { need("pdocs"); cur.reset(); }); isChk(x) && setChk(x, false); L = meetPapers(m).L; show(); }, "small") : null, on && !x.needs.length ? btn("🖨 Print this", async () => { halt = true; await CAP_Q; halt = false; PDF_MARK = () => paperMark(x); Promise.resolve(x.run()).catch(e => xt(e.message, "err")).finally(() => { PDF_MARK = null; }); }, "small") : null, chkB));
     insp.querySelectorAll(".pcc-st-fl input,.pcc-st-fl textarea,.pcc-st-fl select").forEach(el => { el.disabled = el.disabled || !ED; const ev = () => { clearTimeout(tmr); tmr = setTimeout(apply, 650); }; el.addEventListener("input", ev); el.addEventListener("change", ev); });
     hdBtns.replaceChildren(btn("‹ Prev", () => { i = Math.max(0, i - 1); show(); }, "small"), btn("Next ›", () => { i = Math.min(L.length - 1, i + 1); show(); }, "small"), btn("🖨 Print all", printAll, "small primary"), btn("✕", () => close(), "small ghost pcc-st-x"));
     drawThumbs(); drawHead(); render();

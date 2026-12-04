@@ -24,7 +24,7 @@ async function bcInvPdf(m, view = true) {
   <p class="tx" data-ed="inv">${E(text).replace(/\(?[A-Za-z0-9][A-Za-z0-9()\/.\-·:,]*[A-Za-z0-9)]|\d/g, x => `<bdi dir="ltr">${x}</bdi>`)}</p>${projT}
   <p class="cl">އިޙްތިރާމް ޤަބޫލުކުރެއްވުން އެދެމެވެ.</p>
   <div class="dt"><div>${E(hijri(d))}</div><div>${E(dvDate(d))}</div></div>
-  <div class="sg"><div class="kh">ޚާދިމްކުމް</div><div class="sp"></div><b>${E(m.invSigner || F.headName || "")}</b><span>${E(m.invSignerTitle || F.headTitleDv || "")}</span></div>
+  <div class="sg"><div class="kh">ޚާދިމްކުމް</div><div class="sp"></div><b data-ed="invsg">${E(m.invSigner || F.headName || "")}</b><span data-ed="invst">${E(m.invSignerTitle || F.headTitleDv || "")}</span></div>
   <table class="at split"><thead><tr><th rowspan="2" style="width:24px">#</th><th rowspan="2">ނަން</th><th rowspan="2">މަޤާމް</th><th rowspan="2" style="width:70px">ތާރީޚް</th><th colspan="2">ޖަލްސާއަށް ދެންނެވި</th><th colspan="2">ޖަލްސާއަށް ޙާޟިރުވި</th></tr>
   <tr><th style="width:72px">ސޮއި</th><th style="width:48px">ގަޑި</th><th style="width:72px">ސޮއި</th><th style="width:48px">ގަޑި</th></tr></thead><tbody>${rows}</tbody></table>`;
   const css = `.lh{margin:-11mm -11mm 0}.lh img{width:100%;display:block}
@@ -256,8 +256,8 @@ function pr02Pdf(p, view = true) {
   <tr><th>ބީލަން/މަޝްރޫޢު ނަންބަރު:</th><td><bdi dir="ltr" class="en">${E(p.ref || "")}</bdi></td><th>އިޢުލާނު ނަންބަރު:</th><td><bdi dir="ltr" class="en">${E(p.advertNo || "")}</bdi></td></tr></table>
   <div class="dc"><b class="u">އިޤުރާރު:</b><p>${ltr(PR02_INTRO)}</p><ul>${PR02_POINTS.map((t, i) => `<li>${ltr(t)}${i === PR02_POINTS.length - 1 ? `<ul class="o">${PR02_SUB.map(x => `<li>${ltr(x)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul></div>
   <table class="pt2 mb"><tr><td colspan="2" class="g"><b>އިވެލުއޭޓް ކުރާ މެންބަރުގެ:</b></td></tr>
-  <tr><td>ނަން: ${E(noTitle(m.nameDv || m.name || ""))}</td><td>އައި.ޑީ ކާޑު ނަންބަރު: <bdi dir="ltr" class="en">${E(m.idCard || "")}</bdi></td></tr>
-  <tr><td>އޮފީސް: ${E(off(m))}</td><td>މަޤާމު: ${E(m.designationDv || m.designation || "")}</td></tr>
+  <tr><td>ނަން: ${E(noTitle(m.nameDv || m.name || ""))}</td><td>އައި.ޑީ ކާޑު ނަންބަރު: <bdi dir="ltr" class="en" data-ed="mem:${p.id}:${p.committees.eval.indexOf(m)}:idCard">${E(m.idCard || "")}</bdi></td></tr>
+  <tr><td>އޮފީސް: ${E(off(m))}</td><td>މަޤާމު: <span data-ed="mem:${p.id}:${p.committees.eval.indexOf(m)}:designationDv">${E(m.designationDv || m.designation || "")}</span></td></tr>
   <tr><td>ސޮއި:</td><td>ތާރީޚު: ${E(dvDate(dt))}</td></tr></table>`);
   const foot = `<div class="tag">PR-02</div><div class="ft yft"><span class="pn">ސަފުހާ <b class="pi"></b> - <b class="pt"></b></span><span class="ft2">ބީލަން/މަޝްރޫޢޫ އިވެލުއޭޓްކުރާ ފަރާތުގެ އިޤުރާރު</span></div>`;
   const css = `body{color:#000}.sheet{padding:11mm 11mm 0}
