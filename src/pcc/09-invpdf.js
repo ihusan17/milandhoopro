@@ -297,7 +297,7 @@ async function pr03Pdf(m, view = true, quiet = false, pid = null) {
     <tr><th>ފަންޑިންގ އެޖެންސީ:</th><td colspan="5">${E(p.funding || F.shortDv || F.officeDv || "")}</td></tr>
     <tr><th>މަސައްކަތުގެ ސްކޯޕް (ތަފުސީލުކޮށް):</th><td colspan="5">${E(d.scope_dv || p.nameDv || "")}</td></tr>
     <tr><th>ހަމަޖެހިފައިވާ ޖުމުލަ ބަޖެޓް:</th><td colspan="2">${L(dash(est == null ? "" : ht(est)))}</td><th>ލަފާ ކުރެވޭ ޚަރަދު:</th><td colspan="2">${L(dash(est == null ? "" : ht(est)))}</td></tr>
-    </table><table class="ps yr"><colgroup><col style="width:23%"><col style="width:27%"><col style="width:9%"><col style="width:16%"><col style="width:9%"><col style="width:16%"></colgroup><tr>${yrs.map(([Y, v]) => `<th>${Y}:</th><td>${L(v)}</td>`).join("")}</tr></table>
+    </table><table class="ps yr"><colgroup>${"<col style=\"width:8%\"><col style=\"width:25.33%\">".repeat(3)}</colgroup><tr>${yrs.map(([Y, v]) => `<th>${Y}:</th><td>${L(v)}</td>`).join("")}</tr></table>
     <table class="ps"><colgroup><col style="width:23%"><col style="width:27%"><col style="width:22%"><col style="width:28%"></colgroup>
     <tr><th>އިޢުލާނު ކުރެވުނު އަދަދު:</th><td>${L(d.iulaan_count || "01")}</td><th>އިޢުލާނު ކުރެވުނު ތާރީޚު:</th><td>${E(dvDate(p.advertised) || "-")}</td></tr>
     <tr><th>ޝައުގުވެރިކަން ފާޅުކުރި އަދަދު:</th><td>${L(String(d.registered_count || 0).padStart(2, "0"))}</td><th>ބީލަން ހުށަހެޅި އަދަދު:</th><td>${L(String(B.length).padStart(2, "0"))}</td></tr>
