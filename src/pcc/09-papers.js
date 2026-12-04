@@ -154,15 +154,13 @@ function rvEditor(x, m) {
       reset: () => { m.invText = ""; m.invSigner = ""; m.invSignerTitle = ""; } };
   }
   if (x.key === "evrpt") {
-    const dt = D((p.evRpt && p.evRpt.date) || p.evaluation || today());
-    return { note: T("introduction, findings (one per line), decision and more details"), nodes: [fld("Report date", dt)],
-      read: () => { const r = { ...(p.evRpt || {}) }; dt.value && dt.value !== (p.evaluation || "") ? (r.date = dt.value) : delete r.date; p.evRpt = Object.keys(r).length ? r : undefined; },
+    return { note: T("introduction, findings (one per line), decision and more details") + " The date is the evaluation date.", nodes: [], read: null,
       reset: () => { const r = { ...(p.evRpt || {}) }; ["intro", "finds", "dec", "extra"].forEach(k => delete r[k]); p.evRpt = Object.keys(r).length ? r : undefined; } };
   }
   if (x.key === "pr03") {
-    const S0 = m.pr03 || {}, dt = D(S0.date || m.date || today()), a = DVI(S0.prep || secDefault("eval")), b = DVI(S0.chk || F.pr03Chk || ""), c = DVI(S0.apr || F.pr03Apr || "");
-    return { note: T("the extra details") + " The signers are remembered for the next meeting.", nodes: [fld("Date", dt), fld("Prepared by (ތައްޔާރުކުރީ)", a), fld("Checked by (ޗެކްކުރީ)", b), fld("Approved for the agenda by (ހުއްދަ ދެއްވި)", c)],
-      read: () => { m.pr03 = { date: dt.value, prep: a.value.trim(), chk: b.value.trim(), apr: c.value.trim() }; F.pr03Chk = b.value.trim(); F.pr03Apr = c.value.trim(); } };
+    const S0 = m.pr03 || {}, a = DVI(S0.prep || secDefault("eval")), b = DVI(S0.chk || F.pr03Chk || ""), c = DVI(S0.apr || F.pr03Apr || "");
+    return { note: T("the extra details") + " The date is the evaluation date. The signers are remembered for the next meeting.", nodes: [fld("Prepared by (ތައްޔާރުކުރީ)", a), fld("Checked by (ޗެކްކުރީ)", b), fld("Approved for the agenda by (ހުއްދަ ދެއްވި)", c)],
+      read: () => { m.pr03 = { prep: a.value.trim(), chk: b.value.trim(), apr: c.value.trim() }; F.pr03Chk = b.value.trim(); F.pr03Apr = c.value.trim(); } };
   }
   const myItems = () => (Array.isArray(m.items) ? m.items : []).filter(it => p && it.projectId === p.id);
   if (x.key === "pr05") return { note: T("the decision (the same text as in the Yaumiyya) and the extra details"), nodes: [], read: null,
@@ -215,7 +213,7 @@ async function meetReview(m) {
   if (!mItems(m).length) return xt("Add the projects of this meeting first", "err");
   const ED = can("pdocs");
   let L = meetPapers(m).L, tok = 0, tmr = null, zoom = 1, cur = null, halt = false;
-  if (!m.pr03 && ED && L.some(x => x.key === "pr03")) save(() => { m.pr03 = { date: m.date || today(), prep: secDefault("eval"), chk: OFF().pr03Chk || "", apr: OFF().pr03Apr || "" }; });
+  if (!m.pr03 && ED && L.some(x => x.key === "pr03")) save(() => { m.pr03 = { prep: secDefault("eval"), chk: OFF().pr03Chk || "", apr: OFF().pr03Apr || "" }; });
   const isOn = x => paperOn(x, m), isChk = x => !!(m.checked && m.checked[x.id]);
   let i = L.findIndex(x => isOn(x) && !isChk(x)); if (i < 0) i = 0;
   // Pages of each paper (count and orientation), worked out in the background for the thumbnails.

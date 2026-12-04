@@ -177,7 +177,7 @@ function evRptDefault(p) {
 async function evRptPdf(p, view = true) {
   const F = OFF(), E = pdfEsc, std = evRptDefault(p), T = Object.assign({}, std, p.evRpt || {}), mem = (p.committees.eval || []).filter(m => !m.onLeave);
   const ltr = s2 => E(s2).replace(/[-–]?\/?\(?[A-Za-z0-9%][A-Za-z0-9()\/.\-·:,%]*[A-Za-z0-9)%]|\d/g, x => `<bdi dir="ltr">${x}</bdi>`);
-  const dt = (p.evRpt && p.evRpt.date) || p.evaluation || today(), dsh = iso => iso ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "";
+  const dt = p.evaluation || (p.evRpt && p.evRpt.date) || today(), dsh = iso => iso ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "";
   const body = `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div><div class="ttl">ބިޑް އިވެލުއޭޝަން ރިޕޯޓް</div></div>
   <table class="er"><tr><th>ތާރީޚް:</th><td><bdi dir="ltr">${dsh(dt)}</bdi></td></tr><tr><th>މަޝްރޫޢުގެ ނަން:</th><td>${E(p.nameDv || p.name || "")}</td></tr>
   <tr><th>މަޝްރޫޢު ނަންބަރު:</th><td><bdi dir="ltr" class="en">${E(p.ref || "")}</bdi></td></tr><tr><th>ޚަރަދުވާނޭކަމަށް އަންދާސާކޮށްފައިވާ އަގު:</th><td><bdi dir="ltr">${p.estimate == null ? "-" : E(ht(p.estimate))}</bdi></td></tr>
@@ -196,13 +196,13 @@ async function evRptPdf(p, view = true) {
 async function evRptOpen(p) {
   const std = evRptDefault(p), cur = Object.assign({}, std, p.evRpt || {}), ed = can("pdocs");
   const ta = (v, r) => { const t = DVT(v); t.rows = r; t.style.width = "100%"; return t; };
-  const a = ta(cur.intro, 2), b = ta(cur.finds, 7), c = ta(cur.dec, 4), e = ta(cur.extra, 2), dt = D((p.evRpt && p.evRpt.date) || p.evaluation || today());
-  const go = await Mt("Bid Evaluation Report — " + p.ref, [o("p", { class: "muted small" }, "Written from the bids (disqualified bids with their reasons, the highest points). Change any text for this project if needed; findings: one per line."),
-    o("label", {}, "Date"), dt, o("label", {}, "ތަޢާރަފް"), a, o("label", {}, "ފާހަގަކުރެވުނު އަދި ނިންމުނު ކަންތައްތައް"), b, o("label", {}, "ނިންމުން"), c, o("label", {}, "އިތުރު ތަފުސީލު"), e,
+  const a = ta(cur.intro, 2), b = ta(cur.finds, 7), c = ta(cur.dec, 4), e = ta(cur.extra, 2);
+  const go = await Mt("Bid Evaluation Report — " + p.ref, [o("p", { class: "muted small" }, "Written from the bids (disqualified bids with their reasons, the highest points). Change any text for this project if needed; findings: one per line. The date is the evaluation date."),
+    o("label", {}, "ތަޢާރަފް"), a, o("label", {}, "ފާހަގަކުރެވުނު އަދި ނިންމުނު ކަންތައްތައް"), b, o("label", {}, "ނިންމުން"), c, o("label", {}, "އިތުރު ތަފުސީލު"), e,
     o("div", { style: { marginTop: "6px" } }, btn("↺ Standard wording", () => { a.value = std.intro; b.value = std.finds; c.value = std.dec; e.value = std.extra; }, "small"))],
     [{ label: "Cancel", value: false }, { label: "👁 View report", value: true, primary: true }]);
   if (!go) return;
-  if (ed) save(() => { const r = {}; [["intro", a], ["finds", b], ["dec", c], ["extra", e]].forEach(([k, el]) => { const v = el.value.trim(); v && v !== std[k] && (r[k] = v); }); dt.value && dt.value !== (p.evaluation || "") && (r.date = dt.value); p.evRpt = Object.keys(r).length ? r : undefined; });
+  if (ed) save(() => { const r = {}; [["intro", a], ["finds", b], ["dec", c], ["extra", e]].forEach(([k, el]) => { const v = el.value.trim(); v && v !== std[k] && (r[k] = v); }); p.evRpt = Object.keys(r).length ? r : undefined; });
   evRptPdf(p, true).catch(x => xt(x.message, "err"));
 }
 
@@ -278,10 +278,10 @@ function pr02Pdf(p, view = true) {
 async function pr03Pdf(m, view = true, quiet = false, pid = null) {
   const F = OFF(), E = pdfEsc, d0 = meetingData(m), EV = m.kind === "eval", rows = (d0.projects || []).filter(r => EV || isDec(r)).filter(onlyP(pid));
   if (!rows.length) return xt(EV ? "This meeting has no project" : "This meeting has no award, variation or time extension item", "err");
-  const S0 = m.pr03 || {}, prep = DVI(S0.prep || secDefault("eval")), chk = DVI(S0.chk || F.pr03Chk || ""), apr = DVI(S0.apr || F.pr03Apr || ""), dt = D(S0.date || m.date || today());
+  const S0 = m.pr03 || {}, prep = DVI(S0.prep || secDefault("eval")), chk = DVI(S0.chk || F.pr03Chk || ""), apr = DVI(S0.apr || F.pr03Apr || "");
   if (!(quiet && m.pr03)) {
-    if (!(await form("PR-03 Project summary — " + (m.ref || ""), [["Date", dt], ["Prepared by (ތައްޔާރުކުރީ)", prep], ["Checked by (ޗެކްކުރީ)", chk], ["Approved for the agenda by (އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި)", apr]], { top: kbToggle() }))) return;
-    save(() => { m.pr03 = { date: dt.value, prep: prep.value.trim(), chk: chk.value.trim(), apr: apr.value.trim() }; F.pr03Chk = chk.value.trim(); F.pr03Apr = apr.value.trim(); });
+    if (!(await form("PR-03 Project summary — " + (m.ref || ""), [["Prepared by (ތައްޔާރުކުރީ)", prep], ["Checked by (ޗެކްކުރީ)", chk], ["Approved for the agenda by (އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި)", apr]], { top: kbToggle() }))) return;
+    save(() => { m.pr03 = { prep: prep.value.trim(), chk: chk.value.trim(), apr: apr.value.trim() }; F.pr03Chk = chk.value.trim(); F.pr03Apr = apr.value.trim(); });
   }
   const S = m.pr03, seq = d0.meeting_seq || "", dsh = iso => isISO(iso) ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "-";
   const L = v => `<bdi dir="ltr">${E(v)}</bdi>`, dash = v => v === "" || v == null ? "-" : v;
@@ -291,7 +291,7 @@ async function pr03Pdf(m, view = true, quiet = false, pid = null) {
     const yrs = [y, y + 1, y + 2].map(Y => [Y, Y === y && est != null ? ht(est) : "-"]);
     return `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div><div class="ttl">މައްސަލައިގެ ޚުލާޞާ ކަރުދާސް</div><div class="t2">ޕްރޮޖެކްޓް ޚުލާޞާ ${E(y)}</div></div>
     <table class="ps"><colgroup><col style="width:23%"><col style="width:9%"><col style="width:18%"><col style="width:16%"><col style="width:9%"><col style="width:25%"></colgroup>
-    <tr><th>ޖަލްސާ ނަންބަރު:</th><td colspan="2" class="c">${L(EV ? (bm ? Number(bm.seq) || bm.seq : "") : Number(seq) || seq)}</td><th>އެޖެންޑާ ނަންބަރު:</th><td class="c">${L(EV ? (bm && bm.no ? String(bm.no).padStart(2, "0") : "") : String(r.no).padStart(2, "0"))}</td><td>ތާރީޚު: ${L(dsh(S.date))}</td></tr>
+    <tr><th>ޖަލްސާ ނަންބަރު:</th><td colspan="2" class="c">${L(EV ? (bm ? Number(bm.seq) || bm.seq : "") : Number(seq) || seq)}</td><th>އެޖެންޑާ ނަންބަރު:</th><td class="c">${L(EV ? (bm && bm.no ? String(bm.no).padStart(2, "0") : "") : String(r.no).padStart(2, "0"))}</td><td>ތާރީޚު: ${L(dsh(p.evaluation || S.date || (EV ? m.date : "")))}</td></tr>
     <tr class="tall"><th>ޕްރޮޖެކްޓް ނަންބަރު:</th><td colspan="2" class="en">${L(p.ref || "")}</td><th>ޕްރޮޖެކްޓުގެ ނަން:</th><td colspan="2">${E(p.nameDv || p.name || "")}</td></tr>
     <tr><th>ކްލަޔަންޓްގެ ނަން:</th><td colspan="5">${E(F.shortDv || F.officeDv || "")}</td></tr>
     <tr><th>ފަންޑިންގ އެޖެންސީ:</th><td colspan="5">${E(p.funding || F.shortDv || F.officeDv || "")}</td></tr>

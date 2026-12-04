@@ -722,3 +722,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Studio: "In set" and "Checked" next to each paper in the left list; the right panel keeps only fields that are not on the page (dates, signers, secretary); texts are typed on the page only (PR-02 post / ID card and the invitation signer added); wider panels.
 - Studio: left list shows only the In-set switch beside each paper; Checked is back on the right.
 - Meeting box renamed "Meeting" / "New meeting", opens at the same size as the papers studio, with ✎ Meeting / 🔍 Papers tabs in both (Papers saves the meeting first).
+- Evaluation report and PR-03 take their date from the evaluation date (no date box).
