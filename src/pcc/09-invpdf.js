@@ -16,7 +16,7 @@ async function bcInvPdf(m, view = true) {
   if (F.letterhead) { try { lh = await u8DataUrl(await fget(F.letterhead), "image/png"); } catch (e) {} }
   const text = m.invText || bcInvDefault(m), d = bcInvDate(m);
   const projT = IT.length > 1 ? `<table class="pj"><thead><tr><th style="width:26px">#</th><th>މަސައްކަތް</th><th style="width:190px">އިޢުލާން</th></tr></thead><tbody>${IT.map((it, i) => { const p = prj(it.projectId) || {}; return `<tr><td class="n">${i + 1}</td><td>${E(p.nameDv || p.name || "")}</td><td><span dir="ltr">${E(p.advertNo || p.ref || "")}</span></td></tr>`; }).join("")}</tbody></table>` : "";
-  const rows = (mem.length ? mem : [{}, {}, {}]).map((x, i) => `<tr><td class="n">${i + 1}</td><td>${E(noTitle(x.nameDv || x.name || ""))}</td><td>${E(x.designationDv || x.designation || "")}</td><td></td>${x.onLeave ? `<td colspan="2" class="lv">${E(x.leaveText || LEAVE_TEXTS[0])}</td><td colspan="2" class="lv">${E(x.leaveText || LEAVE_TEXTS[0])}</td>` : "<td></td><td></td><td></td><td></td>"}</tr>`).join("");
+  const rows = (mem.length ? mem : [{}, {}, {}]).map((x, i) => `<tr><td class="n">${i + 1}</td><td>${E(x.nameDv || x.name ? withTitle(x) : "")}</td><td>${E(x.designationDv || x.designation || "")}</td><td></td>${x.onLeave ? `<td colspan="2" class="lv">${E(x.leaveText || LEAVE_TEXTS[0])}</td><td colspan="2" class="lv">${E(x.leaveText || LEAVE_TEXTS[0])}</td>` : "<td></td><td></td><td></td><td></td>"}</tr>`).join("");
   const body = `<div class="lh first"><img src="${lh}" alt=""></div>
   <div class="no"><span>ނަމްބަރު:</span> <b dir="ltr">${E(m.ref || "")}</b></div>
   <div class="to">ބިޑް ކޮމެޓީގެ މެންބަރުންނަށް.</div>

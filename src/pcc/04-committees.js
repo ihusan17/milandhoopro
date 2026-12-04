@@ -16,10 +16,25 @@ const copyMembers = L2 => (L2 || []).map(m => ({ ...JSON.parse(JSON.stringify(m)
 
 // One member as template data (used by projects and meetings).
 // Name without the honorific (އަލްފާޟިލް / އަލްފާޟިލާ / ޖަނާބު) for minutes and lists.
-const noTitle = s => String(s || "").replace(/^\s*(?:(?:އަލްފާޟިލް|އަލްފާޟިލާ|ޖަނާބު|ފަޟީލަތުލް|Mr\.?|Ms\.?|Mrs\.?)\s+)+/, "");
+const TITLE_RE = /^\s*((?:(?:އަލްފާޟިލް|އަލްފާޟިލާ|ޖަނާބު|ފަޟީލަތުލް|ޑރ\.?|Mr\.?|Ms\.?|Mrs\.?|Dr\.?)\s+)+)/;
+const noTitle = s => String(s || "").replace(TITLE_RE, "");
+// Titles are kept apart from the name (Templates › Standing committees › Title). Only the invitation prints them.
+const TITLES_DV = ["އަލްފާޟިލް", "އަލްފާޟިލާ", "ޑރ.", "ޖަނާބު"];
+const titleOf = m => (m && (m.titleDv || ((String(m.nameDv || "").match(TITLE_RE) || [])[1] || "").trim())) || "";
+const withTitle = m => [titleOf(m), noTitle(m.nameDv || m.name || "")].filter(Boolean).join(" ");
+// One time: names typed with a title ("އަލްފާޟިލް އަޙްމަދު …") are split into title + name, on the standing
+// committees, every project's committees and every meeting's members (so they still match each other).
+function splitTitles(z) {
+  if ((z.titlesV || 0) >= 1) return false;
+  const fix = L => (Array.isArray(L) ? L : []).forEach(m => { const t = ((String(m.nameDv || "").match(TITLE_RE) || [])[1] || "").trim(); if (t) { m.titleDv = m.titleDv || t; m.nameDv = noTitle(m.nameDv); } });
+  const st = z.standing || {}; fix(st.bid); fix(st.eval);
+  (z.projects || PRJ() || []).forEach(p => { p.committees && (fix(p.committees.bid), fix(p.committees.eval)); });
+  (z.meetings || []).forEach(m => fix(m.members));
+  z.titlesV = 1; return true;
+}
 function memberData(m, i) {
   const leave = !!m.onLeave, lt = m.leaveText || LEAVE_TEXTS[0];
-  return { no: i + 1, member_no: i + 1, member_name: m.name || m.nameDv || "", member_name_dv: m.nameDv || m.name || "", member_short_dv: noTitle(m.nameDv || m.name || ""), member_id_card: m.idCard || "", member_office_dv: m.officeDv || OFF().memberOfficeDv, member_designation: m.designation || "", member_designation_dv: m.designationDv || m.designation || "", member_role: m.role || "Member", member_role_dv: ROLEDV[m.role || "Member"] || "",
+  return { no: i + 1, member_no: i + 1, member_name: m.name || m.nameDv || "", member_name_dv: m.nameDv || m.name || "", member_short_dv: noTitle(m.nameDv || m.name || ""), member_title_dv: titleOf(m), member_full_dv: withTitle(m), member_id_card: m.idCard || "", member_office_dv: m.officeDv || OFF().memberOfficeDv, member_designation: m.designation || "", member_designation_dv: m.designationDv || m.designation || "", member_role: m.role || "Member", member_role_dv: ROLEDV[m.role || "Member"] || "",
     on_leave: leave ? "Yes" : "", leave_text: leave ? lt : "", leave: leave ? "⟦L⟧" + lt : "", absent_mark: leave ? "⟦G⟧-" : "", present: leave ? "" : "✓", __leave: leave };
 }
 
@@ -109,13 +124,13 @@ function STANDCARD(n) {
   if (!can("templates")) return;
   const st = STAND();
   n.append(o("div", { class: "card" }, o("h3", {}, "Standing committees"), o("p", { class: "muted small" }, "The council's usual committees. Tick Default for the members ticked first in every new meeting (e.g. the 3 usual evaluators). New projects start with these members, and “Use the standing committee” copies them into a project. Mark members on leave per project or per meeting."),
-    ...[["bid", "Bid Committee"], ["eval", "Evaluation Committee"]].map(([k, l]) => o("div", { style: { marginTop: "12px" } }, o("h4", {}, l), (st[k] || []).length ? tbl(["#", "Name", "Designation", "Role", "In new meetings", ""], st[k].map((m, i) => o("tr", {}, o("td", {}, i + 1), o("td", { dir: "rtl", lang: "dv" }, m.nameDv || m.name, m.name && m.nameDv ? o("div", { class: "muted small", dir: "ltr" }, m.name) : null), o("td", { dir: "rtl", lang: "dv" }, m.designationDv || m.designation), o("td", {}, m.role || "Member"), o("td", {}, o("label", { class: "pcc-chk", title: "Ticked first when a new meeting is made (when nobody is marked, everyone is ticked)" }, o("input", { type: "checkbox", checked: !!m.def, onchange: e => save(() => { need("templates"); m.def = e.target.checked; }, e.target.checked ? "Ticked in new meetings" : "Not ticked in new meetings") }), " Default")), o("td", { class: "pcc-acts" }, btn("Edit", () => standEdit(k, m), "small"), btn("↑", () => save(() => { i && st[k].splice(i - 1, 0, st[k].splice(i, 1)[0]); }), "small"), btn("Remove", () => save(() => { st[k].splice(i, 1); }, "Removed"), "small"))))) : o("p", { class: "muted" }, "No members."),
+    ...[["bid", "Bid Committee"], ["eval", "Evaluation Committee"]].map(([k, l]) => o("div", { style: { marginTop: "12px" } }, o("h4", {}, l), (st[k] || []).length ? tbl(["#", "Title", "Name", "Designation", "Role", "In new meetings", ""], st[k].map((m, i) => o("tr", {}, o("td", {}, i + 1), o("td", { dir: "rtl", lang: "dv", class: "nowrap" }, titleOf(m) || o("span", { class: "muted" }, "—")), o("td", { dir: "rtl", lang: "dv" }, noTitle(m.nameDv || m.name), m.name && m.nameDv ? o("div", { class: "muted small", dir: "ltr" }, m.name) : null), o("td", { dir: "rtl", lang: "dv" }, m.designationDv || m.designation), o("td", {}, m.role || "Member"), o("td", {}, o("label", { class: "pcc-chk", title: "Ticked first when a new meeting is made (when nobody is marked, everyone is ticked)" }, o("input", { type: "checkbox", checked: !!m.def, onchange: e => save(() => { need("templates"); m.def = e.target.checked; }, e.target.checked ? "Ticked in new meetings" : "Not ticked in new meetings") }), " Default")), o("td", { class: "pcc-acts" }, btn("Edit", () => standEdit(k, m), "small"), btn("↑", () => save(() => { i && st[k].splice(i - 1, 0, st[k].splice(i, 1)[0]); }), "small"), btn("Remove", () => save(() => { st[k].splice(i, 1); }, "Removed"), "small"))))) : o("p", { class: "muted" }, "No members."),
       o("div", { class: "row", style: { gap: "8px", marginTop: "8px" } }, btn("Add member", () => standEdit(k, null), "small"), btn(`Copy into every project without ${l} members`, () => save(() => { let c = 0; PRJ().forEach(p => { if (!(p.committees[k] || []).length && (st[k] || []).length) { p.committees[k] = copyMembers(st[k]); audit(p, l + " set from the standing committee"); c++; } }); xt(c + " project" + (c === 1 ? "" : "s") + " updated"); }), "small"))))));
 }
 async function standEdit(k, m) {
-  const x = m || {}, nameDv = DVI(x.nameDv), name = I(x.name), desDv = DVI(x.designationDv), des = I(x.designation), idc = I(x.idCard || "", { placeholder: "e.g. A123456" }), off = DVI(x.officeDv || ""), role = S(["Chair", "Member", "Secretary"], x.role || "Member");
-  if (!(await form((m ? "Edit" : "Add") + " standing " + (k === "bid" ? "Bid" : "Evaluation") + " Committee member", [["Name (Dhivehi)", nameDv], ["Name (English)", name], ["Designation (Dhivehi)", desDv], ["Designation (English)", des], ["ID card number", idc], ["Office (Dhivehi) — empty: the default in Office settings", off], ["Role", role]], { top: kbToggle(), check: () => { if (!nameDv.value.trim() && !name.value.trim()) throw err("Type the name"); } }))) return;
-  const v = { nameDv: nameDv.value.trim(), name: name.value.trim(), designationDv: desDv.value.trim(), designation: des.value.trim(), idCard: idc.value.trim(), officeDv: off.value.trim(), role: role.value };
+  const x = m || {}, ttl = DVI(titleOf(x), { list: "pcc-titles", placeholder: "e.g. އަލްފާޟިލް" }), nameDv = DVI(noTitle(x.nameDv)), name = I(x.name), desDv = DVI(x.designationDv), des = I(x.designation), idc = I(x.idCard || "", { placeholder: "e.g. A123456" }), off = DVI(x.officeDv || ""), role = S(["Chair", "Member", "Secretary"], x.role || "Member");
+  if (!(await form((m ? "Edit" : "Add") + " standing " + (k === "bid" ? "Bid" : "Evaluation") + " Committee member", [["Title (Dhivehi) — printed on the invitation only", ttl], ["Name (Dhivehi) — without the title", nameDv], ["Name (English)", name], o("datalist", { id: "pcc-titles" }, TITLES_DV.map(t => o("option", { value: t }))), ["Designation (Dhivehi)", desDv], ["Designation (English)", des], ["ID card number", idc], ["Office (Dhivehi) — empty: the default in Office settings", off], ["Role", role]], { top: kbToggle(), check: () => { if (!nameDv.value.trim() && !name.value.trim()) throw err("Type the name"); } }))) return;
+  const typed = nameDv.value.trim(), tFound = ((typed.match(TITLE_RE) || [])[1] || "").trim(), v = { titleDv: ttl.value.trim() || tFound, nameDv: noTitle(typed), name: name.value.trim(), designationDv: desDv.value.trim(), designation: des.value.trim(), idCard: idc.value.trim(), officeDv: off.value.trim(), role: role.value };
   // Projects keep their own copy of the members: offer to change this member in every project that lists them.
   const same = y => (x.nameDv && y.nameDv === x.nameDv) || (!x.nameDv && x.name && y.name === x.name);
   const hits = m ? PRJ().filter(p => (p.committees && p.committees[k] || []).some(same)) : [];
