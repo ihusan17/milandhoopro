@@ -716,3 +716,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Fix: meeting row buttons stay inside their row (the buttons cell is a normal table cell again).
 - Agenda wording moved from the Committee meetings page to the Templates page (next to Office settings).
 - Removed the Documents page (Projects › Workspace); uploaded files stay on each project's Files tab, old links go to the Projects overview.
+- Bid Committee meeting papers follow the meeting: award → PR-02, evaluation form, evaluation report, PR-03 per project + one invitation, one Yaumiyya, PR-05 and PR-12 per project; variation / time extension → PR-03, Yaumiyya, PR-05 (decision sheet). Tick boxes in Review papers choose what is in the set ("Use these ticks for all meetings" saves the choice); texts can be typed on the page itself (invitation, Yaumiyya items, PR-05 decision / extra details, PR-03 extra details, evaluation report).

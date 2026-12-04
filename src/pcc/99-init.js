@@ -102,7 +102,7 @@ window.__pcc = {
 function ROUTE_PROJECTS(n, [sub, a, b]) {
   migrate();
   if (sub === "meetings") return MEETPAGE(n, [a, b]);
-  if (sub === "documents") return nav("#/projects"); // the Documents page was removed (papers are made in the portal)
+  if (sub === "documents") return DOCSPAGE(n);
   if (sub === "templates") { if (!can("templates")) return K.Fa.projects && OVERVIEW(n, ""); TPLPAGE(n); REFSET(n); STANDCARD(n); return; }
   if (sub === "cheatsheet") return CHEAT(n);
   OVERVIEW(n, sub);

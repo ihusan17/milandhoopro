@@ -21,7 +21,7 @@ async function bcInvPdf(m, view = true) {
   <div class="no"><span>ނަމްބަރު:</span> <b dir="ltr">${E(m.ref || "")}</b></div>
   <div class="to">ބިޑް ކޮމެޓީގެ މެންބަރުންނަށް.</div>
   <p class="sal">ވެދުންސަލާމަށްފަހު ދަންނަވަމެވެ.</p>
-  <p class="tx">${E(text).replace(/\(?[A-Za-z0-9][A-Za-z0-9()\/.\-·:,]*[A-Za-z0-9)]|\d/g, x => `<bdi dir="ltr">${x}</bdi>`)}</p>${projT}
+  <p class="tx" data-ed="inv">${E(text).replace(/\(?[A-Za-z0-9][A-Za-z0-9()\/.\-·:,]*[A-Za-z0-9)]|\d/g, x => `<bdi dir="ltr">${x}</bdi>`)}</p>${projT}
   <p class="cl">އިޙްތިރާމް ޤަބޫލުކުރެއްވުން އެދެމެވެ.</p>
   <div class="dt"><div>${E(hijri(d))}</div><div>${E(dvDate(d))}</div></div>
   <div class="sg"><div class="kh">ޚާދިމްކުމް</div><div class="sp"></div><b>${E(m.invSigner || F.headName || "")}</b><span>${E(m.invSignerTitle || F.headTitleDv || "")}</span></div>
@@ -74,10 +74,10 @@ async function yauPdf(m, view = true) {
     ${Array.from({ length: n }, (_, i) => `<tr><td>${pres[i] ? nm(pres[i]) : ""}</td><td>${abs[i] ? nm(abs[i]) : ""}</td></tr>`).join("")}
     <tr><td colspan="2" class="who"><div><b>ޖަލްސާގެ ރިޔާސަތު ބެލެހެއްޓެވީ:</b> ${nm(chair)}</div><div><b>ޖަލްސާގެ ސެކްރެޓޭރިއޭޓް ބެލެހެއްޓެވީ:</b> ${E(sec)}</div></td></tr></table>`;
   const agT = `<table class="box ag split"><thead><tr><td colspan="3" class="g c b">އެޖެންޑާ</td></tr><tr class="g"><td class="b n">#</td><td class="b">އެޖެންޑާ އައިޓަމް</td><td class="b">ހުށަހަޅާ ކަރުދާހާއި އެހެނިހެން ލިޔެކިޔުން</td></tr></thead>
-    <tbody>${rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td>${ltr(r.agenda_text_dv || "")}</td><td>${ltr(r.agenda_docs_dv || "")}</td></tr>`).join("")}</tbody></table>`;
+    <tbody>${rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td data-ed="it:${i}:agenda">${ltr(r.agenda_text_dv || "")}</td><td data-ed="it:${i}:docs">${ltr(r.agenda_docs_dv || "")}</td></tr>`).join("")}</tbody></table>`;
   // One small table per item (moves to the next page as a whole); the heading table stays with the first item.
   const dis = `<table class="box ds keep dh"><tr><td colspan="3" class="g c b">މަޝްވަރާކުރެވުނު ކަންތައްތައް</td></tr><tr><td class="b n">#</td><td colspan="2" class="b">ތަފުސީލު</td></tr></table>`
-    + rows.map((r, i) => `<table class="box ds di"><tr><td class="n b" rowspan="4">${i + 1}</td><td colspan="2" class="u">އެޖެންޑާ އައިޓަމް/މައްސަލަ</td></tr><tr><td class="dash">-</td><td><span class="u">މަޝްވަރާ ކުރެވުނު ކަންތައް:</span><br>${ltr(r.discussion_dv || "")}</td></tr><tr><td class="dash">-</td><td><span class="u">ނިންމުން:</span><br>${ltr(r.decision_dv || "")}</td></tr><tr class="sp"><td colspan="2"></td></tr></table>`).join("");
+    + rows.map((r, i) => `<table class="box ds di"><tr><td class="n b" rowspan="4">${i + 1}</td><td colspan="2" class="u">އެޖެންޑާ އައިޓަމް/މައްސަލަ</td></tr><tr><td class="dash">-</td><td><span class="u">މަޝްވަރާ ކުރެވުނު ކަންތައް:</span><br><span data-ed="it:${i}:discussion">${ltr(r.discussion_dv || "")}</span></td></tr><tr><td class="dash">-</td><td><span class="u">ނިންމުން:</span><br><span data-ed="it:${i}:decision">${ltr(r.decision_dv || "")}</span></td></tr><tr class="sp"><td colspan="2"></td></tr></table>`).join("");
   const sigT = (t, L) => `<table class="box sg split"><thead><tr><td colspan="3" class="g c b">${t}</td></tr><tr><td class="b n">#</td><td class="b">ނަން</td><td class="b w">ސޮއި</td></tr></thead><tbody>${L.map((x, i) => `<tr><td class="n b">${i + 1}</td><td>${x}</td><td></td></tr>`).join("")}</tbody></table>`;
   const body = head + info + memT + agT + dis + sigT("ބައިވެރިވެ ވަޑައިގެންނެވި މެންބަރުން", pres.map(nm)) + `<div>${sigT("ޔައުމިއްޔާ ލިޔުނީ", [E(sec)]).replace("split", "")}<div class="end">**************************</div></div>`;
   const foot = `<div class="tag">PR-07</div><div class="ft yft"><span class="pn">ސަފުހާ <b class="pi"></b> - <b class="pt"></b></span><span class="ft2">${com}ގެ <i>${E(yr)}</i> ވަނަ އަހަރުގެ <i>${E(seq)}</i> ވަނަ ޖަލްސާގެ ޔައުމިއްޔާ</span></div>`;
@@ -98,16 +98,20 @@ async function yauPdf(m, view = true) {
 // ----- PR-05 Award sheet / decision, exactly like the council's form: one page per award item of a Bid Committee
 // meeting (PR-05 tag, emblem and office, title with year and meeting no. in red, details table, decision, extra
 // details, declaration with pass / fail signatures for each member, chair and secretary).
-async function pr05Pdf(m, view = true) {
-  const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(r => r.is_award);
-  if (!rows.length) return xt("This meeting has no award item", "err");
+const isDec = r => r.is_award || r.is_variation || r.is_extension;
+const onlyP = pid => r => !pid || r.ref_no === (prj(pid) || {}).ref;
+async function pr05Pdf(m, view = true, pid = null) {
+  const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(isDec).filter(onlyP(pid));
+  if (!rows.length) return xt("This meeting has no award, variation or time extension item", "err");
   const mem = (m.members || []).filter(x => !x.onLeave), chair = mem.find(x => /chair/i.test(x.role || "")) || {}, sec = d0.meeting_secretary_dv || "";
   const yr = d0.meeting_year || (m.date || "").slice(0, 4), seq = Number(d0.meeting_seq) || "";
   const nm = x => E(noTitle(x.nameDv || x.name || "")), off = x => E(x.officeDv || F.memberOfficeDv || "");
   const ltr = s2 => E(s2).replace(/\(?[A-Za-z0-9][A-Za-z0-9()\/.\-·:,]*[A-Za-z0-9)]|\d/g, x => `<bdi dir="ltr">${x}</bdi>`);
   const dash = s2 => s2 === "" || s2 == null ? "-" : s2;
   const srcs = rows.map(r => { const p = PRJ().find(x => x.ref === r.ref_no) || {}, d = dataFor(p);
-    const w = winner(p) || {}, amt = w.amount, est = p.estimate;
+    // An award names the winning bid; a variation / time extension names the contractor, the new contract value and the days.
+    const w = winner(p) || {}, est = p.estimate, aw = r.is_award, amt = aw ? w.amount : null;
+    const party = aw ? d.award_bidder || "" : d.contractor_name_dv || p.vendor || "", price = aw ? (amt == null ? "" : ht(amt)) : r.contract_after_variation || (p.contract == null ? "" : ht(p.contract)), days = aw ? d.award_duration : r.variation_days || r.item_days || "";
     const head = `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div>
       <div class="t1">އެވޯޑް ޝީޓް/ ނިންމުން</div><div class="t2">ބިޑު ކޮމިޓީގެ <i>${E(yr)}</i> ވަނަ އަހަރުގެ <i>${E(seq)}</i> ވަނަ ޖަލްސާ</div></div>`;
     const tr = (a, b, c, e2) => c ? `<tr><th>${a}</th><td>${b}</td><th>${c}</th><td>${e2}</td></tr>` : `<tr><th>${a}</th><td colspan="3">${b}</td></tr>`;
@@ -117,10 +121,10 @@ async function pr05Pdf(m, view = true) {
       ${tr("މަޝްރޫޢު ހިންގާ އޮފީސް:", E(F.memberOfficeDv || F.officeDv || ""))}
       ${tr("ހަމަޖެހިފައިވާ ޖުމުލަ ބަޖެޓް:", `<bdi dir="ltr">${E(dash(est == null ? "" : ht(est)))}</bdi>`, "ބަޖެޓުގެ ބާކީ:", `<bdi dir="ltr">${E(dash(d.budget_after_award))}</bdi>`)}
       ${tr("އިތުރަށް ބަޖެޓަށް ބޭނުންވާ ޖުމުލަ އަދަދު:", `<bdi dir="ltr">${E(dash(d.budget_extra_needed))}</bdi>`)}
-      ${tr("މަސައްކަތް ހަވާލުކުރަން ހުށަހަޅާ ފަރާތް:", E(d.award_bidder || ""))}
-      ${tr("މަސައްކަތް ނިންމަން ހުށަހަޅާ އަގު:", `<bdi dir="ltr">${E(dash(amt == null ? "" : ht(amt)))}</bdi>`, "މަސައްކަތް ނިންމަން ހުށަހަޅާ މުއްދަތު:", d.award_duration !== "" ? E(d.award_duration) + " ދުވަސް" : "-")}
-      <tr><td colspan="4" class="dc"><b>ނިންމުން:</b> ${ltr(r.decision_dv || "")}</td></tr>
-      <tr><td colspan="4" class="ex"><b>އިތުރު ތަފުސީލު:</b> ${ltr(r.item_note || "")}</td></tr></table>`;
+      ${tr("މަސައްކަތް ހަވާލުކުރަން ހުށަހަޅާ ފަރާތް:", E(party))}
+      ${tr("މަސައްކަތް ނިންމަން ހުށަހަޅާ އަގު:", `<bdi dir="ltr">${E(dash(price))}</bdi>`, "މަސައްކަތް ނިންމަން ހުށަހަޅާ މުއްދަތު:", days !== "" && days != null ? E(days) + " ދުވަސް" : "-")}
+      <tr><td colspan="4" class="dc"><b>ނިންމުން:</b> <span data-ed="it:${r.no - 1}:decision">${ltr(r.decision_dv || "")}</span></td></tr>
+      <tr><td colspan="4" class="ex"><b>އިތުރު ތަފުސީލު:</b> <span data-ed="note:${r.no - 1}">${ltr(r.item_note || "")}</span></td></tr></table>`;
     const decl = `<table class="aw dl"><tr><td colspan="4" class="g"><b>އިޤުރާރު:</b><br>މަތީގައިވާ މަޝްރޫޢުއާ ގުޅިގެން ހުށަހަޅާފައިވާ އެންމެހާ ލިޔެކިޔުންތައް ބިޑު ކޮމިޓީގައި މަޝްވަރާކޮށް ބަލައި ޗެކްކުރުމަށްފަހު، ދައުލަތުގެ މާލިއްޔަތުގެ ގަވާއިދާއި އެގަވާއިދުގެ ދަށުން ހަދާފައިވާ އުސޫލުތަކާ އެއްގޮތްވާ ގޮތުގެ މަތިން ފެންނަ/ނުފެންނަކަމަށް ނިންމާ ސޮއިކުރަމެވެ.</td></tr>
       <tr class="g"><th>މެންބަރުންގެ ނަން</th><th>މަގާމު/އޮފީސް</th><th class="s">ފާސް (ސޮއި)</th><th class="s">ފެއިލް (ސޮއި)</th></tr>
       ${mem.map(x => `<tr class="mr"><td>${nm(x)}</td><td>${off(x)}</td><td></td><td></td></tr>`).join("")}</table>`;
@@ -142,8 +146,8 @@ async function pr05Pdf(m, view = true) {
 // ----- PR-12 Award Data Sheet, like the council's sheet: landscape, emblem and office, green title bar
 // "AWARD DATA SHEET <year>", one row per award item of the meeting (project, client, awarded party, currency,
 // price, award date, duration).
-async function pr12Pdf(m, view = true) {
-  const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(r => r.is_award);
+async function pr12Pdf(m, view = true, pid = null) {
+  const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(r => r.is_award).filter(onlyP(pid));
   if (!rows.length) return xt("This meeting has no award item", "err");
   const yr = d0.meeting_year || (m.date || "").slice(0, 4);
   const body = `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div></div>
@@ -177,9 +181,9 @@ async function evRptPdf(p, view = true) {
   const body = `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div><div class="ttl">ބިޑް އިވެލުއޭޝަން ރިޕޯޓް</div></div>
   <table class="er"><tr><th>ތާރީޚް:</th><td><bdi dir="ltr">${dsh(dt)}</bdi></td></tr><tr><th>މަޝްރޫޢުގެ ނަން:</th><td>${E(p.nameDv || p.name || "")}</td></tr>
   <tr><th>މަޝްރޫޢު ނަންބަރު:</th><td><bdi dir="ltr" class="en">${E(p.ref || "")}</bdi></td></tr><tr><th>ޚަރަދުވާނޭކަމަށް އަންދާސާކޮށްފައިވާ އަގު:</th><td><bdi dir="ltr">${p.estimate == null ? "-" : E(ht(p.estimate))}</bdi></td></tr>
-  <tr><td colspan="2" class="bd"><b class="u">ތަޢާރަފް:</b><p>${ltr(T.intro)}</p>
-  <b class="u">ބީލަން ވަޒަންކުރުމުގައި ފާހަގަކުރެވުނު އަދި ނިންމުނު ކަންތައްތައް:</b><ul>${String(T.finds || "").split("\n").filter(x => x.trim()).map(x => `<li>${ltr(x.trim())}</li>`).join("")}</ul>
-  <b class="u">ނިންމުން:</b><p>${ltr(T.dec)}</p><b class="u">އިތުރު ތަފުސީލު:</b><p>${ltr(T.extra)}</p></td></tr></table>
+  <tr><td colspan="2" class="bd"><b class="u">ތަޢާރަފް:</b><p data-ed="rpt:${p.id}:intro">${ltr(T.intro)}</p>
+  <b class="u">ބީލަން ވަޒަންކުރުމުގައި ފާހަގަކުރެވުނު އަދި ނިންމުނު ކަންތައްތައް:</b><ul data-ed="rpt:${p.id}:finds">${String(T.finds || "").split("\n").filter(x => x.trim()).map(x => `<li>${ltr(x.trim())}</li>`).join("")}</ul>
+  <b class="u">ނިންމުން:</b><p data-ed="rpt:${p.id}:dec">${ltr(T.dec)}</p><b class="u">އިތުރު ތަފުސީލު:</b><p data-ed="rpt:${p.id}:extra">${ltr(T.extra)}</p></td></tr></table>
   <table class="er sg"><tr class="h"><th>ނަން</th><th>މަޤާމް</th><th>ސޮއި</th></tr>${mem.map(x => `<tr><td>${E(noTitle(x.nameDv || x.name || ""))}</td><td>${E(x.designationDv || x.designation || "")}</td><td></td></tr>`).join("")}</table>`;
   const foot = `<div class="ft yft"><span class="pn">ސަފުހާ <b class="pi"></b> - <b class="pt"></b></span><span class="ft2">ބިޑް އިވެލުއޭޝަން ރިޕޯޓް</span></div>`;
   const css = `body{color:#000}.sheet{padding:13mm 14mm 0}.yh{text-align:center;margin-bottom:8px}.yh img{height:40px;display:block;margin:0 auto}.yh .o1{font-size:13px;margin-top:2px}.yh .o2{font-size:12px;margin-top:4px}.ttl{font-size:16px;font-weight:700;text-decoration:underline;margin-top:6px}
@@ -271,9 +275,9 @@ function pr02Pdf(p, view = true) {
 // meeting (PR-03 tag, emblem and office, title, meeting / agenda / date, project details and budget by year,
 // Iulaan and bids, any earlier Bid Committee decision, recommendation of award, declaration and the prepared /
 // checked / approved signatures).
-async function pr03Pdf(m, view = true, quiet = false) {
-  const F = OFF(), E = pdfEsc, d0 = meetingData(m), EV = m.kind === "eval", rows = (d0.projects || []).filter(r => EV || r.is_award);
-  if (!rows.length) return xt(EV ? "This meeting has no project" : "This meeting has no award item", "err");
+async function pr03Pdf(m, view = true, quiet = false, pid = null) {
+  const F = OFF(), E = pdfEsc, d0 = meetingData(m), EV = m.kind === "eval", rows = (d0.projects || []).filter(r => EV || isDec(r)).filter(onlyP(pid));
+  if (!rows.length) return xt(EV ? "This meeting has no project" : "This meeting has no award, variation or time extension item", "err");
   const S0 = m.pr03 || {}, prep = DVI(S0.prep || secDefault("eval")), chk = DVI(S0.chk || F.pr03Chk || ""), apr = DVI(S0.apr || F.pr03Apr || ""), dt = D(S0.date || m.date || today());
   if (!(quiet && m.pr03)) {
     if (!(await form("PR-03 Project summary — " + (m.ref || ""), [["Date", dt], ["Prepared by (ތައްޔާރުކުރީ)", prep], ["Checked by (ޗެކްކުރީ)", chk], ["Approved for the agenda by (އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި)", apr]], { top: kbToggle() }))) return;
@@ -283,7 +287,7 @@ async function pr03Pdf(m, view = true, quiet = false) {
   const L = v => `<bdi dir="ltr">${E(v)}</bdi>`, dash = v => v === "" || v == null ? "-" : v;
   const srcs = rows.flatMap(r => { const p = PRJ().find(x => x.ref === r.ref_no) || {}, d = dataFor(p); typeof roundData === "function" && roundData(p, d);
     const bm = EV ? (() => { const M = MEETS().filter(x => x.kind === "bid" && mItems(x).some(it => it.projectId === p.id)).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))[0]; return M ? { seq: mSeq(M), no: mItems(M).findIndex(it => it.projectId === p.id) + 1 } : null; })() : null;
-    const w = winner(p) || {}, est = p.estimate, y = Number((p.advertised || m.date || today()).slice(0, 4)), B = p.bidders || [];
+    const AW = EV || r.is_award, w = winner(p) || {}, est = p.estimate, y = Number((p.advertised || m.date || today()).slice(0, 4)), B = p.bidders || [];
     const yrs = [y, y + 1, y + 2].map(Y => [Y, Y === y && est != null ? ht(est) : "-"]);
     return `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div><div class="ttl">މައްސަލައިގެ ޚުލާޞާ ކަރުދާސް</div><div class="t2">ޕްރޮޖެކްޓް ޚުލާޞާ ${E(y)}</div></div>
     <table class="ps"><colgroup><col style="width:23%"><col style="width:9%"><col style="width:18%"><col style="width:16%"><col style="width:9%"><col style="width:25%"></colgroup>
@@ -298,16 +302,16 @@ async function pr03Pdf(m, view = true, quiet = false) {
     <tr><th>އިޢުލާނު ކުރެވުނު އަދަދު:</th><td>${L(d.iulaan_count || "01")}</td><th>އިޢުލާނު ކުރެވުނު ތާރީޚު:</th><td>${E(dvDate(p.advertised) || "-")}</td></tr>
     <tr><th>ޝައުގުވެރިކަން ފާޅުކުރި އަދަދު:</th><td>${L(String(d.registered_count || 0).padStart(2, "0"))}</td><th>ބީލަން ހުށަހެޅި އަދަދު:</th><td>${L(String(B.length).padStart(2, "0"))}</td></tr>
     <tr><th>ބީލަން ހުށަހެޅި ފަރާތްތައް:</th><td colspan="3">${B.map(b => E(b.vendor || "")).join("<br>")}</td></tr>
-    <tr class="tall"><th>އިތުރު ތަފުސީލު:</th><td colspan="3">${E(r.item_note || "")}</td></tr></table>
+    <tr class="tall"><th>އިތުރު ތަފުސީލު:</th><td colspan="3" data-ed="note:${r.no - 1}">${E(r.item_note || "")}</td></tr></table>
     <div class="cap">މިމަސައްކަތް ކުރިން ބިޑު ކޮމިޓީއަށް ހުށަހަޅާފައިވާނަމަ:</div>
     <table class="ps"><colgroup><col style="width:23%"><col style="width:27%"><col style="width:22%"><col style="width:28%"></colgroup>
     <tr><th>ހުށަހެޅުނު ޖަލްސާގެ ނަންބަރު:</th><td>${L(dash(d.prev_meeting_no))}</td><th>ހުށަހެޅުނު ތާރީޚު:</th><td>${L(dash(d.prev_meeting_date))}</td></tr>
     <tr class="tall"><th>ނިންމުނުގޮތުގެ ތަފުސީލު:</th><td colspan="3">${E(dash(d.prev_decision_dv))}</td></tr></table>
     <div class="cap">ރިކޮމެންޑޭޝަން އޮފް އެވޯޑް:</div>
     <table class="ps"><colgroup><col style="width:40%"><col style="width:60%"></colgroup>
-    <tr><th>އިވެލުއޭޝަނުން އެވޯޑް ކުރުމަށް ލަފާއަރުވާ ފަރާތް:</th><td>${E(vendorOf(p).nameDv || w.vendor || "")}</td></tr>
-    <tr><th>އެފަރާތުން ޖީ.އެސް.ޓީއާއެކު ހުށަހަޅާ އަގު:</th><td>${w.amount == null ? "" : L(ht(w.amount)) + " ދިވެހި ރުފިޔާ"}</td></tr>
-    <tr><th>މަސައްކަތް ނިންމުމަށް ހުށަހަޅާފައިވާ މުއްދަތު:</th><td>${w.duration != null && w.duration !== "" ? E(w.duration) + " ދުވަސް" : ""}</td></tr></table>
+    <tr><th>އިވެލުއޭޝަނުން އެވޯޑް ކުރުމަށް ލަފާއަރުވާ ފަރާތް:</th><td>${E(AW ? vendorOf(p).nameDv || w.vendor || "" : d.contractor_name_dv || p.vendor || "")}</td></tr>
+    <tr><th>އެފަރާތުން ޖީ.އެސް.ޓީއާއެކު ހުށަހަޅާ އަގު:</th><td>${AW ? (w.amount == null ? "" : L(ht(w.amount)) + " ދިވެހި ރުފިޔާ") : r.contract_after_variation ? L(r.contract_after_variation) + " ދިވެހި ރުފިޔާ" : ""}</td></tr>
+    <tr><th>މަސައްކަތް ނިންމުމަށް ހުށަހަޅާފައިވާ މުއްދަތު:</th><td>${AW ? (w.duration != null && w.duration !== "" ? E(w.duration) + " ދުވަސް" : "") : (r.variation_days || r.item_days) ? E(r.variation_days || r.item_days) + " ދުވަސް" : ""}</td></tr></table>
     @@SPLIT@@<table class="ps sg"><colgroup><col style="width:30%"><col style="width:70%"></colgroup>
     <tr><td colspan="2" class="g"><b>އިޤުރާރު:</b> މި ފޯމާއި އެކު އެއްއުރަކޮށްފައިވާ މަޢުލޫމާތުތަކަކީ ބީލަންވެރިޔާ ނުވަތަ އޮފީހަކުން ނުވަތަ އިވެލުއޭޓުކުރި ފަރާތްތަކުން ހުށަހެޅި ގޮތަށް އުނި އިތުރުކުރުމެއްނެތި ހުށަހަޅާފައިވާ ތެދު އަދި ސައްޙަ މަޢުލޫމަތުތަކެއް ކަމަށް ސޮއިކުރަމެވެ.</td></tr>
     ${[["ތައްޔާރުކުރީ:", S.prep], ["ޗެކްކުރީ:", S.chk], ["އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި: (ޕްރޮކިޔުމަންޓް ގެ މަސްއޫލިއްޔަތާ ހަވާލުވެ ހުންނަ ފަރާތް)", S.apr]].map(([a, n]) => `<tr class="tall"><th>${a}</th><td><span class="nm">ނަން: ${E(n || "")}</span><span>ސޮއި:</span></td></tr>`).join("")}</table>`.split("@@SPLIT@@"); });
