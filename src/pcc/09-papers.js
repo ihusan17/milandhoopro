@@ -200,76 +200,107 @@ function rvWrite(m, key, text) {
   }
   if (a === "rpt") { const p = prj(Number(b)) || prj(b); if (!p) return; const std = evRptDefault(p), r = { ...(p.evRpt || {}) }; t && t !== std[c] ? (r[c] = t) : delete r[c]; p.evRpt = Object.keys(r).length ? r : undefined; }
 }
+// Papers are collected one at a time (PDF_CAP is shared), so captures wait for each other.
+let CAP_Q = Promise.resolve();
+function paperCapture(x) {
+  const job = CAP_Q.then(async () => { PDF_CAP = []; try { await x.run(); } catch (e) { xt(e.message, "err"); } const c = PDF_CAP; PDF_CAP = null; return c[0] || null; });
+  CAP_Q = job.catch(() => {}); return job;
+}
+// Facts a paper is made from (shown beside the page, read-only).
+function rvFacts(x, m) {
+  const mem = m.members || [], pres = mem.filter(y => !y.onLeave), chair = mem.find(y => /chair/i.test(y.role || "")) || {}, p = x.p, w = p && winner(p);
+  const F = [["Meeting", (m.ref || "") + (m.date ? " · " + fd(m.date) : "")]];
+  if (p && !["inv", "yau"].includes(x.key) && x.sub !== "") F.push(["Project", p.ref]);
+  if (["inv", "yau", "pr05"].includes(x.key)) F.push(["Chair", noTitle(chair.nameDv || chair.name || "—")], ["Members present", pres.length + " of " + mem.length]);
+  if (["yau", "inv"].includes(x.key)) F.push(["Agenda items", String(mItems(m).length)]);
+  if (["pr02", "evrpt", "evform"].includes(x.key) && p) F.push(["Evaluation members", String((p.committees.eval || []).filter(y => !y.onLeave).length)], ["Bids", String((p.bidders || []).length)]);
+  if (["evrpt", "evform", "pr03", "pr05", "pr12"].includes(x.key) && p) { const it = mItems(m).find(y => y.projectId === p.id) || {};
+    it.type && it.type !== "award" && m.kind === "bid" ? F.push(["Contractor", p.vendor || "—"], ["Change", (it.amount != null ? (it.amount < 0 ? "−" : "+") + ht(Math.abs(it.amount)) : "") + (it.days ? " · +" + it.days + " days" : "") || "—"])
+      : F.push(["Highest points", w ? w.vendor || "—" : "—"], ["Bid amount", w && w.amount != null ? ht(w.amount) : "—"]);
+    p.estimate != null && F.push(["Estimated cost", ht(p.estimate)]); }
+  return F;
+}
 async function meetReview(m) {
   if (!mItems(m).length) return xt("Add the projects of this meeting first", "err");
   const ED = can("pdocs");
-  let L = meetPapers(m).L, tok = 0, tmr = null;
-  // PR-03 needs its date and signers: start from the usual ones (changed on the right).
+  let L = meetPapers(m).L, tok = 0, tmr = null, zoom = 1, cur = null, halt = false;
   if (!m.pr03 && ED && L.some(x => x.key === "pr03")) save(() => { m.pr03 = { date: m.date || today(), prep: secDefault("eval"), chk: OFF().pr03Chk || "", apr: OFF().pr03Apr || "" }; });
   const isOn = x => paperOn(x, m), isChk = x => !!(m.checked && m.checked[x.id]);
   let i = L.findIndex(x => isOn(x) && !isChk(x)); if (i < 0) i = 0;
-  const list = o("div", { class: "pcc-rv-list" }), frame = o("iframe", { class: "pcc-rv-frame", title: "Page preview" }), pv = o("div", { class: "pcc-rv-pv" }, frame), pages = o("span", { class: "pcc-rv-pages" });
-  const side = o("div", { class: "pcc-rv-ed" }), foot = o("div", { class: "pcc-rv-ft" }), prog = o("span", { class: "pcc-rv-prog" });
+  // Pages of each paper (count and orientation), worked out in the background for the thumbnails.
+  const PC = {}, LAND = { evform: true, pr12: true };
+  const thumbs = o("div", { class: "pcc-st-th" }), frame = o("iframe", { class: "pcc-rv-frame", title: "Page" }), canvas = o("div", { class: "pcc-st-cv" }, frame);
+  const zl = o("span", { class: "pcc-st-zl" }, "100%"), zbar = o("div", { class: "pcc-st-zoom" }, o("button", { type: "button", title: "Smaller", onclick: () => setZoom(zoom - 0.1) }, "−"), zl, o("button", { type: "button", title: "Bigger", onclick: () => setZoom(zoom + 0.1) }, "+"));
+  canvas.append(zbar);
+  const insp = o("div", { class: "pcc-st-in" }), hdT = o("h3", {}), hdS = o("small", {}), hdBtns = o("div", { class: "pcc-st-hb" });
   const setChk = (x, v) => save(() => { m.checked = { ...(m.checked || {}) }; v ? (m.checked[x.id] = today()) : delete m.checked[x.id]; });
   const setOn = (x, v) => save(() => { need("pdocs"); m.papers = { ...(m.papers || {}), [x.id]: v }; });
-  const drawProg = () => { const I = L.filter(isOn), n = I.filter(isChk).length; prog.replaceChildren(`${n} of ${I.length} checked`, o("i", {}, o("b", { style: { width: (I.length ? n / I.length * 100 : 0) + "%" } }))); };
-  const short = x => ({ pr02: "PR-02 Consent forms", evform: "Evaluation form", evrpt: "Evaluation report", pr03: "PR-03 Summary", inv: "Invitation", yau: "Yaumiyya PR-07", pr05: "PR-05", pr12: "PR-12" })[x.key] || x.name;
+  const short = x => ({ pr02: "PR-02 Consent forms", evform: "Evaluation form", evrpt: "Evaluation report", pr03: "PR-03 Summary", inv: "Invitation", yau: "Yaumiyya PR-07", pr05: x.name.replace(" sheet", ""), pr12: "PR-12 Data sheet" })[x.key] || x.name;
   const GRP = { eval: "EVALUATION COMMITTEE", bid: "BID COMMITTEE" };
-  const drawList = () => { let g0 = null; const rows = [];
-    let s0 = null;
-    L.forEach((x, j) => { if (x.grp !== g0) { g0 = x.grp; s0 = null; rows.push(o("h5", {}, GRP[x.grp] || "")); }
-      if (x.sub && x.sub !== s0) { s0 = x.sub; rows.push(o("div", { class: "pcc-rv-sub" }, x.sub)); } else if (!x.sub && s0) { s0 = null; rows.push(o("div", { class: "pcc-rv-sub" }, "Whole meeting")); }
-      const on = isOn(x), cb = o("input", { type: "checkbox", checked: on, disabled: !ED, title: on ? "In the set — untick to leave it out" : "Left out — tick to put it in the set", onclick: e => e.stopPropagation(), onchange: e => { setOn(x, e.target.checked); drawList(); drawProg(); show(); } });
-      rows.push(o("div", { class: "pcc-rv-it" + (j === i ? " on" : "") + (on ? "" : " off"), role: "button", tabindex: "0", onclick: () => { i = j; show(); } }, cb,
-        o("span", { class: "ic" }, x.ic), o("span", { class: "nm" }, short(x)),
-        !on ? o("span", { class: "pcc-rv-st out" }, "out") : x.needs.length ? o("span", { class: "pcc-rv-st ms", title: "needs: " + x.needs.map(n => n.label).join(", ") }, "▲") : isChk(x) ? o("span", { class: "pcc-rv-st ok", title: "Checked " + fd(m.checked[x.id]) }, "✓") : j === i ? o("span", { class: "pcc-rv-st now" }, "now") : null)); });
-    list.replaceChildren(...rows, o("div", { class: "pcc-rv-pw" }, prog,
-      ED && can("templates") ? o("button", { type: "button", class: "pcc-rv-def", title: "Every new meeting starts with the same papers ticked", onclick: () => save(() => { const d = { ...(Z().paperDefaults || {}) }; L.forEach(x => { d[x.key] = isOn(x); }); Z().paperDefaults = d; }, "Saved — new meetings start with these papers") }, "☆ Use these ticks for all meetings") : null)); };
-  // The page as it will print, made the same way as the PDF. Marked texts can be typed on the page itself.
-  const ED_CSS = `[data-ed]{outline:1px dashed rgba(245,158,11,.55);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
+  const pagesOf = x => PC[x.id] ? PC[x.id].n : null;
+  const drawHead = () => { const I = L.filter(isOn), n = I.reduce((a, x) => a + (pagesOf(x) || 0), 0), known = I.every(x => pagesOf(x) != null || x.needs.length), c = I.filter(isChk).length;
+    hdT.textContent = (m.ref || "") + " · " + I.length + " paper" + (I.length === 1 ? "" : "s") + (known && n ? " · " + n + " pages" : "");
+    hdS.textContent = (ED ? "Click the dashed text on the page to change it · " : "") + c + " of " + I.length + " checked"; };
+  const drawThumbs = () => { let g0 = null, s0 = null; const rows = [o("h5", {}, "PAGES")];
+    L.forEach((x, j) => { if (x.grp !== g0) { g0 = x.grp; s0 = null; rows.push(o("div", { class: "pcc-st-g" }, GRP[x.grp] || "")); }
+      if (x.sub && x.sub !== s0) { s0 = x.sub; rows.push(o("div", { class: "pcc-st-sub" }, x.sub)); }
+      const n = pagesOf(x), land = PC[x.id] ? PC[x.id].land : !!LAND[x.key], on = isOn(x);
+      const pg = o("span", { class: "pg" + (land ? " l" : "") + (n > 1 ? " stack" : "") }, isChk(x) && on ? o("i", { class: "ok" }, "✓") : x.needs.length && on ? o("i", { class: "ms" }, "!") : null);
+      rows.push(o("button", { type: "button", class: "pcc-st-t" + (j === i ? " on" : "") + (on ? "" : " off"), onclick: () => { i = j; show(); } }, pg,
+        o("span", { class: "nm" }, short(x), o("small", {}, !on ? "left out" : x.needs.length ? "needs details" : n ? (n === 1 ? "1 page" : "pages 1–" + n) : "…")))); });
+    thumbs.replaceChildren(...rows); };
+  const setZoom = z => { zoom = Math.max(0.5, Math.min(1.8, Math.round(z * 10) / 10)); zl.textContent = Math.round(zoom * 100) + "%"; try { const w = frame.contentWindow, d = frame.contentDocument, sh = d.querySelector(".sheet"); if (sh) d.body.style.setProperty("--z", Math.min(1, (w.innerWidth - 36) / sh.offsetWidth) * zoom); } catch (e) {} };
+  const ED_CSS = `[data-ed]{outline:1px dashed rgba(245,158,11,.6);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
   const render = async () => {
     const x = L[i], t = ++tok;
-    pv.querySelector(".pcc-rv-miss")?.remove();
-    if (!isOn(x) || x.needs.length) { frame.style.display = "none"; pages.textContent = "";
-      pv.append(!isOn(x) ? o("div", { class: "pcc-rv-miss out" }, o("b", {}, "This paper is left out of the set."), o("p", { class: "muted small" }, "Tick it in the list to put it back.")) : o("div", { class: "pcc-rv-miss" }, o("b", {}, "▲ This paper needs:"), o("ul", {}, x.needs.map(n => o("li", {}, n.label))), o("p", { class: "muted small" }, "Fill it in on the right — the page appears here as soon as it is complete."))); return; }
-    frame.style.display = "";
-    PDF_CAP = []; try { await x.run(); } catch (e) { xt(e.message, "err"); } const c = PDF_CAP; PDF_CAP = null;
-    if (t !== tok || !c.length) return;
+    canvas.querySelector(".pcc-rv-miss")?.remove();
+    if (!isOn(x) || x.needs.length) { frame.style.display = "none"; zbar.style.display = "none";
+      canvas.append(!isOn(x) ? o("div", { class: "pcc-rv-miss out" }, o("b", {}, "This paper is left out of the set."), o("p", { class: "muted small" }, "Switch “In the set” on, on the right, to put it back.")) : o("div", { class: "pcc-rv-miss" }, o("b", {}, "▲ This paper needs:"), o("ul", {}, x.needs.map(n => o("li", {}, n.label))), o("p", { class: "muted small" }, "Fill it in on the right — the page appears here as soon as it is complete."))); return; }
+    frame.style.display = ""; zbar.style.display = "";
+    const c = await paperCapture(x); if (t !== tok || !c) return;
     let y = 0; try { y = frame.contentWindow.scrollY || 0; } catch (e) {}
-    frame.srcdoc = pdfHtml({ ...c[0], view: true, css: (c[0].css || "") + (ED ? ED_CSS : "") });
+    frame.srcdoc = pdfHtml({ ...c, view: true, css: (c.css || "") + (ED ? ED_CSS : "") });
     const wait = () => { const w = frame.contentWindow; if (t !== tok) return; if (!(w && w.__ready)) return setTimeout(wait, 120);
-      const d = frame.contentDocument, n = d.querySelectorAll(".sheet").length; pages.textContent = n + " page" + (n === 1 ? "" : "s") + (c[0].land ? " · landscape" : "") + (ED && d.querySelector("[data-ed]") ? " · click the dashed text to change it" : "");
+      const d = frame.contentDocument, n = d.querySelectorAll(".sheet").length; PC[x.id] = { n, land: !!c.land }; drawThumbs(); drawHead(); setZoom(zoom);
+      const pl = insp.querySelector(".pcc-st-pg"), upd = () => { const S = [...d.querySelectorAll(".sheet")], yy = w.scrollY + w.innerHeight / 3, k = Math.max(1, S.filter(sh => sh.getBoundingClientRect().top + w.scrollY <= yy).length); pl && (pl.textContent = `Page ${Math.min(k, n)} of ${n}` + (c.land ? " · landscape" : "")); };
+      w.addEventListener("scroll", upd); upd();
       try { w.scrollTo(0, y); } catch (e) {}
       if (ED) d.querySelectorAll("[data-ed]").forEach(el => { el.contentEditable = "true"; el.spellcheck = false; const was = el.innerText;
         el.addEventListener("focusout", () => { const now = el.tagName === "UL" ? [...el.querySelectorAll("li")].map(li => li.innerText.trim()).filter(Boolean).join("\n") : el.innerText; if (now.trim() === was.trim()) return;
           save(() => { need("pdocs"); rvWrite(m, el.getAttribute("data-ed"), now); }); isChk(x) && setChk(x, false); L = meetPapers(m).L; show(); }); }); };
     setTimeout(wait, 120);
   };
-  let cur = null;
-  const apply = () => { if (!cur || !cur.read || !ED) return; const x = L[i]; save(() => { need("pdocs"); cur.read(); }); isChk(x) && setChk(x, false); L = meetPapers(m).L; drawList(); drawProg(); render(); };
+  // Count the pages of the other papers, one by one, for the thumbnails and the total.
+  const countAll = async () => { for (const x of L) { if (!document.contains(back) || halt) return; if (PC[x.id] || !isOn(x) || x.needs.length) continue; const c = await paperCapture(x); if (!c) continue; const r = await pdfRender(c); PC[x.id] = { n: (r.body.match(/class="sheet"/g) || []).length || 1, land: !!c.land }; drawThumbs(); drawHead(); } };
+  const apply = () => { if (!cur || !cur.read || !ED) return; const x = L[i]; save(() => { need("pdocs"); cur.read(); }); isChk(x) && setChk(x, false); L = meetPapers(m).L; drawThumbs(); drawHead(); render(); };
   const nextOf = j => L.findIndex((y, k) => k > j && isOn(y) && !isChk(y));
+  const kind = m.kind === "eval" ? "Evaluation" : "Bid Committee";
+  const printAll = async () => { const I = L.filter(isOn), ready = I.filter(y => !y.needs.length), nc = ready.filter(y => !isChk(y)).length;
+    if (!ready.length) return xt("No paper is ready to print yet", "err");
+    if (nc && !(await jt(`${nc} paper${nc === 1 ? " is" : "s are"} not checked yet. Print all ${ready.length} anyway?`, "Print all"))) return;
+    I.length > ready.length && xt(`${I.length - ready.length} paper${I.length - ready.length === 1 ? "" : "s"} still need details and are left out`);
+    halt = true; await CAP_Q; paperSet(kind + " papers — " + (m.ref || ""), kind + " papers " + (m.ref || ""), ready).finally(() => { halt = false; }); };
   const show = () => {
-    const x = L[i]; cur = rvEditor(x, m);
+    const x = L[i], on = isOn(x); cur = rvEditor(x, m);
     const { F: NF, links } = needInputs(x.needs);
-    const fill = NF.length || links.length ? o("div", { class: "pcc-rv-need" }, o("b", {}, "▲ Missing"), NF.length ? o("div", { class: "pcc-pp-form" }, NF.map(({ n, el }) => o("label", {}, o("span", {}, n.label), el))) : null,
+    const fill = on && (NF.length || links.length) ? o("div", { class: "pcc-rv-need" }, o("b", {}, "▲ Missing"), NF.length ? o("div", { class: "pcc-pp-form" }, NF.map(({ n, el }) => o("label", {}, o("span", {}, n.label), el))) : null,
       NF.length && ED ? btn("Save", () => { try { needSave(NF); } catch (e) { return xt(e.message, "err"); } L = meetPapers(m).L; show(); }, "small primary") : null, needLinks(links, close)) : null;
-    side.replaceChildren(o("h4", {}, x.ic + " " + x.name, x.sub ? o("small", {}, " · " + x.sub) : null), o("p", { class: "muted small" }, cur.note), fill, ...cur.nodes);
-    side.querySelectorAll("input,textarea,select").forEach(el => { if (fill && fill.contains(el)) return; el.disabled = el.disabled || !ED; const ev = () => { clearTimeout(tmr); tmr = setTimeout(apply, 650); }; el.addEventListener("input", ev); el.addEventListener("change", ev); });
-    const I = L.filter(isOn), ready = I.filter(y => !y.needs.length), allOk = ready.length > 0 && ready.every(isChk), nx = nextOf(i), on = isOn(x);
-    const kind = m.kind === "eval" ? "Evaluation" : "Bid Committee";
-    foot.replaceChildren(btn("‹ Previous", () => { i = Math.max(0, i - 1); show(); }, i ? "" : "ghost"), o("span", { class: "grow" }),
-      cur.reset && ED && on ? btn("↺ Standard wording", () => { cur.reset(); apply(); }) : null,
-      on && !x.needs.length ? btn("🖨 Print this", () => { PDF_MARK = () => paperMark(x); Promise.resolve(x.run()).catch(e => xt(e.message, "err")).finally(() => { PDF_MARK = null; }); }) : null,
-      allOk ? btn(`🖨 Print all (${ready.length})`, () => paperSet(kind + " papers — " + (m.ref || ""), kind + " papers " + (m.ref || ""), ready), "primary")
-        : !on ? btn("Next ›", () => { i = nx >= 0 ? nx : Math.min(L.length - 1, i + 1); show(); }, "primary")
-        : btn(nx < 0 ? "✓ Looks good" : "✓ Looks good — next ›", () => { if (x.needs.length) return xt("Fill in what this paper needs first", "err"); setChk(x, true); const n2 = nextOf(i); i = n2 >= 0 ? n2 : i; show(); }, "primary"));
-    drawList(); drawProg(); render();
+    const sw = o("label", { class: "pcc-st-sw" }, o("span", {}, "In the set"), o("input", { type: "checkbox", class: "pcc-sw", checked: on, disabled: !ED, onchange: e => { setOn(x, e.target.checked); show(); } }));
+    const chkB = on && !x.needs.length ? (isChk(x) ? btn("✓ Checked " + fd(m.checked[x.id]).slice(0, 5), () => { setChk(x, false); show(); }, "small pcc-st-ok") : btn("✓ Checked", () => { setChk(x, true); const n2 = nextOf(i); i = n2 >= 0 ? n2 : i; show(); }, "small primary")) : null;
+    insp.replaceChildren(o("h4", {}, x.ic + " " + short(x)), o("p", { class: "pcc-st-pg muted small" }, x.sub ? x.sub : x.obj === m ? "Whole meeting" : ""),
+      o("div", { class: "pcc-st-kv" }, rvFacts(x, m).map(([k, v]) => o("div", {}, o("span", {}, k), o("b", /[\u0780-\u07BF]/.test(v) ? { dir: "rtl", lang: "dv" } : {}, v)))),
+      sw, fill, on && cur.nodes.length ? o("div", { class: "pcc-st-fl" }, o("div", { class: "pcc-st-cap" }, "DETAILS"), o("p", { class: "muted small" }, cur.note), ...cur.nodes) : on ? o("p", { class: "muted small", style: { marginTop: "12px" } }, cur.note) : null,
+      o("div", { class: "pcc-st-acts" }, cur.reset && ED && on ? btn("↺ Standard wording", () => { cur.reset(); apply(); }, "small") : null, on && !x.needs.length ? btn("🖨 Print this", async () => { halt = true; await CAP_Q; halt = false; PDF_MARK = () => paperMark(x); Promise.resolve(x.run()).catch(e => xt(e.message, "err")).finally(() => { PDF_MARK = null; }); }, "small") : null, chkB));
+    insp.querySelectorAll(".pcc-st-fl input,.pcc-st-fl textarea,.pcc-st-fl select").forEach(el => { el.disabled = el.disabled || !ED; const ev = () => { clearTimeout(tmr); tmr = setTimeout(apply, 650); }; el.addEventListener("input", ev); el.addEventListener("change", ev); });
+    hdBtns.replaceChildren(btn("‹ Prev", () => { i = Math.max(0, i - 1); show(); }, "small"), btn("Next ›", () => { i = Math.min(L.length - 1, i + 1); show(); }, "small"), btn("🖨 Print all", printAll, "small primary"), btn("✕", () => close(), "small ghost pcc-st-x"));
+    drawThumbs(); drawHead(); render();
+    const on2 = thumbs.querySelector(".pcc-st-t.on"); on2 && on2.scrollIntoView({ block: "nearest" });
   };
   const onKey = e => { if (e.key === "Escape" && !document.querySelector(".modal-back")) close(); };
   const close = () => { clearTimeout(tmr); tok++; back.remove(); document.removeEventListener("keydown", onKey); document.body.classList.remove("pcc-rv-open"); try { save(() => {}); } catch (e) {} };
-  const back = o("div", { class: "pcc-rv-back" }, o("div", { class: "pcc-rv", role: "dialog", "aria-label": "Review papers" },
-    o("div", { class: "pcc-rv-hd" }, o("div", {}, o("b", {}, "🔍 Review papers — " + (m.ref || "")), o("small", {}, (m.kind === "eval" ? "Evaluation Committee" : "Bid Committee") + (m.date ? " · " + fd(m.date) : "") + " · " + mItems(m).map(it => (prj(it.projectId) || {}).ref + " " + mtype(m.kind, it.type)[1].toLowerCase()).join(", "))), o("span", { class: "grow" }), pages, btn("✕ Close", () => close(), "small")),
-    o("div", { class: "pcc-rv-body" }, list, pv, side), foot));
+  const back = o("div", { class: "pcc-rv-back" }, o("div", { class: "pcc-rv pcc-st", role: "dialog", "aria-label": "Document studio" },
+    o("div", { class: "pcc-st-hd" }, o("div", {}, hdT, hdS), o("span", { class: "grow" }), hdBtns),
+    o("div", { class: "pcc-st-body" }, thumbs, canvas, insp)));
   document.body.append(back); document.body.classList.add("pcc-rv-open"); document.addEventListener("keydown", onKey);
-  show();
+  show(); setTimeout(countAll, 600);
 }
