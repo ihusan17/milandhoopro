@@ -864,3 +864,6 @@ input.pcc-sw{appearance:none;-webkit-appearance:none;position:relative;width:36p
 .pcc-wz-fix{border:1px solid #fed7aa;background:#fff7ed;border-radius:12px;padding:12px 14px}.pcc-wz-fix h4{color:#9a3412;font-size:14px;margin:0 0 6px}.pcc-wz-ok{border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;border-radius:12px;padding:12px 14px;font-weight:600}
 .pcc-wz-ol{margin:0 0 10px;padding-inline-start:22px;line-height:2;font-size:13.5px}
 @media (max-width:640px){.pcc-wz{grid-template-columns:1fr}.pcc-wz-steps{display:flex;flex-wrap:wrap;gap:4px}.pcc-wz-steps div{margin:0;padding:6px 9px;font-size:12px}.pcc-pp-form label{grid-template-columns:1fr}}
+
+.pcc-mtick{display:flex;align-items:center;gap:9px;cursor:pointer;margin:0;font-weight:500}.pcc-mtick input{width:17px;height:17px;accent-color:#0f766e;margin:0}.pcc-mrow2.off{opacity:.55;background:#f8fafc}.pcc-mrow2.off .pcc-leave{visibility:hidden}.pcc-mcount{margin-top:2px}
+.pcc-secpick{display:flex;gap:8px;flex-wrap:wrap}.pcc-secpick select{flex:1;min-width:200px}.pcc-secpick input{flex:1;min-width:180px}
