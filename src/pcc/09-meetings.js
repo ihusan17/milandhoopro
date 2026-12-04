@@ -98,18 +98,23 @@ async function meetingEdit(m, k, p, pre) {
   // Members: tick the ones at this meeting. The standing committee starts with its default members ticked
   // (all of them when none is marked as default); this meeting's own list also offers the other standing members.
   const sameM = (a, b) => (a.nameDv && a.nameDv === b.nameDv) || (!a.nameDv && a.name && a.name === b.name);
-  const cnt = () => { const n = mrows.filter(r => r.cb.checked).length; mcount.textContent = mrows.length ? `${n} of ${mrows.length} ticked — only ticked members are on the papers` : ""; };
+  const MAXM = k === "eval" ? 3 : 0;
+  const cnt = () => { const n = mrows.filter(r => r.cb.checked).length; mcount.textContent = mrows.length ? `${n} of ${mrows.length} ticked${MAXM ? ` (${MAXM} at most)` : ""} — only ticked members are on the papers` : "";
+    // At the limit, the unticked boxes are greyed out until one is unticked.
+    MAXM && mrows.forEach(r => { r.cb.disabled = !r.cb.checked && n >= MAXM; }); };
   const showPrev = () => { let L2, on;
     if (src.value === "@keep") { const cur = v.members || []; L2 = [...cur, ...stand().filter(x => !cur.some(c => sameM(c, x)))]; on = x => cur.includes(x); }
     else if (src.value === "@stand") { L2 = stand(); const any = L2.some(x => x.def); on = x => !any || !!x.def; }
     else { L2 = ((prj(src.value) || {}).committees || {})[k] || []; on = () => true; }
-    mrows = L2.map(x => { const cb = o("input", { type: "checkbox", checked: on(x) }), lf = leaveFields(x), row = o("div", { class: "pcc-mrow2" + (on(x) ? "" : " off") }, o("label", { class: "pcc-mtick" }, cb, o("span", { dir: "auto" }, (x.nameDv || x.name) + " · " + (x.role || "Member"))), lf.el);
-      cb.addEventListener("change", () => { row.classList.toggle("off", !cb.checked); cnt(); }); return { x, lf, cb, row }; });
+    // An Evaluation Committee meeting has at most MAXM members: only the first MAXM are ticked to start with.
+    let n0 = 0; const on0 = x => on(x) && (src.value === "@keep" || !MAXM || ++n0 <= MAXM);
+    mrows = L2.map(x => { const t = on0(x), cb = o("input", { type: "checkbox", checked: t }), lf = leaveFields(x), row = o("div", { class: "pcc-mrow2" + (t ? "" : " off") }, o("label", { class: "pcc-mtick" }, cb, o("span", { dir: "auto" }, (x.nameDv || x.name) + " · " + (x.role || "Member"))), lf.el);
+      cb.addEventListener("change", () => { if (cb.checked && MAXM && mrows.filter(r => r.cb.checked).length > MAXM) { cb.checked = false; return xt(`An Evaluation Committee meeting has ${MAXM} members at most — untick one first`, "err"); } row.classList.toggle("off", !cb.checked); cnt(); }); return { x, lf, cb, row }; });
     mprev.replaceChildren(...(L2.length ? mrows.map(r => r.row) : [o("p", { class: "muted small" }, `No ${KLAB[k]} members yet — add the standing committee under Templates › Standing committees, or on a project.`)]), mcount); cnt(); };
   src.addEventListener("change", showPrev);
   drawList(); drawAgenda(); drawSrc();
   const ok = await form((m ? "Edit " : "New ") + KLAB[k] + " meeting", [["Meeting date", date], ["Meeting no. (automatic if empty)", ref], ["Starts", time], ["Ends", end], o("div", { style: { gridColumn: "1/-1" } }, L("Place", place), o("label", { style: { marginTop: "10px" } }, "Projects at this meeting"), o("div", { class: "pcc-mq" }, q, qt), list, o("p", { class: "muted small", style: { margin: "-4px 0 8px" } }, "Only projects with an Iulaan number that are not completed are listed. Add the Iulaan number on the project to see it here."), o("label", { style: { marginTop: "10px" } }, "Agenda — what each project is for"), k === "bid" ? o("p", { class: "muted small", style: { margin: "2px 0 4px" } }, "Details marked ", o("b", { class: "pcc-req" }, "**"), " are needed for an award, variation or time extension. They come from the project — click the project number to fill or change them.") : null, agenda, L("Committee members", src), mprev, L("Secretary (writes the Yaumiyya)", secretary.el), L("Notes", notes))], {
-    check: () => { if (!date.value) throw err("Choose the meeting date"); if (time.value && end.value && end.value <= time.value) throw err("The end time must be after the start time"); if (items.length < 1) throw err("Tick at least one project"); if (!mrows.length) throw err(`Add ${KLAB[k]} members first`); if (!mrows.some(r => r.cb.checked)) throw err("Tick the members at this meeting");
+    check: () => { if (!date.value) throw err("Choose the meeting date"); if (time.value && end.value && end.value <= time.value) throw err("The end time must be after the start time"); if (items.length < 1) throw err("Tick at least one project"); if (!mrows.length) throw err(`Add ${KLAB[k]} members first`); if (!mrows.some(r => r.cb.checked)) throw err("Tick the members at this meeting"); if (MAXM && mrows.filter(r => r.cb.checked).length > MAXM) throw err(`An Evaluation Committee meeting has ${MAXM} members at most — untick one`);
       items.forEach(it => { if (it.type === "variation" && it._amtEl && it._amtEl.value.trim()) signedMoney(it._amtEl, "Variation amount"); });
       const miss = []; items.forEach(it => { if (!mNeeds(k, it.type)) return; const x = prj(it.projectId), mm = mMissing(x); mm.length && miss.push(x.ref + ": " + mm.join(", ")); });
       if (miss.length) throw err("Fill these in the project (click its project number) — " + miss.slice(0, 3).join("; ") + (miss.length > 3 ? ` and ${miss.length - 3} more` : "")); },
