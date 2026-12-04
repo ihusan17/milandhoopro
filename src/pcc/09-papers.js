@@ -239,10 +239,9 @@ async function meetReview(m) {
       const pg = o("span", { class: "pg" + (land ? " l" : "") + (n > 1 ? " stack" : "") }, isChk(x) && on ? o("i", { class: "ok" }, "✓") : x.needs.length && on ? o("i", { class: "ms" }, "!") : null);
       const stop = e => e.stopPropagation();
       const swI = o("input", { type: "checkbox", class: "pcc-sw", checked: on, disabled: !ED, title: on ? "In the set — switch off to leave it out" : "Left out — switch on to put it in the set", onclick: stop, onchange: e => { setOn(x, e.target.checked); show(); } });
-      const ckI = o("input", { type: "checkbox", class: "pcc-st-ck", checked: on && isChk(x), disabled: !on || !!x.needs.length, title: isChk(x) ? "Checked " + fd(m.checked[x.id]) + " — untick if it needs another look" : "Tick when you have checked this paper", onclick: stop, onchange: e => { setChk(x, e.target.checked); if (e.target.checked && j === i) { const n2 = nextOf(i); i = n2 >= 0 ? n2 : i; } show(); } });
       rows.push(o("div", { class: "pcc-st-t" + (j === i ? " on" : "") + (on ? "" : " off"), role: "button", tabindex: "0", onclick: () => { i = j; show(); } }, pg,
         o("span", { class: "nm" }, short(x), o("small", {}, !on ? "left out" : x.needs.length ? "needs details" : n ? (n === 1 ? "1 page" : "pages 1–" + n) : "…")),
-        o("span", { class: "pcc-st-ctl" }, o("label", { class: "pcc-st-c1", title: swI.title, onclick: stop }, swI, o("small", {}, "In set")), o("label", { class: "pcc-st-c1", title: ckI.title, onclick: stop }, ckI, o("small", {}, "Checked"))))); });
+        o("label", { class: "pcc-st-c1", title: swI.title, onclick: stop }, swI))); });
     thumbs.replaceChildren(...rows); };
   const setZoom = z => { zoom = Math.max(0.5, Math.min(1.8, Math.round(z * 10) / 10)); zl.textContent = Math.round(zoom * 100) + "%"; try { const w = frame.contentWindow, d = frame.contentDocument, sh = d.querySelector(".sheet"); if (sh) d.body.style.setProperty("--z", Math.min(1, (w.innerWidth - 36) / sh.offsetWidth) * zoom); } catch (e) {} };
   const ED_CSS = `[data-ed]:empty{display:inline-block;min-width:90px;min-height:1.2em;vertical-align:middle}[data-ed]{outline:1px dashed rgba(245,158,11,.6);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
@@ -280,7 +279,7 @@ async function meetReview(m) {
     const { F: NF, links } = needInputs(x.needs);
     const fill = on && (NF.length || links.length) ? o("div", { class: "pcc-rv-need" }, o("b", {}, "▲ Missing"), NF.length ? o("div", { class: "pcc-pp-form" }, NF.map(({ n, el }) => o("label", {}, o("span", {}, n.label), el))) : null,
       NF.length && ED ? btn("Save", () => { try { needSave(NF); } catch (e) { return xt(e.message, "err"); } L = meetPapers(m).L; show(); }, "small primary") : null, needLinks(links, close)) : null;
-    const chkB = on && !x.needs.length ? (isChk(x) ? o("span", { class: "pcc-st-okl" }, "✓ Checked " + fd(m.checked[x.id]).slice(0, 5)) : btn("✓ Checked — next ›", () => { setChk(x, true); const n2 = nextOf(i); i = n2 >= 0 ? n2 : i; show(); }, "small primary")) : null;
+    const chkB = on && !x.needs.length ? (isChk(x) ? btn("✓ Checked " + fd(m.checked[x.id]).slice(0, 5), () => { setChk(x, false); show(); }, "small pcc-st-ok") : btn("✓ Checked", () => { setChk(x, true); const n2 = nextOf(i); i = n2 >= 0 ? n2 : i; show(); }, "small primary")) : null;
     insp.replaceChildren(o("h4", {}, x.ic + " " + short(x)), o("p", { class: "pcc-st-pg muted small" }, x.sub ? x.sub : x.obj === m ? "Whole meeting" : ""),
       o("div", { class: "pcc-st-kv" }, rvFacts(x, m).map(([k, v]) => o("div", {}, o("span", {}, k), o("b", /[\u0780-\u07BF]/.test(v) ? { dir: "rtl", lang: "dv" } : {}, v)))),
       fill, on ? o("div", { class: "pcc-st-note" + (/^Type on the page/.test(cur.note) ? " ed" : "") }, cur.note) : null, on && cur.nodes.length ? o("div", { class: "pcc-st-fl" }, o("div", { class: "pcc-st-cap" }, "DETAILS"), ...cur.nodes) : null,
