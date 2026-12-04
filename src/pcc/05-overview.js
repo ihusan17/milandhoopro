@@ -7,7 +7,7 @@ const PNAV_COL = { goods: "#2563EB", works: "#D97706", noncons: "#7C3AED", cons:
 const nvIco = k => { const s2 = document.createElement("span"); s2.className = "pnv-ic"; s2.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${PNAV_IC[k] || PNAV_IC.all}"/></svg>`; return s2; };
 function PCNAV(cur) {
   const cats = [["#/projects", "Overview", "all"], ...PTYPES.map(([k, l]) => ["#/projects/" + k, l, k])];
-  const tools = [["#/plan", "Procurement plan", "plan"], ["#/projects/meetings", "Committee meetings", "meet"], ["#/projects/documents", "Documents", "docs"], ...(can("templates") ? [["#/projects/templates", "Templates", "templates"]] : [])];
+  const tools = [["#/plan", "Procurement plan", "plan"], ["#/projects/meetings", "Committee meetings", "meet"], ...(can("templates") ? [["#/projects/templates", "Templates", "templates"]] : [])];
   const live = PRJ().filter(p => p.status !== "Cancelled"), cnt = k => (k === "all" ? live.length : live.filter(p => (PTYPES.find(t => t[0] === k) || [])[1] === p.type).length);
   const yr = today().slice(0, 4), extra = { plan: (Z().plan || []).filter(x => String(x.year) === yr && x.status !== "Cancelled").length, meet: MEETS().filter(m => String(m.date || "").slice(0, 4) === yr).length };
   const item = ([h, l, k]) => { const a = o("a", { href: h, class: "pnv-i" + (k === cur ? " on" : ""), "data-k": k }); PNAV_COL[k] && a.style.setProperty("--c", PNAV_COL[k]); a.append(nvIco(k), o("span", { class: "pnv-l" }, l)); const n = k in extra ? extra[k] : cats.some(c => c[2] === k) ? cnt(k) : null; n != null && a.append(o("span", { class: "pnv-n" }, String(n))); return a; };
@@ -154,20 +154,6 @@ function timeline(L2) {
     o("div", { class: "muted small g-legend" }, "Bars run from handover (or the first known date) to the due date — or to the end of retention. The darker part is physical progress; the line marks today."));
 }
 
-// ---------- Documents register (#/projects/documents) ----------
-function DOCSPAGE(n) {
-  const fp = S([["", "All projects"], ...PRJ().map(p => [p.id, `${p.ref} — ${p.name}`])], ""), fg = S([["", "All types"], ...TGROUPS.map(g => [g, g]), ["@upload", "Uploaded files"], ["@signed", "Signed copies"]], ""), fs = S([["", "Any status"], "Draft", "Final", "Issued", "Signed"], ""), f1 = D(""), f2 = D(""), q = o("input", { type: "search", placeholder: "Search document, ref no., file name" }), box = o("div", { class: "card flush" });
-  const draw = () => {
-    const s = q.value.trim().toLowerCase();
-    let rows = [...Z().pdocs.map(d => ({ kind: "gen", d, at: d.at, p: prj(d.projectId) })), ...Z().pfiles.map(d => ({ kind: "file", d, at: d.at, p: prj(d.projectId) }))];
-    rows = rows.filter(r => (!fp.value || String(r.d.projectId) === fp.value) && (!fg.value || (fg.value === "@upload" ? r.kind === "file" : fg.value === "@signed" ? r.kind === "gen" && r.d.signedFileId : r.kind === "gen" && r.d.group === fg.value)) && (!fs.value || r.d.status === fs.value) && (!f1.value || String(r.at).slice(0, 10) >= f1.value) && (!f2.value || String(r.at).slice(0, 10) <= f2.value) && (!s || `${r.d.title || r.d.name} ${r.d.fileName || r.d.name} ${r.d.ref || ""} ${r.d.code || ""} ${r.p ? r.p.ref + " " + r.p.name : ""}`.toLowerCase().includes(s)));
-    rows.sort((a, b) => String(b.at).localeCompare(String(a.at)));
-    box.replaceChildren(rows.length ? docTable(rows, true) : empty("No documents match. Generate documents from a project's Bid Documents, Evaluation, Letters or Payments tab, or upload files under Files."));
-  };
-  [fp, fg, fs, f1, f2].forEach(e => e.addEventListener("change", draw)); q.addEventListener("input", draw);
-  n.append(o("h1", {}, "Documents"), PCNAV("docs"), o("div", { class: "card toolbar pcc-tools" }, o("div", { class: "pcc-trow" }, o("div", { class: "grow" }, q)), o("div", { class: "pcc-trow" }, fp, fg, fs, L("From", f1), L("To", f2))), box);
-  draw();
-}
 function docTable(rows, showP) {
   return tbl(["Document", ...(showP ? ["Project"] : []), "Ref no.", "Version", "Status", "Date", "By", ""], rows.map(({ kind, d, p }) => o("tr", {},
     o("td", {}, o("div", { class: "pcc-dn" }, o("span", { class: "pcc-fmt f-" + extOf(d.fileName || d.name) }, extOf(d.fileName || d.name).toUpperCase()), o("div", {}, o("b", { dir: "auto" }, d.title || d.name), o("div", { class: "muted small" }, (d.code ? d.code + " · " : "") + (d.fileName || d.name) + (kind === "file" && d.size ? " · " + kb(d.size) : ""))))),

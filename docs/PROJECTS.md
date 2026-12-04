@@ -715,3 +715,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Meeting rows: one "🔍 Review papers · n/N" button replaces the paper buttons. Review mode shows one paper at a time: the page as it prints, its own details beside it (the page follows each change), missing details filled in place, "Looks good — next" to mark it checked (a later change un-checks it), Print this, and Print all once every paper is checked.
 - Fix: meeting row buttons stay inside their row (the buttons cell is a normal table cell again).
 - Agenda wording moved from the Committee meetings page to the Templates page (next to Office settings).
+- Removed the Documents page (Projects › Workspace); uploaded files stay on each project's Files tab, old links go to the Projects overview.
