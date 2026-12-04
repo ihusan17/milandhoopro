@@ -157,7 +157,7 @@ async function pr12Pdf(m, view = true, pid = null) {
     return `<tr><td class="c">${i + 1}</td><td class="dv">${E(p.nameDv || p.name || "")}</td><td class="dv">${E(F.shortDv || F.officeDv || "")}</td><td class="dv">${E(vendorOf(p).nameDv || p.vendor || w.vendor || "")}</td><td class="dv c">ރުފިޔާ</td><td class="c n">${w.amount == null ? "" : E(ht(w.amount))}</td><td class="dv c">${E(dvDate(dt))}</td><td class="dv c">${w.duration != null && w.duration !== "" ? E(w.duration) + " ދުވަސް" : ""}</td></tr>`; }).join("")}</tbody></table>`;
   const css = `body{color:#000}.sheet{padding:12mm 10mm 0}.yh{text-align:center;margin:6px 0 10px}.yh img{height:46px;display:block;margin:0 auto}.yh .o1{font-size:13px;margin-top:4px}
   .ad{width:100%;border-collapse:collapse;border:1.5px solid #000}.ad th{background:#d8e4bc;font:700 12px Arial,sans-serif;padding:14px 6px;border:1px solid #000;text-align:center}.ad th.tt{font-size:19px;padding:10px;border-bottom:2px solid #000}
-  .ad td{border:1px solid #000;padding:16px 8px;font-size:12.5px;vertical-align:middle}.ad td.dv{direction:rtl;text-align:right}.ad td.c{text-align:center}.ad td.n{font:13px Arial,sans-serif}`;
+  .ad td{border:1px solid #000;padding:16px 8px;font-size:12.5px;vertical-align:middle;text-align:center}.ad td.dv{direction:rtl;text-align:center}.ad td.c{text-align:center}.ad td.n{font:13px Arial,sans-serif}`;
   pdfPrint({ view, land: true, title: "PR-12 Award Data Sheet — " + (m.ref || ""), fname: "PR-12 Award Data Sheet", srcs: [body], foot: "", css, toast: "Choose “Save as PDF” in the print window to download the award data sheet" });
 }
 
