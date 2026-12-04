@@ -137,9 +137,11 @@ async function meetingEdit(m, k, p, pre) {
   });
   // Same size as the papers studio, with Meeting / Papers tabs: Papers saves the meeting and opens its papers.
   const mbk = lastBack(), md = mbk && mbk.querySelector(".modal");
-  if (md) { md.classList.add("pcc-mbig");
+  if (md) { md.classList.add("pcc-mbig"); document.body.classList.add("pcc-rv-open");
     md.querySelector("h3")?.after(mTabs("meet", () => { goPapers = true; md.querySelector(".modal-actions .btn.primary")?.click(); setTimeout(() => { goPapers = false; }, 400); })); }
   const ok = await fp;
+  const toPapers = goPapers;
+  toPapers || document.body.classList.remove("pcc-rv-open");
   if (!ok) return;
   save(() => {
     need("pdocs");
@@ -156,7 +158,7 @@ async function meetingEdit(m, k, p, pre) {
     o2.projectIds.forEach(id => audit(prj(id), `${KLAB[k]} meeting ${m ? "changed" : "recorded"}`, `${mm.ref} · ${fd(o2.date)} · ${its.filter(it => it.projectId === id).map(it => mtype(k, it.type)[1]).join(", ")}`));
     saved = mm;
   }, m ? "Meeting saved" : "Meeting recorded");
-  if (goPapers && saved && mItems(saved).length) setTimeout(() => meetReview(saved), 60);
+  if (toPapers && saved && mItems(saved).length) meetReview(saved); else document.body.classList.remove("pcc-rv-open");
 }
 // The project's own meeting fields (used by single-project documents) follow the meeting
 // that awarded / evaluated it, unless staff typed different ones.
@@ -293,5 +295,5 @@ async function meetingGen(m) {
 // Tabs at the top of the meeting box and the papers studio: "on" is the one open, go() opens the other.
 function mTabs(on, go) {
   const t = (k, label) => o("button", { type: "button", class: "pcc-mtab" + (k === on ? " on" : ""), onclick: k === on ? null : go }, label);
-  return o("div", { class: "pcc-mtabs" }, t("meet", "✎ Meeting"), t("papers", "🔍 Papers"));
+  return o("div", { class: "pcc-mtabs pcc-mt-c" }, t("meet", "✎ Meeting"), t("papers", "🔍 Papers"));
 }

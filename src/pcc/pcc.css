@@ -869,7 +869,7 @@ input.pcc-sw{appearance:none;-webkit-appearance:none;position:relative;width:36p
 .pcc-secpick{display:flex;gap:8px;flex-wrap:wrap}.pcc-secpick select{flex:1;min-width:200px}.pcc-secpick input{flex:1;min-width:180px}
 
 /* Review papers (one at a time) */
-body.pcc-rv-open{overflow:hidden}.pcc-rv-back{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:85;display:flex;align-items:stretch;justify-content:center;padding:18px}
+body.pcc-rv-open{overflow:hidden}.pcc-rv-back{position:fixed;inset:0;background:rgba(8,40,36,.5);z-index:85;display:flex;align-items:stretch;justify-content:center;padding:18px}
 .pcc-rv{background:#fff;border-radius:16px;width:min(1500px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.3);color:#0f172a}
 .pcc-rv-hd{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #e2e8f0;background:#f3faf8}.pcc-rv-hd b{font-size:16px}.pcc-rv-hd small{display:block;color:#64748b;font-size:12px;margin-top:2px}.pcc-rv-hd .grow,.pcc-rv-ft .grow{flex:1}.pcc-rv-pages{color:#64748b;font-size:12.5px}
 .pcc-rv-body{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 340px}.pcc-rv-need .pcc-pp-form label{grid-template-columns:1fr;gap:4px}.pcc-rv-need .btn{margin-top:4px}
@@ -922,3 +922,13 @@ body.pcc-rv-open{overflow:hidden}.pcc-rv-back{position:fixed;inset:0;background:
 .pcc-mtabs{display:inline-flex;background:#f1f5f9;border-radius:11px;padding:3px;gap:2px;margin-right:10px}.pcc-mtab{border:0;background:none;padding:7px 14px;border-radius:9px;font-weight:600;font-size:13px;font-family:inherit;color:#475569;cursor:pointer}.pcc-mtab.on{background:#fff;color:#0f766e;box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:default}.pcc-mtab:not(.on):hover{color:#0f172a}
 @media (max-width:640px){.modal.pcc-mbig{width:100%;height:100%;border-radius:0}.modal.pcc-mbig>.pcc-mtabs{position:static;margin:8px 22px 0}}
 .modal.pcc-mbig>.modal-actions{padding:12px 22px;margin:0}
+
+/* Meeting box and papers studio: one window — same size and place, tabs fixed at the top centre */
+.pcc-rv-back{padding:18px!important}.pcc-rv{position:relative;width:min(1500px,100%)!important;height:calc(100vh - 36px);max-height:calc(100vh - 36px)}
+.modal.pcc-mbig{width:min(1500px,calc(100vw - 36px))!important;height:calc(100vh - 36px)!important;margin:auto}
+.pcc-mtabs.pcc-mt-c{position:absolute;top:13px;left:50%;transform:translateX(-50%);z-index:3;margin:0}
+.modal.pcc-mbig>.pcc-mtabs.pcc-mt-c{position:absolute;top:13px;left:50%;right:auto}
+.modal-back:has(.pcc-mbig){padding:18px;align-items:flex-start}
+body.pcc-rv-open{overflow:hidden}
+@media (max-width:640px){.pcc-rv-back{padding:0!important}.pcc-rv{height:100vh;max-height:100vh}.modal-back:has(.pcc-mbig){padding:0}.modal.pcc-mbig{width:100%!important;height:100%!important}.pcc-mtabs.pcc-mt-c,.modal.pcc-mbig>.pcc-mtabs.pcc-mt-c{position:static;transform:none;margin:8px 16px 0}}
+.pcc-rv .pcc-mtabs.pcc-mt-c{top:14px}

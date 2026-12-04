@@ -723,3 +723,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Studio: left list shows only the In-set switch beside each paper; Checked is back on the right.
 - Meeting box renamed "Meeting" / "New meeting", opens at the same size as the papers studio, with ✎ Meeting / 🔍 Papers tabs in both (Papers saves the meeting first).
 - Evaluation report and PR-03 take their date from the evaluation date (no date box).
+- Meeting box and papers studio behave as one window: same size, place and backdrop, Meeting / Papers tabs fixed at the top centre, the new box opens before the old one closes, page behind stays locked.

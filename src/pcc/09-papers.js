@@ -288,9 +288,9 @@ async function meetReview(m) {
     const on2 = thumbs.querySelector(".pcc-st-t.on"); on2 && on2.scrollIntoView({ block: "nearest" });
   };
   const onKey = e => { if (e.key === "Escape" && !document.querySelector(".modal-back")) close(); };
-  const close = () => { clearTimeout(tmr); tok++; back.remove(); document.removeEventListener("keydown", onKey); document.body.classList.remove("pcc-rv-open"); try { save(() => {}); } catch (e) {} };
+  const close = keep => { clearTimeout(tmr); tok++; back.remove(); document.removeEventListener("keydown", onKey); keep === true || document.body.classList.remove("pcc-rv-open"); keep === true || (() => { try { save(() => {}); } catch (e) {} })(); };
   const back = o("div", { class: "pcc-rv-back" }, o("div", { class: "pcc-rv pcc-st", role: "dialog", "aria-label": "Document studio" },
-    o("div", { class: "pcc-st-hd" }, o("div", {}, hdT, hdS), o("span", { class: "grow" }), ED ? mTabs("papers", () => { close(); meetingEdit(m, m.kind); }) : null, hdBtns),
+    o("div", { class: "pcc-st-hd" }, o("div", {}, hdT, hdS), o("span", { class: "grow" }), ED ? mTabs("papers", () => { meetingEdit(m, m.kind); close(true); }) : null, hdBtns),
     o("div", { class: "pcc-st-body" }, thumbs, canvas, insp)));
   document.body.append(back); document.body.classList.add("pcc-rv-open"); document.addEventListener("keydown", onKey);
   show(); setTimeout(countAll, 600);
