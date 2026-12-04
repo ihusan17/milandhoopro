@@ -68,7 +68,8 @@ async function meetingEdit(m, k, p, pre) {
     agenda.replaceChildren(...(L2.length ? L2.map((it, i) => {
       const x = prj(it.projectId), ty = S(MTYPES[k].map(t => [t[0], t[1]]), it.type), note = I(it.note || "", { dir: "auto", placeholder: "Decision / subject (optional)" });
       const amt = MI(it.amount == null ? "" : it.amount < 0 ? -it.amount : it.amount), days = I(it.daysText ?? it.days ?? "", { inputmode: "numeric", placeholder: "days", style: { width: "80px" } });
-      const va = o("span", { class: "pcc-ag-f" }, o("label", {}, "Amount (MVR, − for omission)"), amt), vd = o("span", { class: "pcc-ag-f" }, o("label", {}, "Extra days"), days), vbox = o("div", { class: "pcc-ag-var" }, va, vd);
+      amt.placeholder = "+ / − amount"; amt.title = "Variation amount (− for an omission)";
+      const va = o("span", { class: "pcc-ag-f" }, o("label", {}, "MVR"), amt), vd = o("span", { class: "pcc-ag-f" }, o("label", {}, "days"), days), vbox = o("div", { class: "pcc-ag-var" }, va, vd);
       const rsel = S([["", "Reason…"], ...RT_REASONS.map(r => [r[0], r[1]])], it.reason || ""); rsel.classList.add("pcc-ag-rs");
       rsel.onchange = () => { it.reason = rsel.value; const cur = note.value.trim(); if (!cur || RT_REASONS.some(r => r[2] === cur)) { note.value = (rtReason(rsel.value) || [])[2] || ""; it.note = note.value; } };
       const sync = () => { rsel.style.display = ty.value === "retender" ? "" : "none"; vbox.style.display = ty.value === "variation" || ty.value === "extension" ? "" : "none"; va.style.display = ty.value === "variation" ? "" : "none"; };
@@ -83,7 +84,14 @@ async function meetingEdit(m, k, p, pre) {
           return o("div", { class: "pcc-ag-rf" + (has ? "" : " miss") }, o("span", {}, lab, o("b", { class: "pcc-req" }, " **")), o("div", { class: "pcc-ag-rv", dir: "auto" }, has ? fmt(x[key], kind2) : "Not filled")); }),
           miss.length ? o("div", { class: "pcc-ag-rfix miss" }, "⚠ Fill " + miss.join(", ") + " in the project before saving — click the project number above.") : null);
       };
-      const row = o("div", { class: "pcc-ag-row" }, o("b", { class: "pcc-ag-n" }, i + 1), o("div", { class: "pcc-ag-p" }, o("a", { href: "#", class: "pcc-ag-link", title: "Open this project's Edit box", onclick: async e => { e.preventDefault(); await PEDIT2(x); drawReq(); } }, o("b", {}, x.ref), o("div", { dir: "auto", class: "small" }, x.nameDv || x.name))), ty, o("div", { class: "pcc-ag-nt" }, rsel, note), vbox);
+      // One compact line: number · project · what it is for · details · ⋯ · ✕. Subject, wording and "another item" sit under ⋯.
+      const det = o("div", { class: "pcc-ag-det" }), drawDet = () => { det.replaceChildren(vbox, rsel);
+        if (mNeeds(k, ty.value)) { const miss = mMissing(x); det.append(miss.length ? o("a", { href: "#", class: "pcc-ag-miss", title: "Open the project to fill it in", onclick: async e => { e.preventDefault(); await PEDIT2(x); drawDet(); } }, "▲ needs " + miss.join(", ").toLowerCase())
+          : ty.value === "award" ? o("span", { class: "pcc-ag-fx", dir: "auto" }, [x.contract != null ? ht(x.contract) : "", x.vendor || ""].filter(Boolean).join(" · ")) : null); } };
+      const panel = o("div", { class: "pcc-ag-panel", hidden: true });
+      const moreB = o("button", { type: "button", class: "pcc-ag-mb", title: "Subject, Yaumiyya wording, another item", onclick: () => { panel.hidden = !panel.hidden; moreB.classList.toggle("on", !panel.hidden); } }, "⋯");
+      const del = o("button", { type: "button", class: "pcc-ag-x", title: "Remove this item", onclick: () => { items.splice(i, 1); drawAgenda(); drawList(); drawSrc(); } }, "✕");
+      const row = o("div", { class: "pcc-ag-row" }, o("b", { class: "pcc-ag-n" }, i + 1), o("div", { class: "pcc-ag-p" }, o("a", { href: "#", class: "pcc-ag-link", title: "Open this project's Edit box", onclick: async e => { e.preventDefault(); await PEDIT2(x); drawDet(); } }, o("b", {}, x.ref), o("div", { dir: "auto", class: "small" }, x.nameDv || x.name))), ty, det, moreB, del, panel);
       // Yaumiyya wording of this item: the standard text filled in; a change is kept for this meeting only.
       const wbox = o("div", { class: "pcc-ag-wd" }), wd = o("details", { class: "pcc-ag-wdd" }, o("summary", {}, "Wording in the Yaumiyya", it.texts && Object.keys(it.texts).length ? o("span", { class: "pcc-tag pcc-settag" }, "changed") : null), wbox);
       const refreshW = () => { const row2 = itemRow({ id: v.id || "new", kind: k, date: date.value, ref: v.ref }, it, x, i, items), std = itemTexts({ ...it, texts: {} }, row2), cur = itemTexts(it, row2);
@@ -92,10 +100,10 @@ async function meetingEdit(m, k, p, pre) {
           return o("label", { class: "pcc-ag-wf" }, o("span", {}, l), ta); }), btn("Use the standard wording", () => { delete it.texts; refreshW(); }, "small")); };
       wd.addEventListener("toggle", () => wd.open && refreshW());
       const more = k === "bid" ? btn("+ Another item for this project", () => { items.splice(i + 1, 0, { projectId: it.projectId, type: "variation" }); drawAgenda(); }, "small") : null;
-      const del = btn("Remove item", () => { items.splice(i, 1); drawAgenda(); drawList(); drawSrc(); }, "small");
-      row.append(reqBox, wd, o("div", { class: "pcc-ag-acts" }, more, del)); const ty0 = ty.onchange; ty.onchange = () => { ty0(); drawReq(); wd.open && refreshW(); }; drawReq();
+      panel.append(o("label", { class: "pcc-ag-wf" }, o("span", {}, "Decision / subject (optional)"), note), wd, more);
+      const ty0 = ty.onchange; ty.onchange = () => { ty0(); drawDet(); wd.open && refreshW(); }; drawDet();
       sync(); return row;
-    }) : [o("p", { class: "muted small" }, "Tick the projects decided at this meeting.")]));
+    }) : [o("div", { class: "pcc-ag-empty" }, "No project yet — use ＋ Add project.")]));
   };
   const src = o("select", {}), mprev = o("div", { class: "pcc-mmem" }), mcount = o("div", { class: "muted small pcc-mcount" }); let mrows = [];
   const stand = () => (STAND()[k] || []);
@@ -133,7 +141,18 @@ async function meetingEdit(m, k, p, pre) {
   agenda.addEventListener("change", () => setTimeout(evShow, 0));
   drawList(); drawAgenda(); drawSrc(); evShow();
   let goPapers = false, saved = null;
-  const fp = form(m ? "Meeting" : "New meeting", [["Meeting date", date], ["Meeting no. (automatic if empty)", ref], ["Starts", time], ["Ends", end], o("div", { style: { gridColumn: "1/-1" } }, L("Place", place), o("label", { style: { marginTop: "10px" } }, "Projects at this meeting"), o("div", { class: "pcc-mq" }, q, qt), list, o("p", { class: "muted small", style: { margin: "-4px 0 8px" } }, "Only projects with an Iulaan number that are not completed are listed. Add the Iulaan number on the project to see it here."), o("label", { style: { marginTop: "10px" } }, "Agenda — what each project is for"), k === "bid" ? o("p", { class: "muted small", style: { margin: "2px 0 4px" } }, "Details marked ", o("b", { class: "pcc-req" }, "**"), " are needed for an award, variation or time extension. They come from the project — click the project number to fill or change them.") : null, agenda, L("Committee members", src), mprev, evBox, L("Secretary (writes the Yaumiyya)", secretary.el), p3Box, L("Notes", notes))], {
+  // Design C: when / where in one strip; agenda on the left; everyone involved on the right.
+  const chip = (ic, ...els) => o("label", { class: "pcc-ms-chip" }, o("span", { class: "ic" }, ic), ...els);
+  const strip = o("div", { class: "pcc-ms-strip" }, chip("📅", date), chip("🕙", time, o("span", { class: "pcc-ms-dash" }, "–"), end), chip("#", ref, o("small", {}, "auto if empty")), o("label", { class: "pcc-ms-chip wide" }, o("span", { class: "ic" }, "📍"), place));
+  const pick = o("div", { class: "pcc-ms-pick", hidden: items.length > 0 }, o("div", { class: "pcc-mq" }, q, qt), list, o("p", { class: "muted small", style: { margin: "4px 0 0" } }, "Only projects with an Iulaan number that are not completed are listed."));
+  const addB = btn(items.length ? "＋ Add project" : "Close list", () => { pick.hidden = !pick.hidden; addB.textContent = pick.hidden ? "＋ Add project" : "Close list"; pick.hidden || q.focus(); }, "small");
+  const hd = (t, ...r) => o("div", { class: "pcc-ms-h" }, o("h4", {}, t), ...r);
+  const row = (label, el) => o("div", { class: "pcc-ms-row" }, o("span", {}, label), el);
+  evBox.className = "pcc-ms-ev"; evBox.replaceChildren(hd("Evaluation", o("span", { class: "pcc-ms-evd" }, "date", evDate)), evList);
+  const left = o("div", { class: "pcc-ms-l" }, hd("Agenda", addB), pick, agenda, hd("Notes"), notes);
+  const right = o("div", { class: "pcc-ms-r" }, hd(KLAB[k], src), mprev, evBox, o("div", { class: "pcc-ms-sig" }, row("Secretary", secretary.el), ...[p3prep, p3chk, p3apr].map((pk, n) => row("PR-03 " + ["prepared", "checked", "approved"][n], pk.el))));
+  notes.placeholder = "Optional";
+  const fp = form(m ? "Meeting" : "New meeting", [o("div", { class: "pcc-ms", style: { gridColumn: "1/-1" } }, strip, o("div", { class: "pcc-ms-cols" }, left, right))], {
     check: () => { if (!date.value) throw err("Choose the meeting date"); if (time.value && end.value && end.value <= time.value) throw err("The end time must be after the start time"); if (items.length < 1) throw err("Tick at least one project"); if (!mrows.length) throw err(`Add ${KLAB[k]} members first`); if (!mrows.some(r => r.cb.checked)) throw err("Tick the members at this meeting"); if (k === "bid" && awardPs().length && evRows.length && !evRows.some(r => r.cb.checked)) throw err("Tick the evaluators (Evaluation Committee)"); if (MAXM && mrows.filter(r => r.cb.checked).length > MAXM) throw err(`An Evaluation Committee meeting has ${MAXM} members at most — untick one`);
       items.forEach(it => { if (it.type === "variation" && it._amtEl && it._amtEl.value.trim()) signedMoney(it._amtEl, "Variation amount"); });
       const miss = []; items.forEach(it => { if (!mNeeds(k, it.type)) return; const x = prj(it.projectId), mm = mMissing(x); mm.length && miss.push(x.ref + ": " + mm.join(", ")); });
