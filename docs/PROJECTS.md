@@ -732,3 +732,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - PR-03: 2026 under the budget and 2027 under the estimated cost box; "extra details" typing area fills the whole cell.
 - PR-03: even year boxes (2026 / 2027 / 2028 amounts the same width), 2027 box and the estimated cost box above it moved right together; project number kept on one line.
 - Templates page renamed "Setup": the Word / Excel template list, Add template, New document and the placeholder notes are removed; it keeps Standing committees, PR-03 signers, Reference numbers, Office settings, Agenda wording and Translations.
+- Setup redesigned (design A): settings menu (Committees · Reference numbers · Office details · Agenda wording · Translations) and one panel; Committees has tabs Bid Committee · Evaluation Committee · PR-03 signers, member rows with title, name, designation, role, Default switch, Edit / ↑ / ✕.
