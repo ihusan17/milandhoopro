@@ -12,33 +12,42 @@ function SETUPPAGE(n) {
   // ---- Committees
   const members = k => {
     const L = st[k] || [], lab = k === "bid" ? "Bid Committee" : "Evaluation Committee";
-    if (!L.length) return o("div", { class: "pcc-su-empty" }, "No members yet — use ＋ Add member.");
-    return o("div", { class: "pcc-su-list" }, o("div", { class: "pcc-su-mem h" }, o("span"), o("span", {}, "TITLE"), o("span", {}, "NAME"), o("span", {}, "DESIGNATION"), o("span", {}, "ROLE"), o("span", { title: "Ticked first in every new meeting (when nobody is marked, everyone is ticked)" }, "DEFAULT"), o("span")),
-      ...L.map((m, i) => o("div", { class: "pcc-su-mem" }, o("span", { class: "pcc-su-av" }, String(i + 1)),
+    // The secretary is shown apart, below the members.
+    const secs = L.filter(isSecM), mems = L.filter(x => !isSecM(x));
+    const secBox = o("div", { class: "pcc-su-secb" }, o("div", { class: "pcc-su-sech" }, o("b", {}, "Secretary"), o("span", { class: "muted small" }, " — writes the Yaumiyya; not counted as a member"), o("span", { class: "grow" }), secs.length ? null : btn("＋ Add secretary", () => standEdit(k, null, { role: "Secretary" }), "small")),
+      secs.length ? secs.map(m => o("div", { class: "pcc-su-mem sec" }, o("span", { class: "pcc-su-av" }, "S"), o("span", { dir: "rtl", lang: "dv", class: "muted" }, titleOf(m) || "—"), o("span", {}, o("b", { dir: "rtl", lang: "dv" }, noTitle(m.nameDv || m.name || ""))), o("span", { dir: "rtl", lang: "dv", class: "pcc-su-des" }, m.designationDv || m.designation || ""), o("span", {}, o("span", { class: "pcc-su-role sc" }, "Secretary")), o("span"),
+        o("span", { class: "pcc-su-act" }, btn("Edit", () => standEdit(k, m), "small"), o("span", { class: "pcc-su-sp" }), btn("✕", async () => { if (await jt(`Remove the ${lab} secretary?`, "Remove")) save(() => { need("templates"); L.splice(L.indexOf(m), 1); }, "Removed"); }, "small ghost pcc-su-x"))))
+        : o("div", { class: "pcc-su-empty sm" }, "No secretary — the default secretary in Office details is used."));
+    const memRows = mems;
+    if (!memRows.length) return [o("div", { class: "pcc-su-empty" }, "No members yet — use ＋ Add member."), secBox];
+    return [o("div", { class: "pcc-su-list" }, o("div", { class: "pcc-su-mem h" }, o("span"), o("span", {}, "TITLE"), o("span", {}, "NAME"), o("span", {}, "DESIGNATION"), o("span", {}, "ROLE"), o("span", { title: "Ticked first in every new meeting (when nobody is marked, everyone is ticked)" }, "DEFAULT"), o("span")),
+      ...memRows.map((m, i) => o("div", { class: "pcc-su-mem" }, o("span", { class: "pcc-su-av" }, String(i + 1)),
         o("span", { dir: "rtl", lang: "dv", class: "muted" }, titleOf(m) || "—"),
         o("span", {}, o("b", { dir: "rtl", lang: "dv" }, noTitle(m.nameDv || m.name || "")), m.name && m.nameDv ? o("small", { dir: "ltr" }, m.name) : null),
         o("span", { dir: "rtl", lang: "dv", class: "pcc-su-des" }, m.designationDv || m.designation || ""),
         o("span", {}, o("span", { class: "pcc-su-role" + (/chair/i.test(m.role || "") ? " ch" : "") }, m.role || "Member")),
         o("span", {}, o("input", { type: "checkbox", class: "pcc-sw", checked: !!m.def, title: lab + ": ticked first in new meetings", onchange: e => save(() => { need("templates"); m.def = e.target.checked; }, e.target.checked ? "Ticked first in new meetings" : "Not ticked first") })),
-        o("span", { class: "pcc-su-act" }, btn("Edit", () => standEdit(k, m), "small"), i ? btn("↑", () => save(() => { need("templates"); L.splice(i - 1, 0, L.splice(i, 1)[0]); }), "small ghost") : o("span", { class: "pcc-su-sp" }),
-          btn("✕", async () => { if (await jt(`Remove ${noTitle(m.nameDv || m.name || "this member")} from the standing ${lab}? Projects and meetings keep their own copy.`, "Remove")) save(() => { need("templates"); L.splice(i, 1); }, "Removed"); }, "small ghost pcc-su-x")))));
+        o("span", { class: "pcc-su-act" }, btn("Edit", () => standEdit(k, m), "small"), i ? btn("↑", () => save(() => { need("templates"); const a = L.indexOf(m), b = L.indexOf(memRows[i - 1]); L.splice(a, 1); L.splice(b, 0, m); }), "small ghost") : o("span", { class: "pcc-su-sp" }),
+          btn("✕", async () => { if (await jt(`Remove ${noTitle(m.nameDv || m.name || "this member")} from the standing ${lab}? Projects and meetings keep their own copy.`, "Remove")) save(() => { need("templates"); L.splice(L.indexOf(m), 1); }, "Removed"); }, "small ghost pcc-su-x"))))), secBox];
   };
   const p3Panel = () => {
-    const ta = o("textarea", { rows: 5, dir: "rtl", lang: "dv", class: "dv", placeholder: "One name per line" }); ta.value = p3List().join("\n");
-    const sels = P3_ROLES.map(() => S([], ""));
-    const fill = () => { const L = ta.value.split("\n").map(x => x.trim()).filter(Boolean); sels.forEach((sel, i) => { const cur = sel.value || p3Default(P3_ROLES[i][0]); sel.replaceChildren(o("option", { value: "" }, "— none —"), ...L.map(x => o("option", { value: x }, x))); sel.value = L.includes(cur) ? cur : ""; }); };
-    ta.addEventListener("input", fill); fill();
-    return o("div", { class: "pcc-su-p3" }, o("div", { class: "pcc-su-p3n" }, o("label", {}, "Names (one per line)"), ta),
-      o("div", { class: "pcc-su-p3d" }, ...P3_ROLES.map(([r, k, en, dv], i) => o("div", { class: "pcc-su-p3r" }, o("label", {}, en, o("small", { dir: "rtl", lang: "dv" }, dv)), sels[i])),
-        btn("Save signers", () => save(() => { need("templates"); const z = OFF(); z.pr03Names = ta.value.split("\n").map(x => x.trim()).filter(Boolean); P3_ROLES.forEach(([, k], i) => { z[k] = sels[i].value; }); }, "PR-03 signers saved"), "primary")));
+    const P = p3People(), f = OFF();
+    const isDef = (x, k) => f[k] && f[k] === x.nameDv;
+    if (!P.length) return o("div", { class: "pcc-su-empty" }, "No signers yet — use ＋ Add signer.");
+    return [o("div", { class: "pcc-su-list" }, o("div", { class: "pcc-su-mem p3 h" }, o("span"), o("span", {}, "TITLE"), o("span", {}, "NAME"), o("span", {}, "DESIGNATION"), o("span", { title: "Chosen first in every new meeting" }, "DEFAULT FOR"), o("span")),
+      ...P.map((x, i) => o("div", { class: "pcc-su-mem p3" }, o("span", { class: "pcc-su-av" }, String(i + 1)), o("span", { dir: "rtl", lang: "dv", class: "muted" }, x.titleDv || "—"), o("span", {}, o("b", { dir: "rtl", lang: "dv" }, x.nameDv || "")), o("span", { dir: "rtl", lang: "dv", class: "pcc-su-des" }, x.designationDv || ""),
+        o("span", { class: "pcc-su-p3roles" }, P3_ROLES.map(([r, k, en]) => o("button", { type: "button", class: "pcc-su-pill" + (isDef(x, k) ? " on" : ""), title: isDef(x, k) ? en + " — default (click to clear)" : "Make the default " + en.toLowerCase(), onclick: () => save(() => { need("templates"); const F2 = OFF(); F2[k] = F2[k] === x.nameDv ? "" : x.nameDv; }, isDef(x, k) ? "Default cleared" : en + ": " + x.nameDv) }, en.split(" ")[0]))),
+        o("span", { class: "pcc-su-act" }, btn("Edit", () => p3Edit(x), "small"), i ? btn("↑", () => save(() => { need("templates"); P.splice(i - 1, 0, P.splice(i, 1)[0]); }), "small ghost") : o("span", { class: "pcc-su-sp" }),
+          btn("✕", async () => { if (await jt(`Remove ${x.nameDv} from the PR-03 signers?`, "Remove")) save(() => { need("templates"); P.splice(i, 1); const F2 = OFF(); P3_ROLES.forEach(([, k]) => { F2[k] === x.nameDv && (F2[k] = ""); }); }, "Removed"); }, "small ghost pcc-su-x"))))),
+      o("p", { class: "pcc-su-hint" }, "Click Prepared / Checked / Approved to choose who is picked first in every new meeting. A meeting can still pick another name.")];
   };
   const comPane = () => {
-    const T = [["bid", "Bid Committee", (st.bid || []).length], ["eval", "Evaluation Committee", (st.eval || []).length], ["p3", "PR-03 signers", p3List().length]];
+    const T = [["bid", "Bid Committee", memOnly(st.bid).length], ["eval", "Evaluation Committee", memOnly(st.eval).length], ["p3", "PR-03 signers", p3People().length]];
     const k = SETUP_T, lab = k === "bid" ? "Bid Committee" : "Evaluation Committee";
-    const acts = k === "p3" ? [] : [btn(`Copy into projects without ${lab} members`, () => save(() => { let c = 0; PRJ().forEach(p => { if (!(p.committees[k] || []).length && (st[k] || []).length) { p.committees[k] = copyMembers(st[k]); audit(p, lab + " set from the standing committee"); c++; } }); xt(c + " project" + (c === 1 ? "" : "s") + " updated"); }), "small"), btn("＋ Add member", () => standEdit(k, null), "small primary")];
+    const acts = k === "p3" ? [btn("＋ Add signer", () => p3Edit(null), "small primary")] : [btn(`Copy into projects without ${lab} members`, () => save(() => { let c = 0; PRJ().forEach(p => { if (!(p.committees[k] || []).length && (st[k] || []).length) { p.committees[k] = copyMembers(st[k]); audit(p, lab + " set from the standing committee"); c++; } }); xt(c + " project" + (c === 1 ? "" : "s") + " updated"); }), "small"), btn("＋ Add member", () => standEdit(k, null), "small primary")];
     return [head("Committees", k === "p3" ? "Who signs the PR-03 Project summary. The defaults are chosen first in every new meeting; a meeting can still pick another name." : "The council's usual members. Default members are ticked first in every new meeting; new projects start with these members.", ...acts),
       o("div", { class: "pcc-su-seg" }, T.map(([t, l, c]) => o("button", { type: "button", class: t === k ? "on" : "", onclick: () => { SETUP_T = t; draw(); } }, l, o("i", {}, String(c))))),
-      k === "p3" ? p3Panel() : members(k), k === "p3" ? null : o("p", { class: "pcc-su-hint" }, "Titles (e.g. އަލްފާޟިލް) are printed on the invitation only. Use ↑ to change the order.")];
+      ...[].concat(k === "p3" ? p3Panel() : members(k)), k === "p3" ? null : o("p", { class: "pcc-su-hint" }, "Titles (e.g. އަލްފާޟިލް) are printed on the invitation only. Use ↑ to change the order.")];
   };
   const offPane = () => { const sec = secList();
     return [head("Office details", "The office name, head of office, secretaries, contact details and letterhead used on every paper.", btn("✎ Edit office details", () => officeEdit(), "small primary")),

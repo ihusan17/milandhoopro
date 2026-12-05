@@ -53,7 +53,15 @@ function secPick(v, list) {
 
 // PR-03 signers: one list of names (Setup › PR-03 signers) and the usual person for each role.
 const P3_ROLES = [["prep", "pr03Prep", "Prepared by", "ތައްޔާރުކުރީ"], ["chk", "pr03Chk", "Checked by", "ޗެކްކުރީ"], ["apr", "pr03Apr", "Approved for the agenda by", "އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި"]];
-const p3List = () => { const f = OFF(), L = Array.isArray(f.pr03Names) ? f.pr03Names.slice() : []; P3_ROLES.forEach(([, k]) => { f[k] && !L.includes(f[k]) && L.push(f[k]); }); return L; };
+// The PR-03 signers as people (title, name, designation), kept like committee members. Older setups kept a list of names.
+const p3People = () => { const f = OFF(); if (!Array.isArray(f.pr03People)) { const L = Array.isArray(f.pr03Names) ? f.pr03Names.slice() : []; P3_ROLES.forEach(([, k]) => { f[k] && !L.includes(f[k]) && L.push(f[k]); }); f.pr03People = L.map(n => ({ nameDv: n })); } return f.pr03People; };
+const p3List = () => { const f = OFF(), L = p3People().map(x => x.nameDv).filter(Boolean); P3_ROLES.forEach(([, k]) => { f[k] && !L.includes(f[k]) && L.push(f[k]); }); return L; };
+async function p3Edit(x) {
+  const y = x || {}, ttl = DVI(y.titleDv || "", { list: "pcc-titles", placeholder: "e.g. އަލްފާޟިލް" }), nm = DVI(y.nameDv || ""), des = DVI(y.designationDv || "");
+  if (!(await form((x ? "Edit" : "Add") + " PR-03 signer", [["Title (Dhivehi)", ttl], ["Name (Dhivehi)", nm], ["Designation (Dhivehi)", des], o("datalist", { id: "pcc-titles" }, TITLES_DV.map(t => o("option", { value: t })))], { top: kbToggle(), check: () => { if (!nm.value.trim()) throw err("Type the name"); } }))) return;
+  save(() => { need("templates"); const f = OFF(), L = p3People(), old = y.nameDv, v = { titleDv: ttl.value.trim(), nameDv: noTitle(nm.value.trim()), designationDv: des.value.trim() };
+    if (x) { Object.assign(x, v); old && old !== v.nameDv && P3_ROLES.forEach(([, k]) => { f[k] === old && (f[k] = v.nameDv); }); } else L.push(v); }, "Saved");
+}
 const p3Default = r => { const f = OFF(); return r === "prep" ? f.pr03Prep || secDefault("eval") : r === "chk" ? f.pr03Chk || "" : f.pr03Apr || ""; };
 function P3CARD(n) {
   if (!can("templates")) return;
