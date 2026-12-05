@@ -28,7 +28,7 @@ const DV_DICT = {
   "Goods": "ތަކެތި", "Works": "މަސައްކަތް", "Non-consultancy": "ނޮން-ކޮންސަލްޓަންސީ ޚިދުމަތް", "Consultancy": "ކޮންސަލްޓަންސީ ޚިދުމަތް", "Paid": "ދައްކާފައި", "Pending": "ބާކީ",
   "Open": "ހުޅުވިފައި", "Responsive": "ޝަރުތު ހަމަވާ", "Not responsive": "ޝަރުތު ހަމަނުވާ", "Chair": "ރައީސް", "Member": "މެންބަރު", "Secretary": "ސެކްރެޓަރީ", "On leave": "ޗުއްޓީގައި",
   // ----- projects overview -----
-  "Overview": "ޚުލާޞާ", "Procurement plan": "ޕްރޮކިއުމަންޓް ޕްލޭން", "Work Logs": "މަސައްކަތުގެ ލޮގް", "Documents": "ލިޔެކިޔުންތައް", "Templates": "ޓެމްޕްލޭޓުތައް",
+  "Overview": "ޚުލާޞާ", "Procurement plan": "ޕްރޮކިއުމަންޓް ޕްލޭން", "Work Logs": "މަސައްކަތުގެ ލޮގް", "Documents": "ލިޔެކިޔުންތައް", "Templates": "ޓެމްޕްލޭޓުތައް", "Setup": "ސެޓަޕް",
   "Total projects": "ޖުމްލަ މަޝްރޫޢު", "Completed in 2026": "2026 ގައި ނިމުނު", "Total contract value": "ޖުމްލަ އެގްރިމެންޓް އަގު", "Table": "ޖަދުވަލު", "Cards": "ކާޑު", "Timeline": "ޓައިމްލައިން",
   "All statuses": "ހުރިހާ ހާލަތު", "All years": "ހުރިހާ އަހަރު", "All contractors": "ހުރިހާ ފަރާތް", "Sort: due date": "ތަރުތީބު: ނިންމަންޖެހޭ ތާރީޚް", "Sort: reference": "ތަރުތީބު: ނަންބަރު",
   "Sort: name": "ތަރުތީބު: ނަން", "Sort: contract value": "ތަރުތީބު: އަގު", "Sort: % complete": "ތަރުތީބު: ނިމުނު %", "Sort: last updated": "ތަރުތީބު: ފަހުން ބަދަލުކުރި",

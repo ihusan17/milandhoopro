@@ -99,7 +99,16 @@ async function generateDocs(p, t, data, opts = {}) {
 // ---------- Templates admin (#/projects/templates) ----------
 // Documents now made in the portal as PDFs (no Word / Excel generation any more): hidden from the Templates page.
 const PDF_REPLACED = ["BC-INV", "BC-INV-M", "BC-YAU", "BC-YAU-M", "EV-YAU-M", "PR-02", "PR-03", "PR-05", "PR-12", "EV-RPT", "EV-FORM", "WCL", "WCR"];
+// Setup page (was "Document templates"): papers are made in the portal now, so the Word / Excel template list is
+// gone from here. The page keeps what the papers need: committees, PR-03 signers, reference numbers and settings.
 function TPLPAGE(n) {
+  const admin = can("templates");
+  const head = o("div", { class: "row" }, o("h1", { style: { margin: 0 } }, "Setup", o("span", { class: "muted small", style: { marginLeft: "10px", fontWeight: 400 }, title: "When this version of the program was built (Maldives time). If it is older than an update you expect, reload with Ctrl + F5." }, "Program version " + (window.__PCC_BUILD || "?"))),
+    o("div", { class: "grow right" }, admin ? btn("Office settings", () => officeEdit()) : null, admin ? btn("Agenda wording", () => wordingEdit()) : null, admin ? btn("Translations", () => I18N.editor()) : null));
+  n.append(head, PCNAV("templates"), o("p", { class: "muted", style: { margin: "4px 0 14px" } }, "Committee members, PR-03 signers, reference numbers and office settings used on the papers made in the portal."));
+}
+// The old template list (kept for reference; not shown).
+function TPLLIST_OLD(n) {
   const admin = can("templates");
   const todo = TPL().filter(t => !(curVer(t) || {}).tags);
   if (todo.length) setTimeout(async () => { let ch = 0; for (const t of todo) { try { await tplTags(t); ch++; } catch (e) { console.warn(t.code, e.message); } } if (ch && /#\/projects\/templates/.test(location.hash)) K.le(); }, 50);

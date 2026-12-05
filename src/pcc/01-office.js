@@ -51,7 +51,7 @@ function secPick(v, list) {
   return { el: o("div", { class: "pcc-secpick" }, sel, txt), read: () => sel.value === "@other" ? txt.value.trim() : sel.value };
 }
 
-// PR-03 signers: one list of names (Templates › PR-03 signers) and the usual person for each role.
+// PR-03 signers: one list of names (Setup › PR-03 signers) and the usual person for each role.
 const P3_ROLES = [["prep", "pr03Prep", "Prepared by", "ތައްޔާރުކުރީ"], ["chk", "pr03Chk", "Checked by", "ޗެކްކުރީ"], ["apr", "pr03Apr", "Approved for the agenda by", "އެޖެންޑާ ކުރުމަށް ހުއްދަ ދެއްވި"]];
 const p3List = () => { const f = OFF(), L = Array.isArray(f.pr03Names) ? f.pr03Names.slice() : []; P3_ROLES.forEach(([, k]) => { f[k] && !L.includes(f[k]) && L.push(f[k]); }); return L; };
 const p3Default = r => { const f = OFF(); return r === "prep" ? f.pr03Prep || secDefault("eval") : r === "chk" ? f.pr03Chk || "" : f.pr03Apr || ""; };

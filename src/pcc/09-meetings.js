@@ -51,7 +51,7 @@ async function meetingEdit(m, k, p, pre) {
   // PR-03 signers (prepared / checked / approved); Checked and Approved are remembered for the next meeting.
   const P3 = v.pr03 || {}, p3L = p3List(), [p3prep, p3chk, p3apr] = P3_ROLES.map(([r]) => secPick(m && P3[r] != null ? P3[r] : p3Default(r), p3L));
   const p3Box = o("div", { class: "pcc-evsec pcc-p3sec" }, o("div", { class: "pcc-evsec-h" }, o("b", {}, "PR-03 Project summary"), o("span", { class: "muted small" }, " — who signs it")),
-    o("div", { class: "grid3" }, ...[p3prep, p3chk, p3apr].map((pk, i) => L(`${P3_ROLES[i][2]} (${P3_ROLES[i][3]})`, pk.el))), o("div", { class: "muted small", style: { marginTop: "6px" } }, "Names and defaults: Templates › PR-03 signers."));
+    o("div", { class: "grid3" }, ...[p3prep, p3chk, p3apr].map((pk, i) => L(`${P3_ROLES[i][2]} (${P3_ROLES[i][3]})`, pk.el))), o("div", { class: "muted small", style: { marginTop: "6px" } }, "Names and defaults: Setup › PR-03 signers."));
   // End time follows the start (+30 min) until it is changed by hand.
   const plus30 = t => { if (!t) return ""; const [h, mi] = t.split(":").map(Number), x = Math.min(h * 60 + mi + 30, 23 * 60 + 59); return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
   let endAuto = !end.value || end.value === plus30(time.value);
@@ -123,7 +123,7 @@ async function meetingEdit(m, k, p, pre) {
     let n0 = 0; const on0 = x => on(x) && (src.value === "@keep" || !MAXM || ++n0 <= MAXM);
     mrows = L2.map(x => { const t = on0(x), cb = o("input", { type: "checkbox", checked: t }), lf = leaveFields(x), row = o("div", { class: "pcc-mrow2" + (t ? "" : " off") }, o("label", { class: "pcc-mtick" }, cb, o("span", { dir: "auto" }, (x.nameDv || x.name) + " · " + (x.role || "Member"))), lf.el);
       cb.addEventListener("change", () => { if (cb.checked && MAXM && mrows.filter(r => r.cb.checked).length > MAXM) { cb.checked = false; return xt(`An Evaluation Committee meeting has ${MAXM} members at most — untick one first`, "err"); } row.classList.toggle("off", !cb.checked); cnt(); }); return { x, lf, cb, row }; });
-    mprev.replaceChildren(...(L2.length ? mrows.map(r => r.row) : [o("p", { class: "muted small" }, `No ${KLAB[k]} members yet — add the standing committee under Templates › Standing committees, or on a project.`)]), mcount); cnt(); };
+    mprev.replaceChildren(...(L2.length ? mrows.map(r => r.row) : [o("p", { class: "muted small" }, `No ${KLAB[k]} members yet — add the standing committee under Setup › Standing committees, or on a project.`)]), mcount); cnt(); };
   src.addEventListener("change", showPrev);
   // Evaluation (Bid Committee meeting with an award): the evaluation date and the 3 evaluators. Saved on each
   // award project, so its PR-02, evaluation form and report use them — no separate Evaluation meeting needed.
@@ -135,7 +135,7 @@ async function meetingEdit(m, k, p, pre) {
   const evRows = evAll.map(x => { const cb = o("input", { type: "checkbox", checked: evOn0(x) }), row = o("div", { class: "pcc-mrow2" + (cb.checked ? "" : " off") }, o("label", { class: "pcc-mtick" }, cb, o("span", { dir: "auto" }, (x.nameDv || x.name) + (x.designationDv ? " · " + x.designationDv : ""))));
     cb.addEventListener("change", () => { if (cb.checked && evRows.filter(r => r.cb.checked).length > 3) { cb.checked = false; return xt("The Evaluation Committee has 3 members at most — untick one first", "err"); } row.classList.toggle("off", !cb.checked); evC(); }); return { x, cb, row }; });
   const evC = () => { const n = evRows.filter(r => r.cb.checked).length; evCnt.textContent = `${n} of 3 evaluators ticked`; evRows.forEach(r => { r.cb.disabled = !r.cb.checked && n >= 3; }); };
-  evList.replaceChildren(...(evRows.length ? evRows.map(r => r.row) : [o("p", { class: "muted small" }, "No Evaluation Committee members yet — add them under Templates › Standing committees.")]), evCnt); evC();
+  evList.replaceChildren(...(evRows.length ? evRows.map(r => r.row) : [o("p", { class: "muted small" }, "No Evaluation Committee members yet — add them under Setup › Standing committees.")]), evCnt); evC();
   const evBox = o("div", { class: "pcc-evsec" }, o("div", { class: "pcc-evsec-h" }, o("b", {}, "Evaluation"), o("span", { class: "muted small" }, " — for the award items: used on PR-02, the evaluation form and the evaluation report")), L("Evaluation date", evDate), o("label", { style: { marginTop: "8px" } }, "Evaluation Committee (3 members)"), evList);
   evShow = () => { evBox.style.display = k === "bid" && awardPs().length ? "" : "none"; };
   agenda.addEventListener("change", () => setTimeout(evShow, 0));

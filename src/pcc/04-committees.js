@@ -3,7 +3,7 @@
 // in the columns from {leave} to the end of the row; {absent_mark} cells show "-" shaded the same.
 
 const LEAVE_TEXTS = ["ޗުއްޓީ", "ސަފަރު", "ބަލި ޗުއްޓީ", "ރަސްމީ ދަތުރު"];
-// The council's Bid Committee (from the list sent on 10.11.2026). Check the spellings under Templates › Standing committees.
+// The council's Bid Committee (from the list sent on 10.11.2026). Check the spellings under Setup › Standing committees.
 const STANDING_BID = [
   { nameDv: "އަލްފާޟިލް މުޙައްމަދު ރަޝީދު", designationDv: "ކައުންސިލް އޮފިސަރ", role: "Chair" },
   { nameDv: "އަލްފާޟިލް އިބްރާހީމް ސަލާމް", designationDv: "ސ. ކައުންސިލް އޮފިސަރ", role: "Member" },
@@ -18,7 +18,7 @@ const copyMembers = L2 => (L2 || []).map(m => ({ ...JSON.parse(JSON.stringify(m)
 // Name without the honorific (އަލްފާޟިލް / އަލްފާޟިލާ / ޖަނާބު) for minutes and lists.
 const TITLE_RE = /^\s*((?:(?:އަލްފާޟިލް|އަލްފާޟިލާ|ޖަނާބު|ފަޟީލަތުލް|ޑރ\.?|Mr\.?|Ms\.?|Mrs\.?|Dr\.?)\s+)+)/;
 const noTitle = s => String(s || "").replace(TITLE_RE, "");
-// Titles are kept apart from the name (Templates › Standing committees › Title). Only the invitation prints them.
+// Titles are kept apart from the name (Setup › Standing committees › Title). Only the invitation prints them.
 const TITLES_DV = ["އަލްފާޟިލް", "އަލްފާޟިލާ", "ޑރ.", "ޖަނާބު"];
 const titleOf = m => (m && (m.titleDv || ((String(m.nameDv || "").match(TITLE_RE) || [])[1] || "").trim())) || "";
 const withTitle = m => [titleOf(m), noTitle(m.nameDv || m.name || "")].filter(Boolean).join(" ");
