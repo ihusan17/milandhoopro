@@ -193,7 +193,7 @@ function paperCapture(x) {
 }
 // Facts a paper is made from (shown beside the page, read-only).
 function rvFacts(x, m) {
-  const mem = m.members || [], pres = mem.filter(y => !y.onLeave), chair = mem.find(y => /chair/i.test(y.role || "")) || {}, p = x.p, w = p && winner(p);
+  const mem = memOnly(m.members), pres = mem.filter(y => !y.onLeave), chair = mem.find(y => /chair/i.test(y.role || "")) || {}, p = x.p, w = p && winner(p);
   const F = [["Meeting", (m.ref || "") + (m.date ? " · " + fd(m.date) : "")]];
   if (p && !["inv", "yau"].includes(x.key) && x.sub !== "") F.push(["Project", p.ref]);
   if (["inv", "yau", "pr05"].includes(x.key)) F.push(["Chair", noTitle(chair.nameDv || chair.name || "—")], ["Members present", pres.length + " of " + mem.length]);

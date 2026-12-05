@@ -2,6 +2,10 @@
 // one invitation per member. Meeting templates repeat a block per project with {#projects} … {/projects};
 // inside it every project field works ({project_name_dv}, {advertisement_no}, {#bidders}…).
 
+// The secretary is not a member: a member whose role is Secretary is kept apart (it fills the Secretary line instead).
+const isSecM = x => /secretary/i.test((x && x.role) || "");
+const memOnly = L => (L || []).filter(x => !isSecM(x));
+const secOfList = L => { const x = (L || []).find(isSecM); return x ? noTitle(x.nameDv || x.name || "") : ""; };
 const MEETS = () => (Z().meetings = Array.isArray(Z().meetings) ? Z().meetings : []);
 const KLAB = { bid: "Bid Committee", eval: "Evaluation Committee" };
 const meetingTpl = async t => t.meeting || (await tplTags(t)).some(x => x.loop && ["projects", "awards", "variations", "extensions", "evaluations"].includes(x.name));
@@ -47,7 +51,7 @@ async function meetingEdit(m, k, p, pre) {
   const hasP = id => items.some(it => it.projectId === id), dropP = id => { for (let i = items.length - 1; i >= 0; i--) items[i].projectId === id && items.splice(i, 1); };
   if (!m && p) items.push({ projectId: p.id, type: k === "eval" ? "evaluation" : "award" });
   (pre || []).forEach(it => { dropP(it.projectId); items.push({ ...it }); });
-  const secretary = secPick(v.secretary ?? secDefault(k));
+  const secretary = secPick(v.secretary ?? (secDefault(k) || secOfList(STAND()[k])));
   // PR-03 signers (prepared / checked / approved); Checked and Approved are remembered for the next meeting.
   const P3 = v.pr03 || {}, p3L = p3List(), [p3prep, p3chk, p3apr] = P3_ROLES.map(([r]) => secPick(m && P3[r] != null ? P3[r] : p3Default(r), p3L));
   const p3Box = o("div", { class: "pcc-evsec pcc-p3sec" }, o("div", { class: "pcc-evsec-h" }, o("b", {}, "PR-03 Project summary"), o("span", { class: "muted small" }, " — who signs it")),
@@ -119,6 +123,7 @@ async function meetingEdit(m, k, p, pre) {
     if (src.value === "@keep") { const cur = v.members || []; L2 = [...cur, ...stand().filter(x => !cur.some(c => sameM(c, x)))]; on = x => cur.includes(x); }
     else if (src.value === "@stand") { L2 = stand(); const any = L2.some(x => x.def); on = x => !any || !!x.def; }
     else { L2 = ((prj(src.value) || {}).committees || {})[k] || []; on = () => true; }
+    L2 = memOnly(L2);
     // An Evaluation Committee meeting has at most MAXM members: only the first MAXM are ticked to start with.
     let n0 = 0; const on0 = x => on(x) && (src.value === "@keep" || !MAXM || ++n0 <= MAXM);
     mrows = L2.map(x => { const t = on0(x), cb = o("input", { type: "checkbox", checked: t }), lf = leaveFields(x), row = o("div", { class: "pcc-mrow2" + (t ? "" : " off") }, o("label", { class: "pcc-mtick" }, cb, o("span", { dir: "auto" }, (x.nameDv || x.name) + " · " + (x.role || "Member"))), lf.el);
@@ -227,10 +232,10 @@ function MEETPAGE(n, [y, kf]) {
     o("div", { class: "stats pcc-kpis" }, [["Bid Committee meetings", all.filter(m => m.kind === "bid").length], ["Evaluation meetings", all.filter(m => m.kind === "eval").length], ["Awards decided", cnt("award")], ["Variations decided", cnt("variation")]].map(([l, v]) => o("div", { class: "stat" }, o("div", { class: "k" }, l), o("div", { class: "v" }, String(v))))),
     waiting.length ? o("div", { class: "card pcc-planstate" }, o("b", {}, "Evaluated, waiting for the Bid Committee (" + waiting.length + ")"), o("div", { class: "pcc-mwait" }, waiting.map(p => o("a", { href: "#/project/" + p.id, class: "pcc-tag" }, p.ref))), ed ? btn("New Bid Committee meeting for these", () => meetingEdit(null, "bid", null, waiting.map(p => ({ projectId: p.id, type: "award" }))), "small") : null) : null,
     o("div", { class: "card flush" }, L2.length ? tbl(["#", "Meeting no.", "Date", "Committee", "Agenda", "Projects", ""], L2.map((m, i) => {
-      const its = mItems(m), docs = Z().pdocs.filter(d => d.meetingId === m.id), uniq = new Set(docs.map(d => d.templateCode || d.title)).size, pres = (m.members || []).filter(x => !x.onLeave).length;
+      const its = mItems(m), docs = Z().pdocs.filter(d => d.meetingId === m.id), uniq = new Set(docs.map(d => d.templateCode || d.title)).size, pres = memOnly(m.members).filter(x => !x.onLeave).length;
       return o("tr", { class: ed ? "click" : "", onclick: e => { ed && !e.target.closest("a,button") && meetingEdit(m, m.kind); } },
         o("td", {}, i + 1), o("td", { class: "nowrap" }, o("b", {}, m.ref || "—")), o("td", { class: "nowrap" }, fd(m.date), m.time ? o("div", { class: "muted small" }, m.time + (m.end ? "–" + m.end : "")) : null),
-        o("td", {}, o("span", { class: "pcc-mk k-" + m.kind }, m.kind === "eval" ? "Evaluation" : "Bid Committee"), o("div", { class: "muted small", title: "Members present / total" }, pres + " / " + (m.members || []).length + " present"), m.ev && m.ev.ref ? o("div", { class: "small pcc-mev", title: "Evaluation meeting" }, "Evaluation " + m.ev.ref + (m.ev.date ? " · " + fd(m.ev.date) : "")) : null),
+        o("td", {}, o("span", { class: "pcc-mk k-" + m.kind }, m.kind === "eval" ? "Evaluation" : "Bid Committee"), o("div", { class: "muted small", title: "Members present / total" }, pres + " / " + memOnly(m.members).length + " present"), m.ev && m.ev.ref ? o("div", { class: "small pcc-mev", title: "Evaluation meeting" }, "Evaluation " + m.ev.ref + (m.ev.date ? " · " + fd(m.ev.date) : "")) : null),
         o("td", { class: "small" }, mSummary(m).map(([t, c, ty]) => o("div", {}, c + " × ", mChip(m.kind, t)))),
         o("td", { style: { minWidth: "220px" } }, its.map((it, j) => { const p = prj(it.projectId); return o("div", { class: "pcc-mproj" }, o("span", { class: "muted small" }, (j + 1) + "."), o("a", { href: `#/project/${p.id}` }, p.ref), mChip(m.kind, it.type), it.amount != null ? o("span", { class: "small money" }, (it.amount < 0 ? "−" : "+") + ht(Math.abs(it.amount))) : null, it.days ? o("span", { class: "small muted" }, "+" + it.days + "d") : null, o("div", { dir: "auto", class: "small muted pcc-mpn" }, p.nameDv || p.name)); })),
         o("td", { class: "pcc-macts" }, mItems(m).length ? (() => { const [c, n] = rvChecked(m); return btn(`🔍 Review papers · ${c}/${n}`, () => meetReview(m), "small primary" + (c && c === n ? " pcc-rv-done" : "")); })() : null, ed ? btn("Delete", () => meetingDelete(m), "small danger") : null));
@@ -242,7 +247,7 @@ function MEETPAGE(n, [y, kf]) {
 }
 function meetingData(m, focus) {
   const P = mItems(m).map(it => prj(it.projectId)).filter(Boolean), first = focus || P[0];
-  const mem = m.members.map(memberData);
+  const mem = memOnly(m.members).map(memberData);
   const d = dataFor(first, { meeting_ref: m.ref || "", meeting_date: Xt(m.date), meeting_date_dv: dvDate(m.date), meeting_date_en: enDate(m.date), meeting_date_hijri: hijri(m.date), meeting_time: m.time || "", meeting_place: m.place || "", meeting_notes: m.notes || "", project_count: P.length, letter_date: Xt(m.date), letter_date_dv: dvDate(m.date), letter_date_hijri: hijri(m.date) });
   d[m.kind + "_members"] = mem; numberedMembers(d, m.kind, mem);
   // Invitation date: today when the documents are made before the meeting, else the day before it.
@@ -254,7 +259,7 @@ function meetingData(m, focus) {
   // One row per agenda item (a project can have several items at one meeting).
   d.projects = IT.map((it, i) => itemRow(m, it, prj(it.projectId), i, IT));
   d.agenda_items = d.projects; d.item_count = IT.length;
-  d.meeting_secretary_dv = m.secretary || secDefault(m.kind); d[m.kind + "_secretary_dv"] = d.meeting_secretary_dv;
+  d.meeting_secretary_dv = m.secretary || secOfList(m.members) || secDefault(m.kind); d[m.kind + "_secretary_dv"] = d.meeting_secretary_dv;
   d.projects.forEach((r, i, A) => { r.is_first = i === 0; r.is_last = i === A.length - 1; r.is_middle = !r.is_first && !r.is_last; });
   ["award", "variation", "extension", "evaluation"].forEach(t => { const L3 = d.projects.filter(r => r.item_code === t || (t === "evaluation" && r.item_code === "reeval")).map((r, i) => ({ ...r, no: i + 1 })); d[t === "evaluation" ? "evaluations" : t + "s"] = L3; d[t + "_count"] = L3.length; });
   const mine = d.projects.find(r => r.ref_no === first.ref) || d.projects[P.indexOf(first)] || {};

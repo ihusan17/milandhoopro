@@ -10,7 +10,7 @@ function bcInvDefault(m) {
 // Invitation date: today when made before the meeting, else the day before the meeting (as in meetingData).
 const bcInvDate = m => m.invDate || (isISO(m.date) && today() < m.date ? today() : dAdd(m.date, -1));
 async function bcInvPdf(m, view = true) {
-  const F = OFF(), E = pdfEsc, N = PDF_NAVY, IT = mItems(m), mem = m.members || [];
+  const F = OFF(), E = pdfEsc, N = PDF_NAVY, IT = mItems(m), mem = memOnly(m.members);
   if (!IT.length) return xt("Add the projects of this meeting first", "err");
   let lh = "data:image/png;base64," + LETTERHEAD_PNG;
   if (F.letterhead) { try { lh = await u8DataUrl(await fget(F.letterhead), "image/png"); } catch (e) {} }
@@ -59,7 +59,7 @@ async function bcInvOpen(m) {
 async function yauPdf(m, view = true) {
   const F = OFF(), E = pdfEsc, IT = mItems(m);
   if (!IT.length) return xt("Add the projects of this meeting first", "err");
-  const d = meetingData(m), rows = d.projects || [], mem = m.members || [], pres = mem.filter(x => !x.onLeave), abs = mem.filter(x => x.onLeave);
+  const d = meetingData(m), rows = d.projects || [], mem = memOnly(m.members), pres = mem.filter(x => !x.onLeave), abs = mem.filter(x => x.onLeave);
   const nm = x => E(noTitle(x.nameDv || x.name || "")), com = m.kind === "eval" ? "އިވެލުއޭޝަން ކޮމިޓީ" : "ބިޑު ކޮމިޓީ";
   const chair = mem.find(x => /chair/i.test(x.role || "") && !x.onLeave) || {}, sec = d.meeting_secretary_dv || "";
   const yr = d.meeting_year || (m.date || "").slice(0, 4), seq = Number(d.meeting_seq) || "";
@@ -103,7 +103,7 @@ const onlyP = pid => r => !pid || r.ref_no === (prj(pid) || {}).ref;
 async function pr05Pdf(m, view = true, pid = null) {
   const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(isDec).filter(onlyP(pid));
   if (!rows.length) return xt("This meeting has no award, variation or time extension item", "err");
-  const mem = (m.members || []).filter(x => !x.onLeave), chair = mem.find(x => /chair/i.test(x.role || "")) || {}, sec = d0.meeting_secretary_dv || "";
+  const mem = memOnly(m.members).filter(x => !x.onLeave), chair = mem.find(x => /chair/i.test(x.role || "")) || {}, sec = d0.meeting_secretary_dv || "";
   const yr = d0.meeting_year || (m.date || "").slice(0, 4), seq = Number(d0.meeting_seq) || "";
   const nm = x => E(noTitle(x.nameDv || x.name || "")), off = x => E(x.officeDv || F.memberOfficeDv || "");
   const ltr = s2 => E(s2).replace(/\(?[A-Za-z0-9][A-Za-z0-9()\/.\-·:,]*[A-Za-z0-9)]|\d/g, x => `<bdi dir="ltr">${x}</bdi>`);
