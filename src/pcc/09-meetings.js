@@ -128,7 +128,7 @@ async function meetingEdit(m, k, p, pre) {
   // Evaluation (Bid Committee meeting with an award): the evaluation date and the 3 evaluators. Saved on each
   // award project, so its PR-02, evaluation form and report use them — no separate Evaluation meeting needed.
   const awardPs = () => [...new Set(items.filter(it => it.type === "award").map(it => it.projectId))].map(id => prj(id)).filter(Boolean);
-  const A0 = awardPs()[0], evDate = D((A0 && A0.evaluation) || ""), evList = o("div", { class: "pcc-mmem" }), evCnt = o("div", { class: "muted small pcc-mcount" });
+  const A0 = awardPs()[0], EV0 = v.ev || (A0 ? { ref: A0.evalMeetingNo || "", date: A0.evaluation || "", start: A0.evalMeetingStart || A0.evaluationTime || "", end: A0.evalMeetingEnd || "" } : {}), evDate = D(EV0.date || ""), evStart = TM(EV0.start || "09:00"), evEnd = TM(EV0.end || ""), evRef = I(EV0.ref || "", { placeholder: refPeek("evalmeeting"), title: "Evaluation meeting number — leave empty: the next number in the Evaluation Committee series is given" }), evList = o("div", { class: "pcc-mmem" }), evCnt = o("div", { class: "muted small pcc-mcount" });
   const evSt = (STAND().eval || []), evCur = (A0 && A0.committees.eval) || [], evAll = [...evCur, ...evSt.filter(x => !evCur.some(c => sameM(c, x)))];
   const evAny = evSt.some(x => x.def); let evN = 0;
   const evOn0 = x => evCur.length ? evCur.includes(x) : (!evAny || !!x.def) && ++evN <= 3;
@@ -148,11 +148,14 @@ async function meetingEdit(m, k, p, pre) {
   const addB = btn(items.length ? "＋ Add project" : "Close list", () => { pick.hidden = !pick.hidden; addB.textContent = pick.hidden ? "＋ Add project" : "Close list"; pick.hidden || q.focus(); }, "small");
   const hd = (t, ...r) => o("div", { class: "pcc-ms-h" }, o("h4", {}, t), ...r);
   const row = (label, el) => o("div", { class: "pcc-ms-row" }, o("span", {}, label), el);
-  evBox.className = "pcc-ms-ev"; evBox.replaceChildren(hd("Evaluation", o("span", { class: "pcc-ms-evd" }, "date", evDate)), evList);
+  if (!evEnd.value) evEnd.value = plus30(evStart.value);
+  let evAuto = evEnd.value === plus30(evStart.value); evStart.addEventListener("input", () => { if (evAuto) evEnd.value = plus30(evStart.value); }); evEnd.addEventListener("input", () => { evAuto = evEnd.value === plus30(evStart.value) || !evEnd.value; });
+  const when = (...els) => o("div", { class: "pcc-ms-when" }, ...els);
+  evBox.className = "pcc-ms-ev"; evBox.replaceChildren(hd("Evaluation"), when(chip("📅", evDate), chip("🕙", evStart, o("span", { class: "pcc-ms-dash" }, "–"), evEnd), chip("#", evRef, o("small", {}, "auto if empty"))), evList);
   const left = o("div", { class: "pcc-ms-l" }, hd("Agenda", addB), pick, agenda, hd("Notes"), notes);
-  const right = o("div", { class: "pcc-ms-r" }, hd(KLAB[k], src), mprev, evBox, o("div", { class: "pcc-ms-sig" }, row("Secretary", secretary.el), ...[p3prep, p3chk, p3apr].map((pk, n) => row("PR-03 " + ["prepared", "checked", "approved"][n], pk.el))));
+  const right = o("div", { class: "pcc-ms-r" }, hd(KLAB[k], src), when(chip("📅", date), chip("🕙", time, o("span", { class: "pcc-ms-dash" }, "–"), end), chip("#", ref, o("small", {}, "auto if empty")), o("label", { class: "pcc-ms-chip wide" }, o("span", { class: "ic" }, "📍"), place)), mprev, evBox, o("div", { class: "pcc-ms-sig" }, row("Secretary", secretary.el), ...[p3prep, p3chk, p3apr].map((pk, n) => row("PR-03 " + ["prepared", "checked", "approved"][n], pk.el))));
   notes.placeholder = "Optional";
-  const fp = form(m ? "Meeting" : "New meeting", [o("div", { class: "pcc-ms", style: { gridColumn: "1/-1" } }, strip, o("div", { class: "pcc-ms-cols" }, left, right))], {
+  const fp = form(m ? "Meeting" : "New meeting", [o("div", { class: "pcc-ms", style: { gridColumn: "1/-1" } }, o("div", { class: "pcc-ms-cols" }, left, right))], {
     check: () => { if (!date.value) throw err("Choose the meeting date"); if (time.value && end.value && end.value <= time.value) throw err("The end time must be after the start time"); if (items.length < 1) throw err("Tick at least one project"); if (!mrows.length) throw err(`Add ${KLAB[k]} members first`); if (!mrows.some(r => r.cb.checked)) throw err("Tick the members at this meeting"); if (k === "bid" && awardPs().length && evRows.length && !evRows.some(r => r.cb.checked)) throw err("Tick the evaluators (Evaluation Committee)"); if (MAXM && mrows.filter(r => r.cb.checked).length > MAXM) throw err(`An Evaluation Committee meeting has ${MAXM} members at most — untick one`);
       items.forEach(it => { if (it.type === "variation" && it._amtEl && it._amtEl.value.trim()) signedMoney(it._amtEl, "Variation amount"); });
       const miss = []; items.forEach(it => { if (!mNeeds(k, it.type)) return; const x = prj(it.projectId), mm = mMissing(x); mm.length && miss.push(x.ref + ": " + mm.join(", ")); });
@@ -176,7 +179,11 @@ async function meetingEdit(m, k, p, pre) {
     meetingSync(mm);
     // The evaluation date and evaluators go on each award project (an ID card number already typed is kept).
     if (k === "bid" && evRows.length) { const sel = evRows.filter(r => r.cb.checked).map(r => r.x);
-      awardPs().forEach(p => { evDate.value && (p.evaluation = evDate.value);
+      const AP = awardPs();
+      if (AP.length) { const yr = (evDate.value || date.value || today()).slice(0, 4), old = (mm.ev || {}).ref;
+        mm.ev = { ref: evRef.value.trim() || old || refNext("evalmeeting", null, yr), date: evDate.value, start: evStart.value, end: evEnd.value };
+        AP.forEach(p => Object.assign(p, { evalMeetingNo: mm.ev.ref, evalMeetingDate: mm.ev.date, evalMeetingStart: mm.ev.start, evalMeetingEnd: mm.ev.end, evaluationTime: mm.ev.start })); } else delete mm.ev;
+      AP.forEach(p => { evDate.value && (p.evaluation = evDate.value);
         if (sel.length) p.committees.eval = sel.map(x => { const old = (p.committees.eval || []).find(y => sameM(y, x)), y = { ...JSON.parse(JSON.stringify(x)) }; old && ["idCard", "designationDv", "designation", "officeDv"].forEach(f2 => { old[f2] && (y[f2] = old[f2]); }); delete y.def; delete y.onLeave; return y; }); }); }
     o2.projectIds.forEach(id => audit(prj(id), `${KLAB[k]} meeting ${m ? "changed" : "recorded"}`, `${mm.ref} · ${fd(o2.date)} · ${its.filter(it => it.projectId === id).map(it => mtype(k, it.type)[1]).join(", ")}`));
     saved = mm;
@@ -223,7 +230,7 @@ function MEETPAGE(n, [y, kf]) {
       const its = mItems(m), docs = Z().pdocs.filter(d => d.meetingId === m.id), uniq = new Set(docs.map(d => d.templateCode || d.title)).size, pres = (m.members || []).filter(x => !x.onLeave).length;
       return o("tr", { class: ed ? "click" : "", onclick: e => { ed && !e.target.closest("a,button") && meetingEdit(m, m.kind); } },
         o("td", {}, i + 1), o("td", { class: "nowrap" }, o("b", {}, m.ref || "—")), o("td", { class: "nowrap" }, fd(m.date), m.time ? o("div", { class: "muted small" }, m.time + (m.end ? "–" + m.end : "")) : null),
-        o("td", {}, o("span", { class: "pcc-mk k-" + m.kind }, m.kind === "eval" ? "Evaluation" : "Bid Committee"), o("div", { class: "muted small", title: "Members present / total" }, pres + " / " + (m.members || []).length + " present")),
+        o("td", {}, o("span", { class: "pcc-mk k-" + m.kind }, m.kind === "eval" ? "Evaluation" : "Bid Committee"), o("div", { class: "muted small", title: "Members present / total" }, pres + " / " + (m.members || []).length + " present"), m.ev && m.ev.ref ? o("div", { class: "small pcc-mev", title: "Evaluation meeting" }, "Evaluation " + m.ev.ref + (m.ev.date ? " · " + fd(m.ev.date) : "")) : null),
         o("td", { class: "small" }, mSummary(m).map(([t, c, ty]) => o("div", {}, c + " × ", mChip(m.kind, t)))),
         o("td", { style: { minWidth: "220px" } }, its.map((it, j) => { const p = prj(it.projectId); return o("div", { class: "pcc-mproj" }, o("span", { class: "muted small" }, (j + 1) + "."), o("a", { href: `#/project/${p.id}` }, p.ref), mChip(m.kind, it.type), it.amount != null ? o("span", { class: "small money" }, (it.amount < 0 ? "−" : "+") + ht(Math.abs(it.amount))) : null, it.days ? o("span", { class: "small muted" }, "+" + it.days + "d") : null, o("div", { dir: "auto", class: "small muted pcc-mpn" }, p.nameDv || p.name)); })),
         o("td", { class: "pcc-macts" }, mItems(m).length ? (() => { const [c, n] = rvChecked(m); return btn(`🔍 Review papers · ${c}/${n}`, () => meetReview(m), "small primary" + (c && c === n ? " pcc-rv-done" : "")); })() : null, ed ? btn("Delete", () => meetingDelete(m), "small danger") : null));

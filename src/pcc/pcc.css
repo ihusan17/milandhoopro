@@ -984,3 +984,6 @@ body.pcc-rv-open{overflow:hidden}
 .pcc-su-mem{grid-template-columns:30px 88px minmax(120px,1.3fr) minmax(110px,1fr) 78px 56px auto;gap:12px}.pcc-su-act .btn{padding-left:10px;padding-right:10px}
 .pcc-su-hd{align-items:center}.pcc-su-hd .grow{flex:1 1 320px;min-width:0}.pcc-su-hd>.btn{flex:none}
 .pcc-su-mem{grid-template-columns:30px 88px minmax(120px,1.3fr) minmax(110px,1fr) 78px 56px 140px}
+.pcc-ms-when{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.pcc-ms-when .pcc-ms-chip{background:#fff}.pcc-ms-when .pcc-ms-chip.wide{flex:1 1 100%}
+.pcc-ms-r .pcc-ms-h select{max-width:210px}.pcc-mev{color:#7c3aed;margin-top:3px;white-space:nowrap}
+.pcc-ms-when .pcc-ms-chip:nth-child(3){flex:1 1 240px}.pcc-ms-when .pcc-ms-chip:nth-child(3) input{flex:1;width:100%!important;min-width:0}
