@@ -70,7 +70,7 @@ async function meetingEdit(m, k, p, pre) {
   const drawAgenda = () => { setTimeout(() => evShow(), 0);
     const L2 = items;
     agenda.replaceChildren(...(L2.length ? L2.map((it, i) => {
-      const x = prj(it.projectId), ty = S(MTYPES[k].map(t => [t[0], t[1]]), it.type), note = I(it.note || "", { dir: "auto", placeholder: "Decision / subject (optional)" });
+      const x = prj(it.projectId), ty = S(MTYPES[k].map(t => [t[0], t[1]]), it.type), note = I(plainOf(it.note || ""), { dir: "auto", placeholder: "Decision / subject (optional)" });
       const amt = MI(it.amount == null ? "" : it.amount < 0 ? -it.amount : it.amount), days = I(it.daysText ?? it.days ?? "", { inputmode: "numeric", placeholder: "days", style: { width: "80px" } });
       amt.placeholder = "+ / − amount"; amt.title = "Variation amount (− for an omission)";
       const va = o("span", { class: "pcc-ag-f" }, o("label", {}, "MVR"), amt), vd = o("span", { class: "pcc-ag-f" }, o("label", {}, "days"), days), vbox = o("div", { class: "pcc-ag-var" }, va, vd);
@@ -99,7 +99,7 @@ async function meetingEdit(m, k, p, pre) {
       // Yaumiyya wording of this item: the standard text filled in; a change is kept for this meeting only.
       const wbox = o("div", { class: "pcc-ag-wd" }), wd = o("details", { class: "pcc-ag-wdd" }, o("summary", {}, "Wording in the Yaumiyya", it.texts && Object.keys(it.texts).length ? o("span", { class: "pcc-tag pcc-settag" }, "changed") : null), wbox);
       const refreshW = () => { const row2 = itemRow({ id: v.id || "new", kind: k, date: date.value, ref: v.ref }, it, x, i, items), std = itemTexts({ ...it, texts: {} }, row2), cur = itemTexts(it, row2);
-        wbox.replaceChildren(...WORD_KEYS.map(([f, l]) => { const ta = thaanaInput(o("textarea", { rows: f === "decision" ? 4 : 2, dir: "rtl", lang: "dv", class: "dv" })); ta.value = cur[f];
+        wbox.replaceChildren(...WORD_KEYS.map(([f, l]) => { const ta = thaanaInput(o("textarea", { rows: f === "decision" ? 4 : 2, dir: "rtl", lang: "dv", class: "dv" })); ta.value = plainOf(cur[f]);
           ta.oninput = () => { it.texts = it.texts || {}; ta.value.trim() === std[f].trim() ? delete it.texts[f] : (it.texts[f] = ta.value); };
           return o("label", { class: "pcc-ag-wf" }, o("span", {}, l), ta); }), btn("Use the standard wording", () => { delete it.texts; refreshW(); }, "small")); };
       wd.addEventListener("toggle", () => wd.open && refreshW());

@@ -216,7 +216,24 @@ async function meetReview(m) {
   const PC = {}, LAND = { evform: true, pr12: true };
   const thumbs = o("div", { class: "pcc-st-th" }), frame = o("iframe", { class: "pcc-rv-frame", title: "Page" }), canvas = o("div", { class: "pcc-st-cv" }, frame);
   const zl = o("span", { class: "pcc-st-zl" }, "100%"), zbar = o("div", { class: "pcc-st-zoom" }, o("button", { type: "button", title: "Smaller", onclick: () => setZoom(zoom - 0.1) }, "−"), zl, o("button", { type: "button", title: "Bigger", onclick: () => setZoom(zoom + 0.1) }, "+"));
-  canvas.append(zbar);
+  // Word-style toolbar for the dashed (editable) text. Buttons keep the typing place (mousedown is not let through).
+  let edEl = null;
+  const tbBtn = (label, title, fn, cls = "") => o("button", { type: "button", class: "pcc-st-tb-b " + cls, title, onmousedown: e => e.preventDefault(), onclick: () => fn() }, label);
+  const exec = (cmd, arg) => { const d = frame.contentDocument; if (!d || !edEl || !d.contains(edEl)) return showLock("Click the dashed text on the page first, then use the buttons.");
+    edEl.focus(); try { d.execCommand("styleWithCSS", false, cmd === "fontSize"); d.execCommand(cmd, false, arg); } catch (e) {} };
+  const size = k => { const d = frame.contentDocument; let v = 3; try { v = Number(d.queryCommandValue("fontSize")) || 3; } catch (e) {} exec("fontSize", String(Math.max(1, Math.min(6, v + k)))); };
+  const sep = () => o("span", { class: "pcc-st-tb-s" });
+  const lockNote = o("span", { class: "pcc-st-lock" });
+  let lockT = null; const showLock = t => { lockNote.textContent = t; lockNote.classList.add("on"); clearTimeout(lockT); lockT = setTimeout(() => lockNote.classList.remove("on"), 2600); };
+  const tbar = o("div", { class: "pcc-st-tb" },
+    tbBtn("↶", "Undo (Ctrl+Z)", () => exec("undo")), tbBtn("↷", "Redo (Ctrl+Y)", () => exec("redo")), sep(),
+    tbBtn(o("b", {}, "B"), "Bold (Ctrl+B)", () => exec("bold")), tbBtn(o("i", {}, "I"), "Italic (Ctrl+I)", () => exec("italic")), tbBtn(o("u", {}, "U"), "Underline (Ctrl+U)", () => exec("underline")), sep(),
+    tbBtn("A−", "Smaller text", () => size(-1)), tbBtn("A+", "Bigger text", () => size(1)), sep(),
+    tbBtn("• ≡", "Bullet list", () => exec("insertUnorderedList")), tbBtn("1. ≡", "Numbered list", () => exec("insertOrderedList")), tbBtn("⇥", "Indent", () => exec("indent")), tbBtn("⇤", "Outdent", () => exec("outdent")), sep(),
+    tbBtn("⫷", "Align right", () => exec("justifyRight")), tbBtn("≡", "Centre", () => exec("justifyCenter")), tbBtn("⫸", "Align left", () => exec("justifyLeft")), tbBtn("☰", "Justify", () => exec("justifyFull")), sep(),
+    tbBtn("⌫ Format", "Clear formatting of the selected text", () => exec("removeFormat")),
+    o("span", { class: "grow" }), lockNote, o("span", { class: "pcc-st-tb-k" }, o("i", { class: "e" }), "editable ", o("i", { class: "l" }, "🔒"), "filled in automatically"), zbar);
+  canvas.prepend(tbar);
   const insp = o("div", { class: "pcc-st-in" }), hdT = o("h3", {}), hdS = o("small", {}), hdBtns = o("div", { class: "pcc-st-hb" });
   const setChk = (x, v) => save(() => { m.checked = { ...(m.checked || {}) }; v ? (m.checked[x.id] = today()) : delete m.checked[x.id]; });
   const setOn = (x, v) => save(() => { need("pdocs"); m.papers = { ...(m.papers || {}), [x.id]: v }; });
@@ -238,13 +255,13 @@ async function meetReview(m) {
         o("label", { class: "pcc-st-c1", title: swI.title, onclick: stop }, swI))); });
     thumbs.replaceChildren(...rows); };
   const setZoom = z => { zoom = Math.max(0.5, Math.min(1.8, Math.round(z * 10) / 10)); zl.textContent = Math.round(zoom * 100) + "%"; try { const w = frame.contentWindow, d = frame.contentDocument, sh = d.querySelector(".sheet"); if (sh) d.body.style.setProperty("--z", Math.min(1, (w.innerWidth - 36) / sh.offsetWidth) * zoom); } catch (e) {} };
-  const ED_CSS = `[data-ed]:not(td):not(th):empty{display:inline-block;min-width:90px;min-height:1.2em;vertical-align:middle}[data-ed]{outline:1px dashed rgba(245,158,11,.6);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
+  const ED_CSS = `.sheet{cursor:default}[data-ed] ul,[data-ed] ol{margin:4px 0;padding-inline-start:22px}[data-ed] blockquote{margin:0 24px 0 0}[data-ed]:not(td):not(th):empty{display:inline-block;min-width:90px;min-height:1.2em;vertical-align:middle}[data-ed]{outline:1px dashed rgba(245,158,11,.6);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
   const render = async () => {
     const x = L[i], t = ++tok;
     canvas.querySelector(".pcc-rv-miss")?.remove();
-    if (!isOn(x) || x.needs.length) { frame.style.display = "none"; zbar.style.display = "none";
+    if (!isOn(x) || x.needs.length) { frame.style.display = "none"; tbar.style.display = "none";
       canvas.append(!isOn(x) ? o("div", { class: "pcc-rv-miss out" }, o("b", {}, "This paper is left out of the set."), o("p", { class: "muted small" }, "Switch “In the set” on, on the right, to put it back.")) : o("div", { class: "pcc-rv-miss" }, o("b", {}, "▲ This paper needs:"), o("ul", {}, x.needs.map(n => o("li", {}, n.label))), o("p", { class: "muted small" }, "Fill it in on the right — the page appears here as soon as it is complete."))); return; }
-    frame.style.display = ""; zbar.style.display = "";
+    frame.style.display = ""; tbar.style.display = ED ? "" : "none"; zbar.style.display = "";
     const c = await paperCapture(x); if (t !== tok || !c) return;
     let y = 0; try { y = frame.contentWindow.scrollY || 0; } catch (e) {}
     frame.srcdoc = pdfHtml({ ...c, view: true, css: (c.css || "") + (ED ? ED_CSS : "") });
@@ -253,9 +270,21 @@ async function meetReview(m) {
       const pl = insp.querySelector(".pcc-st-pg"), upd = () => { const S = [...d.querySelectorAll(".sheet")], yy = w.scrollY + w.innerHeight / 3, k = Math.max(1, S.filter(sh => sh.getBoundingClientRect().top + w.scrollY <= yy).length); pl && (pl.textContent = `Page ${Math.min(k, n)} of ${n}` + (c.land ? " · landscape" : "")); };
       w.addEventListener("scroll", upd); upd();
       try { w.scrollTo(0, y); } catch (e) {}
-      if (ED) d.querySelectorAll("[data-ed]").forEach(el => { el.contentEditable = "true"; el.spellcheck = false; const was = el.innerText;
-        el.addEventListener("focusout", () => { const now = el.tagName === "UL" ? [...el.querySelectorAll("li")].map(li => li.innerText.trim()).filter(Boolean).join("\n") : el.innerText; if (now.trim() === was.trim()) return;
-          save(() => { need("pdocs"); rvWrite(m, el.getAttribute("data-ed"), now); }); isChk(x) && setChk(x, false); L = meetPapers(m).L; show(); }); }); };
+      if (ED) {
+        // Short fields (signer, post, ID card) stay plain text; the rest keeps bold, lists, alignment and size.
+        const plainKey = k => /^(invsg|invst|mem)\b/.test(k), valOf = el => plainKey(el.getAttribute("data-ed")) ? el.innerText : richFrom(el);
+        const EDS = [...d.querySelectorAll("[data-ed]")], was = new Map(EDS.map(el => [el, valOf(el)]));
+        // Save every area that changed (text dragged from one area to another changes two); redraw once typing is done.
+        const flush = redraw => { const ch = EDS.filter(el => String(valOf(el)).trim() !== String(was.get(el)).trim()); if (!ch.length) return;
+          save(() => { need("pdocs"); ch.forEach(el => rvWrite(m, el.getAttribute("data-ed"), valOf(el))); }); ch.forEach(el => was.set(el, valOf(el)));
+          isChk(x) && setChk(x, false); L = meetPapers(m).L; redraw && show(); };
+        EDS.forEach(el => { el.contentEditable = "true"; el.spellcheck = false;
+          el.addEventListener("focusin", () => { edEl = el; });
+          el.addEventListener("focusout", () => setTimeout(() => { if (t !== tok) return; const a = d.activeElement, inEd = a && a.closest && a.closest("[data-ed]"); flush(!inEd); if (!inEd) edEl = null; }, 60)); });
+        d.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key) && !(e.target.closest && e.target.closest("[data-ed]"))) e.preventDefault(); });
+        // Text outside the dashed areas is filled in from the project and meeting: say so when it is clicked.
+        d.addEventListener("click", e => { const tg = e.target; if (tg.closest && !tg.closest("[data-ed]") && tg.closest(".sheet") && (tg.textContent || "").trim()) showLock("🔒 This text is filled in automatically from the project and the meeting — it updates by itself."); });
+      } };
     setTimeout(wait, 120);
   };
   // Count the pages of the other papers, one by one, for the thumbnails and the total.

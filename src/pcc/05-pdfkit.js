@@ -140,3 +140,39 @@ async function pdfBundle({ title, fname, jobs, view = true, toast }) {
   const marks = got.map(x => x.mark).filter(Boolean);
   return pdfShow(html, { title, fname, land: wide, view, toast, mark: marks.length ? () => marks.forEach(fn => { try { fn(); } catch (e) {} }) : null });
 }
+
+// ----- Formatted text typed on a paper (bold, lists, alignment, size…). It is kept with RICH in front; any other
+// text is plain. Only simple, safe formatting is kept (no scripts, links or outside styles).
+const RICH = "<!--rich-->";
+const isRichT = s => typeof s === "string" && s.startsWith(RICH);
+const richOr = (s, plain) => isRichT(s) ? s.slice(RICH.length) : plain(s ?? "");
+function plainOf(s) {
+  if (!isRichT(s)) return String(s ?? "");
+  const d = document.createElement("div"); d.innerHTML = s.slice(RICH.length).replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|blockquote)>/gi, "\n");
+  return d.textContent.replace(/\n{3,}/g, "\n\n").trim();
+}
+const RICH_TAGS = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u", BR: "br", P: "p", DIV: "div", UL: "ul", OL: "ol", LI: "li", SPAN: "span", BDI: "bdi", BLOCKQUOTE: "blockquote", SUB: "sub", SUP: "sup" };
+const RICH_CSS = ["text-align", "margin-left", "margin-right", "padding-left", "padding-right", "font-weight", "font-style", "text-decoration", "text-decoration-line", "font-size"];
+function richClean(html) {
+  const t = document.createElement("template"); t.innerHTML = String(html || "");
+  const walk = n => [...n.childNodes].forEach(c => {
+    if (c.nodeType === 3) return;
+    if (c.nodeType !== 1) return c.remove();
+    walk(c);
+    const tg = RICH_TAGS[c.tagName];
+    if (!tg) return c.replaceWith(...c.childNodes);
+    const el = document.createElement(tg), st = c.style;
+    let css = st ? RICH_CSS.map(k => { const v = st.getPropertyValue(k); return v && /^[\w\s.%#(),-]+$/.test(v) ? k + ":" + v : ""; }).filter(Boolean).join(";") : "";
+    const al = c.getAttribute("align"); al && /^(left|right|center|justify)$/i.test(al) && (css += (css ? ";" : "") + "text-align:" + al);
+    css && el.setAttribute("style", css); tg === "bdi" && el.setAttribute("dir", "ltr");
+    el.append(...c.childNodes); c.replaceWith(el);
+  });
+  walk(t.content);
+  return t.innerHTML.replace(/(<br>\s*)+$/i, "").trim();
+}
+// What was typed in an editable part of the page: formatted text when it has any formatting, else plain text.
+function richFrom(el) {
+  const clean = richClean(el.innerHTML);
+  if (/<(?!\/?(bdi|br)\b)[a-z]/i.test(clean) || /style=/.test(clean)) return RICH + clean;
+  return el.tagName === "UL" ? [...el.querySelectorAll("li")].map(li => li.innerText.trim()).filter(Boolean).join("\n") : el.innerText;
+}
