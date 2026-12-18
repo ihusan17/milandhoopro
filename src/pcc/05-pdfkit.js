@@ -43,17 +43,35 @@ const PDF_PAGINATE = `(function(){
   function paginate(){ var d=document, mm=96/25.4, land=document.body.getAttribute("data-land")==="1", H=(land?210:297)*mm, avail=H-11*mm-30*mm, ftT=d.getElementById("ft"), repT=d.getElementById("rep"), c=null;
     function newPage(first){ var pg=d.createElement("div"); pg.className="sheet"; c=d.createElement("div"); pg.appendChild(c); pg.appendChild(ftT.content.cloneNode(true)); d.body.appendChild(pg); if(!first&&repT) c.appendChild(repT.content.cloneNode(true)); return c; }
     function over(){ return c.scrollHeight>avail; }
+    // Long text flows like in Word: what does not fit stays in a copy of its box (same look) that goes to the next page.
+    function canFlow(b){ return b&&b.nodeType===1&&/^(DIV|P|UL|OL|BLOCKQUOTE|TD)$/.test(b.tagName)&&!b.querySelector("table,img")&&!b.classList.contains("noflow")&&(b.textContent||"").trim().length>40; }
+    function cutText(tn,cp){ var w=tn.data.split(/(\\s+)/), tail=[]; while(over()&&w.length>1){ tail.unshift(w.pop()); tn.data=w.join(""); } if(!tail.length) return false; cp.insertBefore(d.createTextNode(tail.join("").replace(/^\\s+/,"")),cp.firstChild); return true; }
+    function splitBox(el){ var cp=el.cloneNode(false), moved=false; cp.removeAttribute("id"); if(cp.tagName==="OL") cp.setAttribute("start",(Number(el.getAttribute("start"))||1)+el.children.length);
+      while(over()&&el.lastChild){ var last=el.lastChild;
+        if(el.childNodes.length>1){ el.removeChild(last); if(!over()){ el.appendChild(last); var part=last.nodeType===3?(cutText(last,cp)?"t":null):(last.nodeType===1&&last.childNodes.length?splitBox(last):null);
+            if(part&&part!=="t") cp.insertBefore(part,cp.firstChild); if(!part){ el.removeChild(last); cp.insertBefore(last,cp.firstChild); } moved=true; break; }
+          cp.insertBefore(last,cp.firstChild); moved=true; continue; }
+        if(last.nodeType===3){ moved=cutText(last,cp)||moved; break; }
+        if(last.nodeType===1&&last.childNodes.length){ var inner=splitBox(last); if(inner){ cp.insertBefore(inner,cp.firstChild); moved=true; } }
+        break; }
+      if(cp.tagName==="OL"&&el.tagName==="OL") cp.setAttribute("start",(Number(el.getAttribute("start"))||1)+el.children.length);
+      return moved&&(el.textContent||"").trim()?cp:null; }
+    function flowRest(rest,wrap){ newPage(false); c.appendChild(wrap?wrap(rest):rest); var cur=rest; while(over()){ var r2=splitBox(cur); if(!r2) break; newPage(false); c.appendChild(wrap?wrap(r2):r2); cur=r2; } }
     function carryOn(nodes){ var last=c.lastElementChild; while(last&&last.classList.contains("keep")){ last.remove(); nodes.unshift(last); last=c.lastElementChild; } newPage(false); nodes.forEach(function(x){c.appendChild(x)}); }
     function split(T){ var thead=T.tHead, tfoot=T.tFoot, cg=T.querySelector("colgroup"), rows=[].slice.call(T.tBodies[0].rows);
       function mkT(){ var t=T.cloneNode(false); if(cg) t.appendChild(cg.cloneNode(true)); if(thead) t.appendChild(thead.cloneNode(true)); t.appendChild(d.createElement("tbody")); return t; }
       T.remove(); var t=mkT(); c.appendChild(t); var started=false;
-      rows.forEach(function(r){ t.tBodies[0].appendChild(r); if(over()){ var n=t.tBodies[0].rows.length; r.remove(); var carry=[r], prev=t.tBodies[0].lastElementChild; if(prev&&prev.classList.contains("gh")){ prev.remove(); carry.unshift(prev); }
+      rows.forEach(function(r){ t.tBodies[0].appendChild(r); if(over()){
+          if(r.cells.length===1&&canFlow(r.cells[0])){ var restTd=splitBox(r.cells[0]); if(restTd){ var mk=function(td){ var r2=r.cloneNode(false); r2.appendChild(td); var t2=mkT(); t2.tBodies[0].appendChild(r2); t=t2; return t2; };
+              var cur=restTd; newPage(false); c.appendChild(mk(cur)); while(over()){ var nx=splitBox(cur); if(!nx) break; newPage(false); c.appendChild(mk(nx)); cur=nx; } return; } }
+          var n=t.tBodies[0].rows.length; r.remove(); var carry=[r], prev=t.tBodies[0].lastElementChild; if(prev&&prev.classList.contains("gh")){ prev.remove(); carry.unshift(prev); }
           if(!t.tBodies[0].rows.length){ t.remove(); var nodes=[t]; carryOn(nodes); } else { t=mkT(); newPage(false); c.appendChild(t); } carry.forEach(function(x){t.tBodies[0].appendChild(x)}); } });
       if(tfoot){ t.appendChild(tfoot); if(over()){ tfoot.remove(); t=mkT(); t.tBodies[0].remove(); t.appendChild(tfoot); newPage(false); c.appendChild(t); } } }
     if(d.body.getAttribute("data-fit")==="1") [].slice.call(d.querySelectorAll(".src")).forEach(function(src){ var k=1.15; src.style.setProperty("--k",k); while(src.scrollHeight>avail&&k>0.6){ k-=0.02; src.style.setProperty("--k",k); } });
     [].slice.call(d.querySelectorAll(".src")).forEach(function(src){ newPage(true); var kk=src.style.getPropertyValue("--k"); if(kk) c.style.setProperty("--k",kk);
       [].slice.call(src.children).forEach(function(b){ c.appendChild(b); if(b.classList.contains("first")||!over()) return;
-        if(b.tagName==="TABLE"&&b.classList.contains("split")&&b.tBodies[0]&&b.tBodies[0].rows.length>1){ split(b); return; }
+        if(b.tagName==="TABLE"&&b.classList.contains("split")&&b.tBodies[0]&&b.tBodies[0].rows.length>=1){ split(b); return; }
+        if(canFlow(b)){ var rest=splitBox(b); if(rest){ flowRest(rest); return; } }
         if(c.children.length<=1) return; b.remove(); carryOn([b]); });
       src.remove(); });
     var P=[].slice.call(d.querySelectorAll(".sheet")); P.forEach(function(pg,i){ var a=pg.querySelector(".pt"), b=pg.querySelector(".pi"), n=pg.querySelector(".pn"); if(a) a.textContent=P.length; if(b) b.textContent=i+1; if(P.length===1&&n) n.style.visibility="hidden"; }); }
@@ -152,7 +170,7 @@ function plainOf(s) {
   return d.textContent.replace(/\n{3,}/g, "\n\n").trim();
 }
 const RICH_TAGS = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u", BR: "br", P: "p", DIV: "div", UL: "ul", OL: "ol", LI: "li", SPAN: "span", BDI: "bdi", BLOCKQUOTE: "blockquote", SUB: "sub", SUP: "sup" };
-const RICH_CSS = ["text-align", "margin-left", "margin-right", "padding-left", "padding-right", "font-weight", "font-style", "text-decoration", "text-decoration-line", "font-size"];
+const RICH_CSS = ["text-align", "margin-left", "margin-right", "margin-top", "margin-bottom", "padding-left", "padding-right", "text-indent", "line-height", "font-weight", "font-style", "text-decoration", "text-decoration-line", "font-size", "color", "background-color", "direction"];
 function richClean(html) {
   const t = document.createElement("template"); t.innerHTML = String(html || "");
   const walk = n => [...n.childNodes].forEach(c => {
@@ -180,4 +198,26 @@ function richFrom(el) {
   const clean = richClean(el.innerHTML);
   if (/<(?!\/?(bdi|br)\b)[a-z]/i.test(clean) || /style=/.test(clean)) return RICH + clean;
   return el.tagName === "UL" ? [...el.querySelectorAll("li")].map(li => li.innerText.trim()).filter(Boolean).join("\n") : el.innerText;
+}
+
+// Text pasted from Word keeps its look: Word's list paragraphs (bullet / number written as text) become real
+// lists, its own markup is dropped, and bold, colour, size, spacing and alignment are kept (see richClean).
+function wordClean(html) {
+  let h = String(html || ""); const a = h.indexOf("<!--StartFragment-->"), b = h.indexOf("<!--EndFragment-->");
+  if (a >= 0 && b > a) h = h.slice(a + 20, b);
+  h = h.replace(/<!\[if !supportLists\]>([\s\S]*?)<!\[endif\]>/gi, '<span data-wl="1">$1</span>').replace(/<!--[\s\S]*?-->/g, "").replace(/<\/?o:p>/gi, "").replace(/<(meta|link|style|xml)[\s\S]*?(<\/\1>|\/?>)/gi, "");
+  const t = document.createElement("template"); t.innerHTML = h;
+  // A Word list paragraph: class MsoListParagraph… or style mso-list; its marker (•, o, §, 1., a)…) is a separate span.
+  const isList = p => /^(P|DIV)$/.test(p.tagName) && (/MsoList/i.test(p.className) || /mso-list/i.test(p.getAttribute("style") || ""));
+  const marker = p => { const m = p.querySelector('[data-wl], span[style*="mso-list:Ignore"], span[style*="mso-list: Ignore"]'); const tx = m ? m.textContent.replace(/\s+/g, "") : ""; m && m.remove(); return tx; };
+  const walk = n => { let list = null, kind = "";
+    [...n.children].forEach(p => { if (isList(p)) { const mk = marker(p), k = /^[\dIVXivx]+[.)]$|^[a-zA-Z][.)]$/.test(mk) ? "ol" : "ul";
+        if (!list || kind !== k) { list = document.createElement(k); kind = k; p.before(list); }
+        const li = document.createElement("li"); li.innerHTML = p.innerHTML; const st = p.getAttribute("style") || ""; const al = (st.match(/text-align:\s*(\w+)/i) || [])[1]; al && (li.style.textAlign = al); list.append(li); p.remove(); }
+      else { list = null; p.children.length && walk(p); } }); };
+  walk(t.content);
+  t.content.querySelectorAll("[data-wl]").forEach(x => x.remove());
+  // Word puts colour / size on <font> as attributes: carry them over as styles before cleaning.
+  t.content.querySelectorAll("font").forEach(fn => { const sp = document.createElement("span"); fn.getAttribute("color") && (sp.style.color = fn.getAttribute("color")); sp.append(...fn.childNodes); fn.replaceWith(sp); });
+  return richClean(t.innerHTML);
 }

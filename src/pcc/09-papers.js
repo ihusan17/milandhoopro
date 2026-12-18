@@ -292,6 +292,10 @@ async function meetReview(m) {
           save(() => { need("pdocs"); ch.forEach(el => rvWrite(m, el.getAttribute("data-ed"), valOf(el))); }); ch.forEach(el => was.set(el, valOf(el)));
           isChk(x) && setChk(x, false); L = meetPapers(m).L; redraw && show(); };
         EDS.forEach(el => { el.contentEditable = "true"; el.spellcheck = false;
+          // Paste from Word / other documents keeps the formatting (plain-only boxes take the text).
+          el.addEventListener("paste", e => { const cd = e.clipboardData; if (!cd) return; const h = cd.getData("text/html"), tx = cd.getData("text/plain"); e.preventDefault();
+            if (plainKey(el.getAttribute("data-ed")) || !h) return d.execCommand("insertText", false, tx);
+            d.execCommand("insertHTML", false, wordClean(h)); });
           el.addEventListener("focusin", () => { edEl = el; });
           el.addEventListener("focusout", () => setTimeout(() => { if (t !== tok) return; const a = d.activeElement, inEd = a && a.closest && a.closest("[data-ed]"); flush(!inEd); if (!inEd) edEl = null; }, 60)); });
         d.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key) && !(e.target.closest && e.target.closest("[data-ed]"))) e.preventDefault(); });
