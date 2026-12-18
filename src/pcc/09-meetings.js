@@ -22,7 +22,7 @@ function meetingsCard(p, k) {
 // What each project is at the meeting for. Bid Committee: award, variation, time extension…;
 // Evaluation Committee: evaluation or re-evaluation.
 const MTYPES = {
-  bid: [["award", "Award", "ހަވާލުކުރުން"], ["variation", "Variation", "ވޭރިއޭޝަން"], ["extension", "Time extension", "މުއްދަތު އިތުރުކުރުން"], ["retender", "Re-tender", "އަލުން އިޢުލާނުކުރުން"], ["cancel", "Cancellation", "ބާތިލްކުރުން"], ["other", "Other", "އެހެނިހެން"]],
+  bid: [["award", "Award", "ހަވާލުކުރުން"], ["variation", "Variation", "ވޭރިއޭޝަން"], ["extension", "Time extension", "މުއްދަތު އިތުރުކުރުން"], ["termination", "Termination", "އެގްރީމެންޓް ބާތިލްކުރުން"], ["retender", "Re-tender", "އަލުން އިޢުލާނުކުރުން"], ["cancel", "Cancellation", "ބާތިލްކުރުން"], ["other", "Other", "އެހެނިހެން"]],
   eval: [["evaluation", "Bid evaluation", "ބިޑް ވަޒަންކުރުން"], ["reeval", "Re-evaluation", "އަލުން ވަޒަންކުރުން"], ["other", "Other", "އެހެނިހެން"]]
 };
 const mtype = (k, t) => (MTYPES[k] || []).find(x => x[0] === t) || [t || "other", t || "Other", t || ""];
@@ -41,7 +41,7 @@ const mSeq = m => Number(((m.ref || "").match(/(\d+)\D*$/) || [])[1] || 0);
 // they are filled in the project's Edit box.
 const MREQ = [["contract", "Contract value (MVR)", "money"], ["vendor", "Contractor / supplier", "vendor"], ["advertNo", "Iulaan number", "text"], ["advertised", "Iulaan date", "date"]];
 const mMissing = x => MREQ.filter(([key]) => x[key] == null || !String(x[key]).trim()).map(r => r[1]);
-const mNeeds = (k, t) => k === "bid" && ["award", "variation", "extension"].includes(t);
+const mNeeds = (k, t) => k === "bid" && ["award", "variation", "extension", "termination"].includes(t);
 async function meetingEdit(m, k, p, pre) {
   const v = m || {}, date = D(v.date || today()), time = TM(v.start || v.time || (m ? "" : k === "eval" ? "09:00" : "10:00")), end = TM(v.end), place = I(v.place || OFF().placeDv, { dir: "auto" }), notes = o("textarea", { rows: 2, dir: "auto" });
   const kind = k === "eval" ? "evalmeeting" : "meeting", ref = I(v.ref || "", { placeholder: refPeek(kind), title: "Leave empty: the next number is given automatically" });
@@ -89,13 +89,19 @@ async function meetingEdit(m, k, p, pre) {
           miss.length ? o("div", { class: "pcc-ag-rfix miss" }, "⚠ Fill " + miss.join(", ") + " in the project before saving — click the project number above.") : null);
       };
       // One compact line: number · project · what it is for · details · ⋯ · ✕. Subject, wording and "another item" sit under ⋯.
+      // Details this type asks for (Setup › Bid document types), besides the amount / days / reason boxes above.
+      const genBox = () => { const A = k === "bid" ? genAsks(ty.value) : []; if (!A.length) return null; it.f = it.f || {};
+        return o("div", { class: "pcc-ag-gen" }, A.map(a => { const [fk, fl, ft] = fieldDef(a.k), v = it.f[fk] ?? "", el = ft === "dv" ? DVI(v) : ft === "date" ? D(v) : I(v, ft === "money" || ft === "number" ? { inputmode: "decimal" } : {});
+          const on = () => { it.f[fk] = el.value.trim(); el.classList.toggle("pcc-ag-req0", a.req && !el.value.trim()); }; el.addEventListener("input", on); el.addEventListener("change", on); a.req && !String(v).trim() && el.classList.add("pcc-ag-req0");
+          return o("label", { class: "pcc-ag-gf" }, o("span", {}, fl.replace(/ \(MVR\)/, ""), a.req ? o("b", { class: "pcc-req" }, " *") : null), el); })); };
       const det = o("div", { class: "pcc-ag-det" }), drawDet = () => { det.replaceChildren(vbox, rsel);
         if (mNeeds(k, ty.value)) { const miss = mMissing(x); det.append(miss.length ? o("a", { href: "#", class: "pcc-ag-miss", title: "Open the project to fill it in", onclick: async e => { e.preventDefault(); await PEDIT2(x); drawDet(); } }, "▲ needs " + miss.join(", ").toLowerCase())
           : ty.value === "award" ? o("span", { class: "pcc-ag-fx", dir: "auto" }, [x.contract != null ? ht(x.contract) : "", x.vendor || ""].filter(Boolean).join(" · ")) : null); } };
       const panel = o("div", { class: "pcc-ag-panel", hidden: true });
       const moreB = o("button", { type: "button", class: "pcc-ag-mb", title: "Subject, Yaumiyya wording, another item", onclick: () => { panel.hidden = !panel.hidden; moreB.classList.toggle("on", !panel.hidden); } }, "⋯");
       const del = o("button", { type: "button", class: "pcc-ag-x", title: "Remove this item", onclick: () => { items.splice(i, 1); drawAgenda(); drawList(); drawSrc(); } }, "✕");
-      const row = o("div", { class: "pcc-ag-row" }, o("b", { class: "pcc-ag-n" }, i + 1), o("div", { class: "pcc-ag-p" }, o("a", { href: "#", class: "pcc-ag-link", title: "Open this project's Edit box", onclick: async e => { e.preventDefault(); await PEDIT2(x); drawDet(); } }, o("b", {}, x.ref), o("div", { dir: "auto", class: "small" }, x.nameDv || x.name))), ty, det, moreB, del, panel);
+      const gen = o("div", { class: "pcc-ag-genw" }), drawGen = () => { const g = genBox(); gen.replaceChildren(...(g ? [g] : [])); gen.hidden = !g; };
+      const row = o("div", { class: "pcc-ag-row" }, o("b", { class: "pcc-ag-n" }, i + 1), o("div", { class: "pcc-ag-p" }, o("a", { href: "#", class: "pcc-ag-link", title: "Open this project's Edit box", onclick: async e => { e.preventDefault(); await PEDIT2(x); drawDet(); } }, o("b", {}, x.ref), o("div", { dir: "auto", class: "small" }, x.nameDv || x.name))), ty, det, moreB, del, gen, panel);
       // Yaumiyya wording of this item: the standard text filled in; a change is kept for this meeting only.
       const wbox = o("div", { class: "pcc-ag-wd" }), wd = o("details", { class: "pcc-ag-wdd" }, o("summary", {}, "Wording in the Yaumiyya", it.texts && Object.keys(it.texts).length ? o("span", { class: "pcc-tag pcc-settag" }, "changed") : null), wbox);
       const refreshW = () => { const row2 = itemRow({ id: v.id || "new", kind: k, date: date.value, ref: v.ref }, it, x, i, items), std = itemTexts({ ...it, texts: {} }, row2), cur = itemTexts(it, row2);
@@ -105,7 +111,7 @@ async function meetingEdit(m, k, p, pre) {
       wd.addEventListener("toggle", () => wd.open && refreshW());
       const more = k === "bid" ? btn("+ Another item for this project", () => { items.splice(i + 1, 0, { projectId: it.projectId, type: "variation" }); drawAgenda(); }, "small") : null;
       panel.append(o("label", { class: "pcc-ag-wf" }, o("span", {}, "Decision / subject (optional)"), note), wd, more);
-      const ty0 = ty.onchange; ty.onchange = () => { ty0(); drawDet(); wd.open && refreshW(); }; drawDet();
+      const ty0 = ty.onchange; ty.onchange = () => { ty0(); drawDet(); drawGen(); wd.open && refreshW(); }; drawDet(); drawGen();
       sync(); return row;
     }) : [o("div", { class: "pcc-ag-empty" }, "No project yet — use ＋ Add project.")]));
   };
@@ -163,6 +169,11 @@ async function meetingEdit(m, k, p, pre) {
   const fp = form(m ? "Meeting" : "New meeting", [o("div", { class: "pcc-ms", style: { gridColumn: "1/-1" } }, o("div", { class: "pcc-ms-cols" }, left, right))], {
     check: () => { if (!date.value) throw err("Choose the meeting date"); if (time.value && end.value && end.value <= time.value) throw err("The end time must be after the start time"); if (items.length < 1) throw err("Tick at least one project"); if (!mrows.length) throw err(`Add ${KLAB[k]} members first`); if (!mrows.some(r => r.cb.checked)) throw err("Tick the members at this meeting"); if (k === "bid" && awardPs().length && evRows.length && !evRows.some(r => r.cb.checked)) throw err("Tick the evaluators (Evaluation Committee)"); if (MAXM && mrows.filter(r => r.cb.checked).length > MAXM) throw err(`An Evaluation Committee meeting has ${MAXM} members at most — untick one`);
       items.forEach(it => { if (it.type === "variation" && it._amtEl && it._amtEl.value.trim()) signedMoney(it._amtEl, "Variation amount"); });
+      // Required details of each item's document type.
+      if (k === "bid") items.forEach(it => { const x = prj(it.projectId); if (!x) return; const miss = genAsks(it.type).filter(a => a.req && !String((it.f || {})[a.k] ?? "").trim()).map(a => fieldDef(a.k)[1].replace(/ \(MVR\)/, ""));
+        if (it.type === "variation" && docType("variation").asks.some(a => a.k === "amount" && a.req) && !(it._amtEl && it._amtEl.value.trim()) && it.amount == null) miss.push("Amount");
+        if (["variation", "extension"].includes(it.type) && docType(it.type).asks.some(a => a.k === "days" && a.req) && (it.days == null || it.days === "")) miss.push("Days");
+        if (miss.length) throw err(`${x.ref} (${mtype(k, it.type)[1]}): fill in ${miss.join(", ")}`); });
       const miss = []; items.forEach(it => { if (!mNeeds(k, it.type)) return; const x = prj(it.projectId), mm = mMissing(x); mm.length && miss.push(x.ref + ": " + mm.join(", ")); });
       if (miss.length) throw err("Fill these in the project (click its project number) — " + miss.slice(0, 3).join("; ") + (miss.length > 3 ? ` and ${miss.length - 3} more` : "")); },
   });
@@ -177,7 +188,7 @@ async function meetingEdit(m, k, p, pre) {
   save(() => {
     need("pdocs");
     const members = mrows.filter(r => r.cb.checked).map(({ x, lf }) => { const y = { ...JSON.parse(JSON.stringify(x)), ...lf.read() }; delete y.def; return y; });
-    const its = items.filter(it => prj(it.projectId)).map(it => { const r = { projectId: it.projectId, type: it.type }; it.texts && Object.keys(it.texts).length && (r.texts = { ...it.texts }); it.daysText && (r.daysText = it.daysText); it.note && it.note.trim() && (r.note = it.note.trim()); it.type === "retender" && it.reason && (r.reason = it.reason); if (it.type === "variation" && it._amtEl && it._amtEl.value.trim()) r.amount = signedMoney(it._amtEl, "Variation amount"); else if (it.type === "variation" && it.amount != null && !it._amtEl) r.amount = it.amount; if ((it.type === "variation" || it.type === "extension") && it.days != null) r.days = it.days; return r; });
+    const its = items.filter(it => prj(it.projectId)).map(it => { const r = { projectId: it.projectId, type: it.type }; const gf = it.f && Object.fromEntries(Object.entries(it.f).filter(([, v]) => String(v ?? "").trim())); gf && Object.keys(gf).length && (r.f = gf); it.texts && Object.keys(it.texts).length && (r.texts = { ...it.texts }); it.daysText && (r.daysText = it.daysText); it.note && it.note.trim() && (r.note = it.note.trim()); it.type === "retender" && it.reason && (r.reason = it.reason); if (it.type === "variation" && it._amtEl && it._amtEl.value.trim()) r.amount = signedMoney(it._amtEl, "Variation amount"); else if (it.type === "variation" && it.amount != null && !it._amtEl) r.amount = it.amount; if ((it.type === "variation" || it.type === "extension") && it.days != null) r.days = it.days; return r; });
     const o2 = { kind: k, date: date.value, time: time.value.trim(), start: time.value.trim(), end: end.value.trim(), place: place.value.trim(), notes: notes.value.trim(), items: its, projectIds: [...new Set(its.map(it => it.projectId))], members, secretary: secretary.read(), pr03: { ...(v.pr03 || {}), prep: p3prep.read(), chk: p3chk.read(), apr: p3apr.read() } };
     let mm = m;
     if (m) Object.assign(m, o2, ref.value.trim() ? { ref: ref.value.trim() } : {}); else { mm = { id: uid(), ref: ref.value.trim() || refNext(kind, null, date.value.slice(0, 4)), ...o2, by: me(), at: Vt() }; MEETS().push(mm); }

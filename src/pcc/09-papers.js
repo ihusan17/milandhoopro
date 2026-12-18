@@ -115,7 +115,7 @@ function papersMenu(p) {
 //  Evaluation Committee meeting: PR-02, Evaluation form, Evaluation report for each project, then PR-03.
 //  Bid Committee meeting: for each award — PR-02, Evaluation form, Evaluation report; PR-03 for each award,
 //  variation or time extension; then one Invitation and one Yaumiyya; PR-05 for each decision; PR-12 for each award.
-const DEC_TYPES = ["award", "variation", "extension"];
+const DEC_TYPES = ["award", "variation", "extension", "termination"];
 function meetPapers(m) {
   const IT = mItems(m), uniq = a => a.filter((p, i, A) => p && A.indexOf(p) === i), P = uniq(IT.map(it => prj(it.projectId)));
   const one = P.length === 1, out = [];
@@ -127,17 +127,25 @@ function meetPapers(m) {
     X.length && add({ ...X[0], needs: X.flatMap(x => x.needs) }, "pr03", "eval", { whole: true, sub: "" });
     return { P, L: out };
   }
-  const has = (p, t) => IT.some(it => it.projectId === p.id && (Array.isArray(t) ? t.includes(it.type) : it.type === t));
-  const A = P.filter(p => has(p, "award")), Dp = P.filter(p => has(p, DEC_TYPES));
-  Dp.forEach(p => { const aw = has(p, "award");
-    aw && ["pr02", "evform", "evrpt"].forEach(k => add(pp(p, k, { eval: lastMeet(p, "eval") || null }), k + ":" + p.id, "eval"));
-    add({ key: "pr03", obj: m, p, ic: "📑", name: "PR-03 Project summary", note: "", needs: [...needF(p, ["nameDv", ...(aw ? ["estimate", "advertised"] : [])]), ...needL(aw && !(p.bidders || []).length, "Bids", "#/project/" + p.id + "/eval")], open: () => pr03Pdf(m, true, true, p.id), run: () => pr03Pdf(m, false, true, p.id) }, "pr03:" + p.id, "eval"); });
+  // Which papers each project's items make comes from Setup › Bid document types: the strongest rule wins
+  // ("y" always beats "o" optional beats "n" never) when a project has several items.
+  const RANK = { n: 0, o: 1, y: 2 }, best = L2 => L2.reduce((a, v) => RANK[v || "n"] > RANK[a] ? (v || "n") : a, "n");
+  const lvP = (p, k) => best(IT.filter(it => it.projectId === p.id).map(it => docType(it.type).papers[k]));
+  const lvAll = k => best(IT.map(it => docType(it.type).papers[k]));
+  const has = (p, t) => IT.some(it => it.projectId === p.id && it.type === t);
+  P.forEach(p => { const aw = has(p, "award");
+    ["pr02", "evform", "evrpt"].forEach(k => { const lv = lvP(p, k); lv !== "n" && add(pp(p, k, { eval: lastMeet(p, "eval") || null }), k + ":" + p.id, "eval", { def: lv === "y" }); });
+    const l3 = lvP(p, "pr03");
+    l3 !== "n" && add({ key: "pr03", obj: m, p, ic: "📑", name: "PR-03 Project summary", note: "", needs: [...needF(p, ["nameDv", ...(aw ? ["estimate", "advertised"] : [])]), ...needL(aw && !(p.bidders || []).length, "Bids", "#/project/" + p.id + "/eval")], open: () => pr03Pdf(m, true, true, p.id), run: () => pr03Pdf(m, false, true, p.id) }, "pr03:" + p.id, "eval", { def: l3 === "y" }); });
   const inv = P.length && pp(P[0], "inv", { bid: m }), yau = P.length && pp(P[0], "yau", { bid: m });
   const allNeeds = k => P.flatMap(p => (pp(p, k, { bid: m }) || { needs: [] }).needs);
-  inv && add({ ...inv, needs: allNeeds("inv") }, "inv", "bid", { whole: true, sub: "", def: A.length > 0 });
-  yau && add({ ...yau, needs: allNeeds("yau") }, "yau", "bid", { whole: true, sub: "" });
-  Dp.forEach(p => { const aw = has(p, "award"), w = winner(p); add({ key: "pr05", obj: m, p, ic: "🏆", name: "PR-05 " + (aw ? "Award sheet" : "Decision sheet"), note: "", needs: [...needF(p, ["nameDv"]), ...needL(aw && !w, "Winning bid", "#/project/" + p.id + "/eval")], open: () => pr05Pdf(m, true, p.id), run: () => pr05Pdf(m, false, p.id) }, "pr05:" + p.id, "bid");
-    aw && add({ key: "pr12", obj: m, p, ic: "📊", name: "PR-12 Award Data Sheet", note: "", needs: [...needF(p, ["estimate", "advertNo"]), ...needL(!winner(p), "Winning bid", "#/project/" + p.id + "/eval")], open: () => pr12Pdf(m, true, p.id), run: () => pr12Pdf(m, false, p.id) }, "pr12:" + p.id, "bid"); });
+  const li = lvAll("inv"), ly = lvAll("yau");
+  inv && li !== "n" && add({ ...inv, needs: allNeeds("inv") }, "inv", "bid", { whole: true, sub: "", def: li === "y" });
+  yau && ly !== "n" && add({ ...yau, needs: allNeeds("yau") }, "yau", "bid", { whole: true, sub: "", def: ly === "y" });
+  P.forEach(p => { const aw = has(p, "award"), w = winner(p), l5 = lvP(p, "pr05"), l12 = lvP(p, "pr12");
+    const t5 = IT.find(it => it.projectId === p.id && docHas(it.type, "pr05")), title = (t5 && docType(t5.type).pr05) || (aw ? "Award sheet" : "Decision sheet");
+    l5 !== "n" && add({ key: "pr05", obj: m, p, ic: "🏆", name: "PR-05 " + title, note: "", needs: [...needF(p, ["nameDv"]), ...needL(aw && !w, "Winning bid", "#/project/" + p.id + "/eval")], open: () => pr05Pdf(m, true, p.id), run: () => pr05Pdf(m, false, p.id) }, "pr05:" + p.id, "bid", { def: l5 === "y" });
+    l12 !== "n" && add({ key: "pr12", obj: m, p, ic: "📊", name: "PR-12 Award Data Sheet", note: "", needs: [...needF(p, ["estimate", "advertNo"]), ...needL(!winner(p), "Winning bid", "#/project/" + p.id + "/eval")], open: () => pr12Pdf(m, true, p.id), run: () => pr12Pdf(m, false, p.id) }, "pr12:" + p.id, "bid", { def: l12 === "y" }); });
   return { P, L: out };
 }
 // Which papers are in the set: the meeting's own choice, else the office default for that paper, else the rule.
@@ -200,6 +208,7 @@ function rvFacts(x, m) {
   if (["yau", "inv"].includes(x.key)) F.push(["Agenda items", String(mItems(m).length)]);
   if (["pr02", "evrpt", "evform"].includes(x.key) && p) F.push(["Evaluation members", String((p.committees.eval || []).filter(y => !y.onLeave).length)], ["Bids", String((p.bidders || []).length)]);
   if (["evrpt", "evform", "pr03", "pr05", "pr12"].includes(x.key) && p) { const it = mItems(m).find(y => y.projectId === p.id) || {};
+    it.type === "termination" ? F.push(["Contractor", p.vendor || "—"], ["Termination date", (it.f || {}).tdate ? fd(it.f.tdate) : "—"], ["Penalty", (it.f || {}).penalty ? ht(yn(it.f.penalty)) : "—"]) :
     it.type && it.type !== "award" && m.kind === "bid" ? F.push(["Contractor", p.vendor || "—"], ["Change", (it.amount != null ? (it.amount < 0 ? "−" : "+") + ht(Math.abs(it.amount)) : "") + (it.days ? " · +" + it.days + " days" : "") || "—"])
       : F.push(["Highest points", w ? w.vendor || "—" : "—"], ["Bid amount", w && w.amount != null ? ht(w.amount) : "—"]);
     p.estimate != null && F.push(["Estimated cost", ht(p.estimate)]); }
@@ -237,7 +246,7 @@ async function meetReview(m) {
   const insp = o("div", { class: "pcc-st-in" }), hdT = o("h3", {}), hdS = o("small", {}), hdBtns = o("div", { class: "pcc-st-hb" });
   const setChk = (x, v) => save(() => { m.checked = { ...(m.checked || {}) }; v ? (m.checked[x.id] = today()) : delete m.checked[x.id]; });
   const setOn = (x, v) => save(() => { need("pdocs"); m.papers = { ...(m.papers || {}), [x.id]: v }; });
-  const short = x => ({ pr02: "PR-02 Consent forms", evform: "Evaluation form", evrpt: "Evaluation report", pr03: "PR-03 Summary", inv: "Invitation", yau: "Yaumiyya PR-07", pr05: x.name.replace(" sheet", ""), pr12: "PR-12 Data sheet" })[x.key] || x.name;
+  const short = x => ({ pr02: "PR-02 Consent forms", evform: "Evaluation form", evrpt: "Evaluation report", pr03: "PR-03 Summary", inv: "Invitation", yau: "Yaumiyya PR-07", pr05: x.name.replace(/ sheet$/i, ""), pr12: "PR-12 Data sheet" })[x.key] || x.name;
   const GRP = { eval: "EVALUATION COMMITTEE", bid: "BID COMMITTEE" };
   const pagesOf = x => PC[x.id] ? PC[x.id].n : null;
   const drawHead = () => { const I = L.filter(isOn), n = I.reduce((a, x) => a + (pagesOf(x) || 0), 0), known = I.every(x => pagesOf(x) != null || x.needs.length), c = I.filter(isChk).length;

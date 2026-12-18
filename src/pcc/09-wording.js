@@ -23,12 +23,18 @@ const WORDING_DEFAULTS = {
     discussion: "އިތުރު މަސައްކަތް ކުރުމަށް ކައުންސިލުން ފޮނުވާފައިވާ ސިޓީއާއި، އެކަމާ ގުޅިގެން ކޮންޓްރެކްޓަރު ފޮނުވާފައިވާ ޖަވާބު ސިޓީ ބައްދަލުވުމުގައި ދިރާސާކޮށް، މަސައްކަތަށް ހުށަހަޅާފައިވާ މުއްދަތަކީ އެކަށީގެންވާ މުއްދަތެއްތޯ ބަލައި،  ވޭރިއޭޝަން ފާސްކޮށްދިނުމާ ގުޅޭގޮތުން ގޮތެއް ނިންމުން.",
     decision: "{project_work_to_dv} އިތުރުކުރެވުނު މަސައްކަތް ނިންމުމަށް އިތުރަށް {item_days} ދުވަސް ދިނުމަށް  ޖަލްސާއަށް ހާޒިރުވި މެންބަރުންގެ އިއްތިފާޤުން ނިންމީމެވެ."
   },
+  termination: {
+    agenda: "{project_work_dv} ގެ އެގްރީމެންޓް ބާތިލްކުރުމާ ގުޅޭގޮތުން ގޮތެއް ނިންމުން.",
+    docs: "މަސައްކަތުގެ އެގްރީމެންޓް، ކޮންޓްރެކްޓަރަށް ފޮނުވި ނޯޓިސް ސިޓީ އަދި މަސައްކަތުގެ ހާލަތު ބަޔާންކުރާ ރިޕޯޓް",
+    discussion: "{project_work_with_dv} ގުޅިގެން ކޮންޓްރެކްޓަރަށް ފޮނުވާފައިވާ ނޯޓިސް ސިޓީ ({term_notice}) އާއި، މަސައްކަތުގެ ހާލަތު ދިރާސާކުރެވުނެވެ.",
+    decision: "{term_reason_dv} ސަބަބުން، {project_work_with_dv} ގުޅޭ އެގްރީމެންޓް {term_date_dv} އިން ފެށިގެން ބާތިލްކުރުމަށް ޖަލްސާއަށް ހާޒިރުވި މެންބަރުންގެ އިއްތިފާޤުން ނިންމީމެވެ."
+  },
   retender: { agenda: "{project_doer_dv} ފަރާތެއް ހޯދުމަށް ކުރެވުނު އިޢުލާނާ ގުޅޭގޮތުން ގޮތެއް ނިންމުން.", docs: AWARD_DOCS, discussion: "ބިޑް އިވެލުއޭޝަން ކޮމިޓީން ހުށަހެޅި ރިޕޯޓު ބައްދަލުވުމުގައި ދިރާސާކުރުން.", decision: "{retender_reason_dv}" },
   cancel: { agenda: "{project_work_dv} ބާތިލްކުރުމާ ގުޅޭގޮތުން ގޮތެއް ނިންމުން.", docs: "", discussion: "", decision: "" },
   other: { agenda: "{project_work_dv}", docs: "", discussion: "", decision: "" },
   evaluation: { agenda: "{project_doer_dv} ފަރާތެއް ހޯދުމަށް ކުރެވުނު އިޢުލާނުގެ ބިޑްތައް އިވެލުއޭޓްކުރުން.", docs: AWARD_DOCS, discussion: "", decision: "" }
 };
-const WORD_TYPES = [["award", "Award"], ["extension", "Time extension"], ["variation", "Variation"], ["retender", "Re-tender"], ["cancel", "Cancellation"], ["other", "Other"], ["evaluation", "Evaluation"]];
+const WORD_TYPES = [["award", "Award"], ["extension", "Time extension"], ["variation", "Variation"], ["termination", "Termination"], ["retender", "Re-tender"], ["cancel", "Cancellation"], ["other", "Other"], ["evaluation", "Evaluation"]];
 const wordingFor = type => { const z = Z(), base = WORDING_DEFAULTS[type] || WORDING_DEFAULTS[type === "reeval" ? "evaluation" : "other"], own = (z.agendaWording || {})[type] || {}; return Object.assign({}, base, own); };
 
 // Forms of the project name used inside sentences, from its base name (as in the plan: "… ތަރައްޤީކުރުން",
@@ -56,7 +62,9 @@ function itemRow(m, it, p, i, list) {
     is_award: it.type === "award", is_variation: it.type === "variation", is_extension: it.type === "extension",
     variation_amount: it.amount == null ? "" : ht(Math.abs(it.amount)), variation_kind_dv: it.amount == null ? "" : it.amount < 0 ? "ކުޑަކުރުން" : "އިތުރުކުރުން", variation_amount_words_dv: it.amount == null ? "" : dvMoneyWords(Math.abs(it.amount)), variation_days: it.days == null ? "" : String(it.days),
     contract_after_variation: it.amount != null && p.contract != null ? ht(p.contract + it.amount) : "",
-    item_days: it.daysText || (it.days == null ? "" : String(it.days)), item_days_words_dv: it.days ? dvInt(it.days) : "", variation_no: it.type === "variation" ? variationNo(m, it, list) : "" };
+    item_days: it.daysText || (it.days == null ? "" : String(it.days)), item_days_words_dv: it.days ? dvInt(it.days) : "", variation_no: it.type === "variation" ? variationNo(m, it, list) : "",
+    // Termination (and any type asking these details): Setup › Bid document types.
+    term_reason_dv: (it.f || {}).reason || "", term_date: (it.f || {}).tdate ? Xt(it.f.tdate) : "", term_date_dv: (it.f || {}).tdate ? dvDate(it.f.tdate) : "", term_notice: (it.f || {}).notice || "", term_penalty: (it.f || {}).penalty ? ht(yn((it.f || {}).penalty)) : "", term_work: (it.f || {}).work || "", is_termination: it.type === "termination" };
   const T = itemTexts(it, r);
   Object.assign(r, { agenda_text_dv: T.agenda, agenda_docs_dv: T.docs, discussion_dv: T.discussion, decision_dv: T.decision });
   return r;

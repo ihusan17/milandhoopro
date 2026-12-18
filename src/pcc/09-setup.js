@@ -4,7 +4,7 @@ let SETUP_S = "com", SETUP_T = "bid";
 function SETUPPAGE(n) {
   if (!can("templates")) return n.append(o("div", { class: "alert warn" }, "Only administrators can change the setup."));
   const st = STAND(), F = OFF();
-  const NAV = [["com", "👥", "Committees", (st.bid || []).length + (st.eval || []).length], ["num", "#", "Reference numbers"], ["off", "🏛", "Office details"], ["wd", "📝", "Agenda wording"], ["tr", "🌐", "Translations"]];
+  const NAV = [["com", "👥", "Committees", (st.bid || []).length + (st.eval || []).length], ["dt", "📄", "Bid document types"], ["num", "#", "Reference numbers"], ["off", "🏛", "Office details"], ["wd", "📝", "Agenda wording"], ["tr", "🌐", "Translations"]];
   const nav = o("div", { class: "pcc-su-nav" }), pane = o("div", { class: "pcc-su-pane" });
   const go = s => { SETUP_S = s; draw(); };
   const head = (t, p, ...acts) => o("div", { class: "pcc-su-hd" }, o("div", { class: "grow" }, o("h2", {}, t), p ? o("p", {}, p) : null), ...acts);
@@ -60,7 +60,7 @@ function SETUPPAGE(n) {
     return [head("Reference numbers", "Patterns for letters, memos and meeting numbers. Numbers restart each year and are never reused."), box]; };
   const draw = () => {
     nav.replaceChildren(o("h5", {}, "SETUP"), ...NAV.map(([s, ic, l, c]) => o("button", { type: "button", class: "pcc-su-ni" + (s === SETUP_S ? " on" : ""), onclick: () => go(s) }, o("span", { class: "ic" }, ic), o("b", {}, l), c != null ? o("small", {}, String(c)) : null)));
-    pane.replaceChildren(...({ com: comPane, num: numPane, off: offPane, wd: wdPane, tr: trPane }[SETUP_S] || comPane)().filter(Boolean));
+    pane.replaceChildren(...({ com: comPane, dt: () => docTypesPane(head), num: numPane, off: offPane, wd: wdPane, tr: trPane }[SETUP_S] || comPane)().filter(Boolean));
   };
   draw();
   n.append(o("div", { class: "pcc-su" }, nav, pane));

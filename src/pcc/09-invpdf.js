@@ -98,7 +98,7 @@ async function yauPdf(m, view = true) {
 // ----- PR-05 Award sheet / decision, exactly like the council's form: one page per award item of a Bid Committee
 // meeting (PR-05 tag, emblem and office, title with year and meeting no. in red, details table, decision, extra
 // details, declaration with pass / fail signatures for each member, chair and secretary).
-const isDec = r => r.is_award || r.is_variation || r.is_extension;
+const isDec = r => r.is_award || docHas(r.item_code, "pr05") || docHas(r.item_code, "pr03");
 const onlyP = pid => r => !pid || r.ref_no === (prj(pid) || {}).ref;
 async function pr05Pdf(m, view = true, pid = null) {
   const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(isDec).filter(onlyP(pid));
@@ -147,7 +147,7 @@ async function pr05Pdf(m, view = true, pid = null) {
 // "AWARD DATA SHEET <year>", one row per award item of the meeting (project, client, awarded party, currency,
 // price, award date, duration).
 async function pr12Pdf(m, view = true, pid = null) {
-  const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(r => r.is_award).filter(onlyP(pid));
+  const F = OFF(), E = pdfEsc, d0 = meetingData(m), rows = (d0.projects || []).filter(r => docHas(r.item_code, "pr12")).filter(onlyP(pid));
   if (!rows.length) return xt("This meeting has no award item", "err");
   const yr = d0.meeting_year || (m.date || "").slice(0, 4);
   const body = `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div></div>
