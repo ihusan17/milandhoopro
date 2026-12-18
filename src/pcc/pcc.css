@@ -1014,4 +1014,3 @@ body.pcc-rv-open{overflow:hidden}
 .pcc-ag-gf{display:flex;flex-direction:column;gap:3px;margin:0;font-size:11.5px;font-weight:600;color:#7f1d1d}.pcc-ag-gf input{min-height:32px;font-size:13px;padding:4px 8px}.pcc-ag-req0{border-color:#f87171!important;background:#fff7f7}
 @media (max-width:700px){.pcc-dt-ed{grid-template-columns:1fr}}
 .modal:has(.pcc-dt-ed){max-width:860px}.pcc-dt-ed{width:auto}.pcc-dt-row label{margin:0;white-space:nowrap}.pcc-dt-row>span{min-width:0}
-.pcc-st-addbox{color:#0f766e!important;font-weight:600}.pcc-st-addbox.on{background:#0f766e!important;color:#fff!important;border-color:#0f766e!important}

@@ -44,8 +44,8 @@ async function paperOpen(x) {
   PDF_MARK = () => paperMark(x);
   try { await x.open(); } catch (e) { xt(e.message, "err"); } finally { PDF_MARK = null; }
 }
-async function paperSet(title, fname, L, m) {
-  const jobs = L.map(x => ({ label: x.name, run: async () => { PDF_MARK = () => paperMark(x); PDF_BOXES = m ? boxesOf(m, x) : null; try { await x.run(); } finally { PDF_MARK = null; PDF_BOXES = null; } } }));
+async function paperSet(title, fname, L) {
+  const jobs = L.map(x => ({ label: x.name, run: async () => { PDF_MARK = () => paperMark(x); try { await x.run(); } finally { PDF_MARK = null; } } }));
   return pdfBundle({ title, fname, jobs, view: true });
 }
 
@@ -182,7 +182,6 @@ function rvEditor(x, m) {
 //  note:<n> → agenda item n's extra details; rpt:<project>:<intro|finds|dec|extra> → the evaluation report.
 function rvWrite(m, key, text) {
   const t = String(text || "").replace(/ /g, " ").replace(/[ \t]+\n/g, "\n").trim(), [a, b, c] = key.split(":");
-  if (a === "box") { Object.values(m.boxes || {}).forEach(L => L.forEach(bx => { if (String(bx.id) === b) bx.html = t; })); return; }
   if (a === "inv") { const std = bcInvDefault(m); m.invText = t && t !== std ? t : ""; return; }
   if (a === "invsg" || a === "invst") { const F = OFF(), k2 = a === "invsg" ? "invSigner" : "invSignerTitle", d0 = a === "invsg" ? F.headName : F.headTitleDv; m[k2] = t && t !== (d0 || "") ? t : ""; return; }
   if (a === "mem") { const p = prj(Number(b)) || prj(b), y = p && (p.committees.eval || [])[Number(c)], f2 = key.split(":")[3]; if (y && f2) y[f2] = t; return; }
@@ -200,10 +199,8 @@ function rvWrite(m, key, text) {
 }
 // Papers are collected one at a time (PDF_CAP is shared), so captures wait for each other.
 let CAP_Q = Promise.resolve();
-// Text boxes added by hand to one paper of a meeting.
-const boxesOf = (m, x) => ((m.boxes || {})[x.id] || []).slice();
-function paperCapture(x, m) {
-  const job = CAP_Q.then(async () => { PDF_CAP = []; PDF_BOXES = m ? boxesOf(m, x) : null; try { await x.run(); } catch (e) { xt(e.message, "err"); } const c = PDF_CAP; PDF_CAP = null; return c[0] || null; });
+function paperCapture(x) {
+  const job = CAP_Q.then(async () => { PDF_CAP = []; try { await x.run(); } catch (e) { xt(e.message, "err"); } const c = PDF_CAP; PDF_CAP = null; return c[0] || null; });
   CAP_Q = job.catch(() => {}); return job;
 }
 // Facts a paper is made from (shown beside the page, read-only).
@@ -241,18 +238,13 @@ async function meetReview(m) {
   const sep = () => o("span", { class: "pcc-st-tb-s" });
   const lockNote = o("span", { class: "pcc-st-lock" });
   let lockT = null; const showLock = t => { lockNote.textContent = t; lockNote.classList.add("on"); clearTimeout(lockT); lockT = setTimeout(() => lockNote.classList.remove("on"), 2600); };
-  // ＋ Text box: click it, then click where the box should go (a blue line shows the place).
-  let placing = false, focusBox = null;
-  const addBoxB = o("button", { type: "button", class: "pcc-st-tb-b pcc-st-addbox", title: "Add your own text box: click here, then click the place on the page", onmousedown: e => e.preventDefault(), onclick: () => setPlacing(!placing) }, "＋ Text box");
-  const setPlacing = v => { placing = v; addBoxB.classList.toggle("on", v); try { frame.contentDocument.body.classList.toggle("placing", v); frame.contentDocument.querySelector(".ubx-mark")?.remove(); } catch (e) {} v && showLock("Click the place on the page where the new text box should go (Esc to stop)."); };
   const tbar = o("div", { class: "pcc-st-tb" },
     tbBtn("↶", "Undo (Ctrl+Z)", () => exec("undo")), tbBtn("↷", "Redo (Ctrl+Y)", () => exec("redo")), sep(),
     tbBtn(o("b", {}, "B"), "Bold (Ctrl+B)", () => exec("bold")), tbBtn(o("i", {}, "I"), "Italic (Ctrl+I)", () => exec("italic")), tbBtn(o("u", {}, "U"), "Underline (Ctrl+U)", () => exec("underline")), sep(),
     tbBtn("A−", "Smaller text", () => size(-1)), tbBtn("A+", "Bigger text", () => size(1)), sep(),
     tbBtn("• ≡", "Bullet list", () => exec("insertUnorderedList")), tbBtn("1. ≡", "Numbered list", () => exec("insertOrderedList")), tbBtn("⇥", "Indent", () => exec("indent")), tbBtn("⇤", "Outdent", () => exec("outdent")), sep(),
     tbBtn("⫷", "Align right", () => exec("justifyRight")), tbBtn("≡", "Centre", () => exec("justifyCenter")), tbBtn("⫸", "Align left", () => exec("justifyLeft")), tbBtn("☰", "Justify", () => exec("justifyFull")), sep(),
-    tbBtn("⌫ Format", "Clear formatting of the selected text", () => exec("removeFormat")), sep(),
-    addBoxB,
+    tbBtn("⌫ Format", "Clear formatting of the selected text", () => exec("removeFormat")),
     o("span", { class: "grow" }), lockNote, o("span", { class: "pcc-st-tb-k" }, o("i", { class: "e" }), "editable ", o("i", { class: "l" }, "🔒"), "filled in automatically"), zbar);
   canvas.prepend(tbar);
   const insp = o("div", { class: "pcc-st-in" }), hdT = o("h3", {}), hdS = o("small", {}), hdBtns = o("div", { class: "pcc-st-hb" });
@@ -276,20 +268,16 @@ async function meetReview(m) {
         o("label", { class: "pcc-st-c1", title: swI.title, onclick: stop }, swI))); });
     thumbs.replaceChildren(...rows); };
   const setZoom = z => { zoom = Math.max(0.5, Math.min(1.8, Math.round(z * 10) / 10)); zl.textContent = Math.round(zoom * 100) + "%"; try { const w = frame.contentWindow, d = frame.contentDocument, sh = d.querySelector(".sheet"); if (sh) d.body.style.setProperty("--z", Math.min(1, (w.innerWidth - 36) / sh.offsetWidth) * zoom); } catch (e) {} };
-  const ED_CSS = `.ubox{position:relative;min-height:44px;outline:1.5px dashed rgba(245,158,11,.9)!important;background:#fffdf3}.ubox:empty{display:block}.ubox:empty:before{content:"Type your text here…";color:#b45309;opacity:.6}
-  .ubx-x{position:absolute;top:-10px;left:-10px;width:22px;height:22px;border-radius:50%;border:1px solid #fecaca;background:#fff;color:#b91c1c;font:700 11px Arial;cursor:pointer;display:block;padding:0;line-height:20px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.15);z-index:5}
-  body.placing .sheet,body.placing .sheet *{cursor:copy!important}.ubx-mark{position:absolute;height:4px;background:#2563eb;border-radius:2px;pointer-events:none;z-index:20;box-shadow:0 0 0 3px rgba(37,99,235,.2)}.ubx-mark:after{content:attr(data-l);}
-  .ubx-mark{font:600 11px Arial;color:#fff}.ubx-mark{line-height:0}.ubx-mark::before{content:"＋ new text box here";position:absolute;left:50%;top:-22px;transform:translateX(-50%);background:#2563eb;color:#fff;padding:3px 9px;border-radius:6px;white-space:nowrap;font:600 11px Arial}
-  .sheet{cursor:default}[data-ed] ul,[data-ed] ol{margin:4px 0;padding-inline-start:22px}[data-ed] blockquote{margin:0 24px 0 0}[data-ed]:not(td):not(th):empty{display:inline-block;min-width:90px;min-height:1.2em;vertical-align:middle}[data-ed]{outline:1px dashed rgba(245,158,11,.6);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
+  const ED_CSS = `.sheet{cursor:default}[data-ed] ul,[data-ed] ol{margin:4px 0;padding-inline-start:22px}[data-ed] blockquote{margin:0 24px 0 0}[data-ed]:not(td):not(th):empty{display:inline-block;min-width:90px;min-height:1.2em;vertical-align:middle}[data-ed]{outline:1px dashed rgba(245,158,11,.6);outline-offset:2px;cursor:text;border-radius:2px}[data-ed]:hover{background:#fffbeb}[data-ed]:focus{outline:2px solid #0f766e;background:#f0fdfa}`;
   const render = async () => {
     const x = L[i], t = ++tok;
     canvas.querySelector(".pcc-rv-miss")?.remove();
     if (!isOn(x) || x.needs.length) { frame.style.display = "none"; tbar.style.display = "none";
       canvas.append(!isOn(x) ? o("div", { class: "pcc-rv-miss out" }, o("b", {}, "This paper is left out of the set."), o("p", { class: "muted small" }, "Switch “In the set” on, on the right, to put it back.")) : o("div", { class: "pcc-rv-miss" }, o("b", {}, "▲ This paper needs:"), o("ul", {}, x.needs.map(n => o("li", {}, n.label))), o("p", { class: "muted small" }, "Fill it in on the right — the page appears here as soon as it is complete."))); return; }
     frame.style.display = ""; tbar.style.display = ED ? "" : "none"; zbar.style.display = "";
-    const c = await paperCapture(x, m); if (t !== tok || !c) return;
+    const c = await paperCapture(x); if (t !== tok || !c) return;
     let y = 0; try { y = frame.contentWindow.scrollY || 0; } catch (e) {}
-    frame.srcdoc = pdfHtml({ ...c, view: true, slots: ED, css: (c.css || "") + (ED ? ED_CSS : "") });
+    frame.srcdoc = pdfHtml({ ...c, view: true, css: (c.css || "") + (ED ? ED_CSS : "") });
     const wait = () => { const w = frame.contentWindow; if (t !== tok) return; if (!(w && w.__ready)) return setTimeout(wait, 120);
       const d = frame.contentDocument, n = d.querySelectorAll(".sheet").length; PC[x.id] = { n, land: !!c.land }; drawThumbs(); drawHead(); setZoom(zoom);
       const pl = insp.querySelector(".pcc-st-pg"), upd = () => { const S = [...d.querySelectorAll(".sheet")], yy = w.scrollY + w.innerHeight / 3, k = Math.max(1, S.filter(sh => sh.getBoundingClientRect().top + w.scrollY <= yy).length); pl && (pl.textContent = `Page ${Math.min(k, n)} of ${n}` + (c.land ? " · landscape" : "")); };
@@ -297,7 +285,7 @@ async function meetReview(m) {
       try { w.scrollTo(0, y); } catch (e) {}
       if (ED) {
         // Short fields (signer, post, ID card) stay plain text; the rest keeps bold, lists, alignment and size.
-        const plainKey = k => /^(invsg|invst|mem)\b|:fnd:/.test(k), valOf = el => { if (plainKey(el.getAttribute("data-ed"))) return el.innerText; if (!el.querySelector(".ubx-x")) return richFrom(el); const c = el.cloneNode(true); c.querySelectorAll(".ubx-x").forEach(z => z.remove()); return richFrom(c); };
+        const plainKey = k => /^(invsg|invst|mem)\b|:fnd:/.test(k), valOf = el => plainKey(el.getAttribute("data-ed")) ? el.innerText : richFrom(el);
         const EDS = [...d.querySelectorAll("[data-ed]")], was = new Map(EDS.map(el => [el, valOf(el)]));
         // Save every area that changed (text dragged from one area to another changes two); redraw once typing is done.
         const flush = redraw => { const ch = EDS.filter(el => String(valOf(el)).trim() !== String(was.get(el)).trim()); if (!ch.length) return;
@@ -307,27 +295,13 @@ async function meetReview(m) {
           el.addEventListener("focusin", () => { edEl = el; });
           el.addEventListener("focusout", () => setTimeout(() => { if (t !== tok) return; const a = d.activeElement, inEd = a && a.closest && a.closest("[data-ed]"); flush(!inEd); if (!inEd) edEl = null; }, 60)); });
         d.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key) && !(e.target.closest && e.target.closest("[data-ed]"))) e.preventDefault(); });
-        // Text boxes added by hand: a ✕ to remove each; a new one gets the typing place.
-        d.querySelectorAll(".ubox[data-ed]").forEach(bx => { const id = bx.getAttribute("data-ed").slice(4), del = d.createElement("button"); del.type = "button"; del.className = "ubx-x"; del.contentEditable = "false"; del.title = "Remove this text box"; del.textContent = "✕";
-          del.addEventListener("mousedown", e => e.preventDefault()); del.addEventListener("click", e => { e.stopPropagation(); flush(false); save(() => { need("pdocs"); const B = { ...(m.boxes || {}) }; B[x.id] = (B[x.id] || []).filter(y => String(y.id) !== id); B[x.id].length || delete B[x.id]; m.boxes = B; }, "Text box removed"); show(); });
-          // The ✕ sits just outside the box's corner (inside, it would get in the way of typing).
-          del.style.top = (bx.offsetTop - 10) + "px"; del.style.left = (bx.offsetLeft - 10) + "px"; bx.after(del);
-          if (focusBox === id) { focusBox = null; setTimeout(() => { try { frame.focus(); w.focus(); } catch (e) {} bx.focus(); const r = d.createRange(); r.selectNodeContents(bx); r.collapse(true); const sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(r); edEl = bx; }, 60); } });
-        const mark = () => { let mk = d.querySelector(".ubx-mark"); if (!mk) { mk = d.createElement("div"); mk.className = "ubx-mark"; d.body.append(mk); } return mk; };
-        const spot = e => { const el = e.target.closest && e.target.closest("[data-slot]"); if (!el) return null; const r = el.getBoundingClientRect(), after = !el.hasAttribute("data-at") && e.clientY > r.top + r.height / 2, [si, ci] = el.getAttribute("data-slot").split(":").map(Number); return { el, r, si, at: after ? ci + 1 : ci, after }; };
-        d.body.classList.toggle("placing", placing);
-        d.addEventListener("mousemove", e => { if (!placing) return; const sp = spot(e), mk = mark(); if (!sp) return mk.style.display = "none"; mk.style.display = ""; mk.style.left = (sp.r.left + w.scrollX) + "px"; mk.style.width = sp.r.width + "px"; mk.style.top = ((sp.after ? sp.r.bottom : sp.r.top) + w.scrollY - 2) + "px"; });
-        d.addEventListener("click", e => { if (!placing) return; e.preventDefault(); e.stopPropagation(); const sp = spot(e); if (!sp) return; const id = String(uid()); flush(false);
-          save(() => { need("pdocs"); const B = { ...(m.boxes || {}) }; B[x.id] = [...(B[x.id] || []), { id, src: sp.si, at: sp.at, html: "" }]; m.boxes = B; }, "Text box added — type in it");
-          isChk(x) && setChk(x, false); focusBox = id; setPlacing(false); show(); }, true);
-        d.addEventListener("keydown", e => { if (e.key === "Escape" && placing) setPlacing(false); });
         // Text outside the dashed areas is filled in from the project and meeting: say so when it is clicked.
         d.addEventListener("click", e => { const tg = e.target; if (tg.closest && !tg.closest("[data-ed]") && tg.closest(".sheet") && (tg.textContent || "").trim()) showLock("🔒 This text is filled in automatically from the project and the meeting — it updates by itself."); });
       } };
     setTimeout(wait, 120);
   };
   // Count the pages of the other papers, one by one, for the thumbnails and the total.
-  const countAll = async () => { for (const x of L) { if (!document.contains(back) || halt) return; if (PC[x.id] || !isOn(x) || x.needs.length) continue; const c = await paperCapture(x, m); if (!c) continue; const r = await pdfRender(c); PC[x.id] = { n: (r.body.match(/class="sheet"/g) || []).length || 1, land: !!c.land }; drawThumbs(); drawHead(); } };
+  const countAll = async () => { for (const x of L) { if (!document.contains(back) || halt) return; if (PC[x.id] || !isOn(x) || x.needs.length) continue; const c = await paperCapture(x); if (!c) continue; const r = await pdfRender(c); PC[x.id] = { n: (r.body.match(/class="sheet"/g) || []).length || 1, land: !!c.land }; drawThumbs(); drawHead(); } };
   const apply = () => { if (!cur || !cur.read || !ED) return; const x = L[i]; save(() => { need("pdocs"); cur.read(); }); isChk(x) && setChk(x, false); L = meetPapers(m).L; drawThumbs(); drawHead(); render(); };
   const nextOf = j => L.findIndex((y, k) => k > j && isOn(y) && !isChk(y));
   const kind = m.kind === "eval" ? "Evaluation" : "Bid Committee";
@@ -335,7 +309,7 @@ async function meetReview(m) {
     if (!ready.length) return xt("No paper is ready to print yet", "err");
     if (nc && !(await jt(`${nc} paper${nc === 1 ? " is" : "s are"} not checked yet. Print all ${ready.length} anyway?`, "Print all"))) return;
     I.length > ready.length && xt(`${I.length - ready.length} paper${I.length - ready.length === 1 ? "" : "s"} still need details and are left out`);
-    halt = true; await CAP_Q; paperSet(kind + " papers — " + (m.ref || ""), kind + " papers " + (m.ref || ""), ready, m).finally(() => { halt = false; }); };
+    halt = true; await CAP_Q; paperSet(kind + " papers — " + (m.ref || ""), kind + " papers " + (m.ref || ""), ready).finally(() => { halt = false; }); };
   const show = () => {
     const x = L[i], on = isOn(x); cur = rvEditor(x, m);
     const { F: NF, links } = needInputs(x.needs);
@@ -345,7 +319,7 @@ async function meetReview(m) {
     insp.replaceChildren(o("h4", {}, x.ic + " " + short(x)), o("p", { class: "pcc-st-pg muted small" }, x.sub ? x.sub : x.obj === m ? "Whole meeting" : ""),
       o("div", { class: "pcc-st-kv" }, rvFacts(x, m).map(([k, v]) => o("div", {}, o("span", {}, k), o("b", /[\u0780-\u07BF]/.test(v) ? { dir: "rtl", lang: "dv" } : {}, v)))),
       fill, on ? o("div", { class: "pcc-st-note" + (/^Type on the page/.test(cur.note) ? " ed" : "") }, cur.note) : null, on && cur.nodes.length ? o("div", { class: "pcc-st-fl" }, o("div", { class: "pcc-st-cap" }, "DETAILS"), ...cur.nodes) : null,
-      o("div", { class: "pcc-st-acts" }, cur.reset && ED && on ? btn("↺ Standard wording", async () => { if (!(await jt("Put back the standard wording of this paper? Text typed on it is replaced.", "Put back"))) return; save(() => { need("pdocs"); cur.reset(); }); isChk(x) && setChk(x, false); L = meetPapers(m).L; show(); }, "small") : null, on && !x.needs.length ? btn("🖨 Print this", async () => { halt = true; await CAP_Q; halt = false; PDF_MARK = () => paperMark(x); PDF_BOXES = boxesOf(m, x); Promise.resolve(x.run()).catch(e => xt(e.message, "err")).finally(() => { PDF_MARK = null; }); }, "small") : null, chkB));
+      o("div", { class: "pcc-st-acts" }, cur.reset && ED && on ? btn("↺ Standard wording", async () => { if (!(await jt("Put back the standard wording of this paper? Text typed on it is replaced.", "Put back"))) return; save(() => { need("pdocs"); cur.reset(); }); isChk(x) && setChk(x, false); L = meetPapers(m).L; show(); }, "small") : null, on && !x.needs.length ? btn("🖨 Print this", async () => { halt = true; await CAP_Q; halt = false; PDF_MARK = () => paperMark(x); Promise.resolve(x.run()).catch(e => xt(e.message, "err")).finally(() => { PDF_MARK = null; }); }, "small") : null, chkB));
     insp.querySelectorAll(".pcc-st-fl input,.pcc-st-fl textarea,.pcc-st-fl select").forEach(el => { el.disabled = el.disabled || !ED; const ev = () => { clearTimeout(tmr); tmr = setTimeout(apply, 650); }; el.addEventListener("input", ev); el.addEventListener("change", ev); });
     hdBtns.replaceChildren(btn("‹ Prev", () => { i = Math.max(0, i - 1); show(); }, "small"), btn("Next ›", () => { i = Math.min(L.length - 1, i + 1); show(); }, "small"), btn("🖨 Print all", printAll, "small primary"), btn("✕", () => close(), "small ghost pcc-st-x"));
     drawThumbs(); drawHead(); render();
