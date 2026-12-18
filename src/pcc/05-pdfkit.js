@@ -34,7 +34,8 @@ const pdfBaseCss = (land, N = PDF_NAVY) => `@page{size:A4 ${land ? "landscape" :
   .hd{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px}.rule.top{margin-bottom:10px}.br{display:flex;align-items:center;gap:12px}.lg0{height:60px;width:auto;flex:none}.off{font-size:19px;font-weight:700;color:${N}}.ofs{font-size:11px;color:#64748b;margin-top:2px}
   .badge{background:#f1f5f9;color:${N};border-radius:8px;padding:7px 14px;text-align:center}.badge b{display:block;font-size:13.5px}.badge span{font-size:11px}
   .pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:10.5px;font-weight:700}.pill.pg{background:${N};color:#fff}.pill.pr{color:#b91c1c;border:1px solid #b91c1c}
-  tr{page-break-inside:avoid}`;
+  tr{page-break-inside:avoid}
+  .ubox{margin:6px 0 10px;line-height:1.9;text-align:justify}.ubox ul,.ubox ol{margin:4px 0;padding-inline-start:22px}.ubox:empty{display:none}`;
 // Page layout inside the print document (ES5). Each .src holds blocks: ".first" blocks stay at the top of its
 // first page; other blocks flow on; a "table.split" breaks between rows (heading row repeats, a ".gh" group row
 // goes with the next row); a ".keep" block (section title) moves with the block after it. Later pages start with
@@ -65,12 +66,27 @@ const PDF_PAGINATE = `(function(){
 // PDF_CAP: while a set is being put together, papers are collected here instead of shown.
 // PDF_MARK: set just before a paper is made from the Documents menu; called when it is printed.
 let PDF_CAP = null, PDF_MARK = null;
+// PDF_BOXES: the text boxes added to this paper by hand (set just before it is made; see Review papers).
+let PDF_BOXES = null;
 function pdfPrint(opts) {
-  const mark = PDF_MARK; PDF_MARK = null;
-  if (PDF_CAP) { PDF_CAP.push({ ...opts, mark }); return null; }
-  return pdfShow(pdfHtml(opts), { ...opts, mark });
+  const mark = PDF_MARK, ubox = PDF_BOXES; PDF_MARK = null; PDF_BOXES = null;
+  if (PDF_CAP) { PDF_CAP.push({ ...opts, mark, ubox }); return null; }
+  return pdfShow(pdfHtml({ ...opts, ubox }), { ...opts, mark });
 }
-function pdfHtml({ title, fname, land = false, css = "", srcs, rep = "", view = false, foot = null, fit = false }) {
+// Text boxes added by hand go between the blocks of a paper: { src, at } = before block "at" of page group "src".
+// slots: mark every block (data-slot="src:at") so a click on the page can tell where a new box should go.
+function pdfBoxes(srcs, ubox, slots) {
+  if (!slots && !(ubox && ubox.length)) return srcs;
+  return srcs.map((s2, si) => { const L = (ubox || []).filter(b => (b.src || 0) === si); if (!slots && !L.length) return s2;
+    const t = document.createElement("template"); t.innerHTML = s2; const kids = [...t.content.children];
+    slots && kids.forEach((k, ci) => k.setAttribute("data-slot", si + ":" + ci));
+    L.forEach(b => { const el = document.createElement("div"); el.className = "ubox"; el.setAttribute("data-ed", "box:" + b.id); el.setAttribute("data-slot", si + ":" + b.at); el.setAttribute("data-at", "1");
+      el.innerHTML = isRichT(b.html) ? richClean(b.html.slice(RICH.length)) : pdfEsc(b.html || "").replace(/\n/g, "<br>");
+      const ref = kids[b.at]; ref ? ref.before(el) : t.content.append(el); });
+    return t.innerHTML; });
+}
+function pdfHtml({ title, fname, land = false, css = "", srcs, rep = "", view = false, foot = null, fit = false, ubox = null, slots = false }) {
+  srcs = pdfBoxes(srcs, ubox, slots);
   const E = pdfEsc;
   return `<!doctype html><html dir="rtl" lang="dv"><head><meta charset="utf-8"><title>${E(fname || title)}</title><style>${pdfFaces()}
   ${pdfBaseCss(land)}
