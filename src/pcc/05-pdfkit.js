@@ -145,7 +145,7 @@ async function pdfBundle({ title, fname, jobs, view = true, toast }) {
 // text is plain. Only simple, safe formatting is kept (no scripts, links or outside styles).
 const RICH = "<!--rich-->";
 const isRichT = s => typeof s === "string" && s.startsWith(RICH);
-const richOr = (s, plain) => isRichT(s) ? s.slice(RICH.length) : plain(s ?? "");
+const richOr = (s, plain) => isRichT(s) ? richClean(s.slice(RICH.length)) : plain(s ?? "");
 function plainOf(s) {
   if (!isRichT(s)) return String(s ?? "");
   const d = document.createElement("div"); d.innerHTML = s.slice(RICH.length).replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|blockquote)>/gi, "\n");
@@ -168,6 +168,11 @@ function richClean(html) {
     el.append(...c.childNodes); c.replaceWith(el);
   });
   walk(t.content);
+  // Empty lines at the start / end are dropped, and a run of empty lines inside keeps just one.
+  const isEmpty = c => c && ((c.nodeType === 3 && !c.textContent.trim()) || (c.nodeType === 1 && /^(DIV|P|BR|SPAN|B|I|U)$/.test(c.tagName) && !c.textContent.trim() && !c.querySelector("li,ul,ol")));
+  const trim = n => { while (isEmpty(n.lastChild)) n.lastChild.remove(); while (isEmpty(n.firstChild)) n.firstChild.remove();
+    [...n.childNodes].forEach(c => { if (c.nodeType === 1 && /^(DIV|P)$/.test(c.tagName) && isEmpty(c)) { const pv = c.previousSibling; pv && pv.nodeType === 1 && /^(DIV|P)$/.test(pv.tagName) && isEmpty(pv) && c.remove(); } }); };
+  trim(t.content);
   return t.innerHTML.replace(/(<br>\s*)+$/i, "").trim();
 }
 // What was typed in an editable part of the page: formatted text when it has any formatting, else plain text.

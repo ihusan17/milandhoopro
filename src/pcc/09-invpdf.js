@@ -179,16 +179,21 @@ async function evRptPdf(p, view = true) {
   const ltr = s2 => E(s2).replace(/[-–]?\/?\(?[A-Za-z0-9%][A-Za-z0-9()\/.\-·:,%]*[A-Za-z0-9)%]|\d/g, x => `<bdi dir="ltr">${x}</bdi>`);
   const dt = p.evaluation || (p.evRpt && p.evRpt.date) || today(), dsh = iso => iso ? iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4) : "";
   const body = `<div class="yh"><img src="data:image/png;base64,${EMBLEM_PNG}" alt=""><div class="o1">${E(F.nameDv || F.officeDv)}</div><div class="o2">${E(F.islandDv)}، ${E(F.countryDv)}</div><div class="ttl">ބިޑް އިވެލުއޭޝަން ރިޕޯޓް</div></div>
-  <table class="er"><tr><th>ތާރީޚް:</th><td><bdi dir="ltr">${dsh(dt)}</bdi></td></tr><tr><th>މަޝްރޫޢުގެ ނަން:</th><td>${E(p.nameDv || p.name || "")}</td></tr>
+  <table class="er split"><tbody><tr><th>ތާރީޚް:</th><td><bdi dir="ltr">${dsh(dt)}</bdi></td></tr><tr><th>މަޝްރޫޢުގެ ނަން:</th><td>${E(p.nameDv || p.name || "")}</td></tr>
   <tr><th>މަޝްރޫޢު ނަންބަރު:</th><td><bdi dir="ltr" class="en">${E(p.ref || "")}</bdi></td></tr><tr><th>ޚަރަދުވާނޭކަމަށް އަންދާސާކޮށްފައިވާ އަގު:</th><td><bdi dir="ltr">${p.estimate == null ? "-" : E(ht(p.estimate))}</bdi></td></tr>
-  <tr><td colspan="2" class="bd"><b class="u">ތަޢާރަފް:</b><div class="pp" data-ed="rpt:${p.id}:intro">${richOr(T.intro, ltr)}</div>
-  <b class="u">ބީލަން ވަޒަންކުރުމުގައި ފާހަގަކުރެވުނު އަދި ނިންމުނު ކަންތައްތައް:</b><ul data-ed="rpt:${p.id}:finds">${richOr(T.finds, fs => String(fs || "").split("\n").filter(x => x.trim()).map(x => `<li>${ltr(x.trim())}</li>`).join(""))}</ul>
-  <b class="u">ނިންމުން:</b><div class="pp" data-ed="rpt:${p.id}:dec">${richOr(T.dec, ltr)}</div><b class="u">އިތުރު ތަފުސީލު:</b><div class="pp" data-ed="rpt:${p.id}:extra">${richOr(T.extra, ltr)}</div></td></tr></table>
-  <table class="er sg"><tr class="h"><th>ނަން</th><th>މަޤާމް</th><th>ސޮއި</th></tr>${mem.map(x => `<tr><td>${E(noTitle(x.nameDv || x.name || ""))}</td><td>${E(x.designationDv || x.designation || "")}</td><td></td></tr>`).join("")}</table>`;
+  <tr class="sec"><td colspan="2" class="bd"><b class="u">ތަޢާރަފް:</b><div class="pp" data-ed="rpt:${p.id}:intro">${richOr(T.intro, ltr)}</div></td></tr>
+  ${(() => { const hd = `<b class="u">ބީލަން ވަޒަންކުރުމުގައި ފާހަގަކުރެވުނު އަދި ނިންމުނު ކަންތައްތައް:</b>`;
+    // One row per finding, so a long list carries on to the next page line by line (each line is typed on its own).
+    if (isRichT(T.finds)) return `<tr class="sec"><td colspan="2" class="bd">${hd}<ul data-ed="rpt:${p.id}:finds">${richOr(T.finds, x => x)}</ul></td></tr>`;
+    const L = String(T.finds || "").split("\n").filter(x => x.trim());
+    return `<tr class="sec gh"><td colspan="2" class="bd fh">${hd}</td></tr>` + (L.length ? L : [""]).map((x, n) => `<tr class="sec"><td colspan="2" class="bd fi"><ul><li data-ed="rpt:${p.id}:fnd:${n}">${ltr(x.trim())}</li></ul></td></tr>`).join(""); })()}
+  <tr class="sec"><td colspan="2" class="bd"><b class="u">ނިންމުން:</b><div class="pp" data-ed="rpt:${p.id}:dec">${richOr(T.dec, ltr)}</div></td></tr>
+  <tr class="sec"><td colspan="2" class="bd"><b class="u">އިތުރު ތަފުސީލު:</b><div class="pp" data-ed="rpt:${p.id}:extra">${richOr(T.extra, ltr)}</div></td></tr></tbody></table>
+  <table class="er sg split"><thead><tr class="h"><th>ނަން</th><th>މަޤާމް</th><th>ސޮއި</th></tr></thead><tbody>${mem.map(x => `<tr><td>${E(noTitle(x.nameDv || x.name || ""))}</td><td>${E(x.designationDv || x.designation || "")}</td><td></td></tr>`).join("")}</tbody></table>`;
   const foot = `<div class="ft yft"><span class="pn">ސަފުހާ <b class="pi"></b> - <b class="pt"></b></span><span class="ft2">ބިޑް އިވެލުއޭޝަން ރިޕޯޓް</span></div>`;
   const css = `body{color:#000}.sheet{padding:13mm 14mm 0}.yh{text-align:center;margin-bottom:8px}.yh img{height:40px;display:block;margin:0 auto}.yh .o1{font-size:13px;margin-top:2px}.yh .o2{font-size:12px;margin-top:4px}.ttl{font-size:16px;font-weight:700;text-decoration:underline;margin-top:6px}
   table{border-collapse:collapse;width:100%}th,td{border:1px solid #9ca3af;padding:5px 8px;font-size:12.5px;line-height:1.8;text-align:right;vertical-align:middle}
-  .er th{background:#deeaf6;font-weight:700;width:34%}.en{font:13px Arial,sans-serif}.er td.bd{line-height:2}.bd p,.bd .pp{margin:2px 0 10px}.bd ul{margin:4px 0 10px;padding-right:22px;list-style:"-  "}.bd li{margin-bottom:4px}.u{text-decoration:underline}
+  .er th{background:#deeaf6;font-weight:700;width:34%}.en{font:13px Arial,sans-serif}.er td.bd{line-height:2}.er td.fh{padding-bottom:0}.er td.fi{padding-top:0;padding-bottom:0}.er td.fi ul{margin:0 0 4px}.er tr.sec td{border-top:0;border-bottom:0;padding-top:6px}.er tbody tr:last-child td{border-bottom:1px solid #9ca3af}.er tbody tr.sec:first-child td{border-top:1px solid #9ca3af}.bd p,.bd .pp{margin:2px 0 10px}.bd ul{margin:4px 0 10px;padding-right:22px;list-style:"-  "}.bd li{margin-bottom:4px}.u{text-decoration:underline}
   .sg{margin-top:22px}.sg tr.h th{width:auto;background:#deeaf6}.sg td{height:30px}
   .yft{display:flex;justify-content:space-between;align-items:center;font-size:12px;left:24mm;right:24mm}.yft .pn{margin:0;text-align:right;color:#000;font-size:12px}.yft .pn b{font:700 13px Arial,sans-serif}`;
   pdfPrint({ view, title: "Bid Evaluation Report — " + p.ref, fname: "BID EVALUATION REPORT", srcs: [body], foot, css, toast: "Choose “Save as PDF” in the print window to download the evaluation report" });

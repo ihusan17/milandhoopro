@@ -191,6 +191,10 @@ function rvWrite(m, key, text) {
     if (a === "note") { it.note = t; return; }
     const T = { ...(it.texts || {}) }; t ? (T[c] = t) : delete T[c]; it.texts = Object.keys(T).length ? T : undefined; return;
   }
+  if (a === "rpt" && c === "fnd") { const p = prj(Number(b)) || prj(b); if (!p) return; const std = evRptDefault(p), r = { ...(p.evRpt || {}) }, n = Number(key.split(":")[3]);
+    // One finding line typed on the page: the others stay as they are; an emptied line is removed.
+    const L = plainOf(r.finds ?? std.finds).split("\n").filter(x => x.trim()); L[n] = t.replace(/\s*\n\s*/g, " "); const fs = L.filter(x => x && x.trim()).join("\n");
+    fs && fs !== std.finds ? (r.finds = fs) : delete r.finds; p.evRpt = Object.keys(r).length ? r : undefined; return; }
   if (a === "rpt") { const p = prj(Number(b)) || prj(b); if (!p) return; const std = evRptDefault(p), r = { ...(p.evRpt || {}) }; t && t !== std[c] ? (r[c] = t) : delete r[c]; p.evRpt = Object.keys(r).length ? r : undefined; }
 }
 // Papers are collected one at a time (PDF_CAP is shared), so captures wait for each other.
@@ -281,7 +285,7 @@ async function meetReview(m) {
       try { w.scrollTo(0, y); } catch (e) {}
       if (ED) {
         // Short fields (signer, post, ID card) stay plain text; the rest keeps bold, lists, alignment and size.
-        const plainKey = k => /^(invsg|invst|mem)\b/.test(k), valOf = el => plainKey(el.getAttribute("data-ed")) ? el.innerText : richFrom(el);
+        const plainKey = k => /^(invsg|invst|mem)\b|:fnd:/.test(k), valOf = el => plainKey(el.getAttribute("data-ed")) ? el.innerText : richFrom(el);
         const EDS = [...d.querySelectorAll("[data-ed]")], was = new Map(EDS.map(el => [el, valOf(el)]));
         // Save every area that changed (text dragged from one area to another changes two); redraw once typing is done.
         const flush = redraw => { const ch = EDS.filter(el => String(valOf(el)).trim() !== String(was.get(el)).trim()); if (!ch.length) return;
