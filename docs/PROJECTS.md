@@ -741,3 +741,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Fix: long evaluation reports no longer leave page 1 blank — each section and each finding is its own row, so the text carries on to the next page (box closed / reopened at the page break, signature heading repeated); empty lines at the start / end of typed text are removed.
 - Paste from Word keeps the formatting (bullets / numbering as real lists, bold, underline, colour, size, spacing, alignment). Long text flows like Word: what does not fit stays in its box and continues on the next page line by line (also inside report rows), never running off the page.
 - Live display: lists every open project (new ones without a bid opening date first), not only those at Iulaan or with bids.
+- Live display: only projects with an Iulaan number are listed (new ones without a bid opening date first).

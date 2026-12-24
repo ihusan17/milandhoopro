@@ -31,9 +31,9 @@ function liveOpen(p) {
   window.open(liveUrl("?load=1"), "shmcBidConsole");
 }
 function LIVEPAGE(n) {
-  // Every project still open (not completed / closed / cancelled): new ones with no bid opening date yet come first,
+  // Projects with an Iulaan number (not cancelled / closed): ones with no bid opening date yet come first,
   // then by bid opening date, latest first.
-  const L = PRJ().filter(p => !["Cancelled", "Closed"].includes(p.status) && (!isDone(p) || (p.bidders || []).length)).sort((a, b) => (!!a.bidOpening - !!b.bidOpening) || String(b.bidOpening || "").localeCompare(String(a.bidOpening || "")) || String(b.ref).localeCompare(String(a.ref), undefined, { numeric: true }));
+  const L = PRJ().filter(p => String(p.advertNo || "").trim() && !["Cancelled", "Closed"].includes(p.status) && (!isDone(p) || (p.bidders || []).length)).sort((a, b) => (!!a.bidOpening - !!b.bidOpening) || String(b.bidOpening || "").localeCompare(String(a.bidOpening || "")) || String(b.ref).localeCompare(String(a.ref), undefined, { numeric: true }));
   n.append(o("div", { class: "row pcc-head" }, o("h1", { style: { margin: 0 } }, "Live display"), o("div", { class: "grow right pcc-acts" }, btn("Open TV screen", () => window.open(liveUrl("", "#tv"), "shmcBidTv", "width=1280,height=720")), btn("Open with sample data", () => window.open(liveUrl(), "shmcBidConsole")))));
   n.append(o("div", { class: "card pcc-live-intro" }, o("div", { class: "pcc-live-ic" }, "📺"), o("div", {},
     o("b", {}, "Show the bid opening live on a TV"),
@@ -41,7 +41,7 @@ function LIVEPAGE(n) {
   n.append(o("div", { class: "card flush" }, L.length ? tbl(["Project", "Status", "Iulaan", "Bid opening", "Bids", "Criteria", ""], L.map(p => o("tr", {},
     o("td", { style: { minWidth: "220px" } }, o("b", {}, p.ref), o("div", { dir: "auto", class: "small" }, p.nameDv || p.name)), o("td", {}, stChip(p.status)), o("td", { class: "small nowrap" }, p.advertNo || "—"), o("td", { class: "nowrap" }, fd(p.bidOpening)),
     o("td", {}, String((p.bidders || []).length)), o("td", { class: "small" }, critLine(p) || o("span", { class: "muted" }, "not set — 75 · 15 · 10 used")),
-    o("td", { class: "pcc-acts" }, btn("Open live console", () => liveOpen(p), "small primary"))))) : o("div", { style: { padding: "18px" } }, empty("No open projects yet. You can still open the screen with sample data."))));
+    o("td", { class: "pcc-acts" }, btn("Open live console", () => liveOpen(p), "small primary"))))) : o("div", { style: { padding: "18px" } }, empty("No project has an Iulaan number yet — add it in the project's Edit box. You can still open the screen with sample data."))));
 }
 
 // Bids typed on the live display and saved back ("Save bids to portal") for this project.
