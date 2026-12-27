@@ -747,3 +747,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - TV Registered list: submitted parties listed first; segment bar removed.
 - TV Registered list: numbers run 1, 2, 3… down the list.
 - TV Registered list: gold divider line between the columns.
+- Fix: Live console — a paused screen (e.g. Home) kept showing when the console had been opened twice or the TV window was open; pausing the screen on show now moves on at once, and only one window drives the rotation.

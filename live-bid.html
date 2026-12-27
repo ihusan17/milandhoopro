@@ -439,7 +439,7 @@ if(!S||!S.bids)S=fresh();
 if(!S.meta)S.meta={...META0};
 // A project sent from the portal (Live display page): its bidders, prices, days, documents and criteria.
 let LOADED=false;
-try{if(new URLSearchParams(location.search).get("load")){const L=JSON.parse(localStorage.getItem("shmcBidLive:load")||"null");if(L&&L.bids){S={...fresh(),...L,scene:"home",award:null};LOADED=true}localStorage.removeItem("shmcBidLive:load");history.replaceState(null,"",location.pathname+location.hash)}}catch(e){}
+try{if(new URLSearchParams(location.search).get("load")){const L=JSON.parse(localStorage.getItem("shmcBidLive:load")||"null");if(L&&L.bids){let P=null;try{P=JSON.parse(localStorage.getItem("shmcBidLive")||"null")}catch(x){}const K=P?{auto:!!P.auto,ival:P.ival||12,rot:P.rot}:{};S={...fresh(),...K,...L,scene:"home",award:null};LOADED=true}localStorage.removeItem("shmcBidLive:load");history.replaceState(null,"",location.pathname+location.hash)}}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number(n).toLocaleString("en-US");
@@ -639,13 +639,18 @@ function toPortal(){
 }
 $("toPortal").addEventListener("click",toPortal);$("toPortal2").addEventListener("click",toPortal);
 $("addF").addEventListener("submit",e=>{e.preventDefault();const n=$("newN").value.trim();if(!n)return;S.bids.push({id:Math.max(0,...S.bids.map(b=>b.id))+1,name:n,sub:false,price:"",days:"",docs:""});$("newN").value="";renderList();save()});
-$("scr").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(e.target.closest(".rx")){const k=b.dataset.s;S.rot={...(S.rot||{}),[k]:!rotOn(k)};loadRot();setAuto();save();return}S.scene=b.dataset.s;save()});
+$("scr").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(e.target.closest(".rx")){const k=b.dataset.s;S.rot={...(S.rot||{}),[k]:!rotOn(k)};loadRot();if(!rotOn(k)&&S.scene===k){const o=rotList();if(o.length){S.scene=o[0];curScene=null}}setAuto();save();return}S.scene=b.dataset.s;save()});
 let rot=null;
 // Which screens auto-rotate (all by default; Award only once an award is announced).
 const rotOn=k=>!S.rot||S.rot[k]!==false;
 // A small icon in the top-right corner of each screen button: ↻ = in the rotation, ⏸ = left out.
 function loadRot(){document.querySelectorAll("#scr button[data-s]").forEach(b=>{let i=b.querySelector(".rx");if(!i){i=document.createElement("span");i.className="rx";i.setAttribute("role","button");b.appendChild(i)}const on=rotOn(b.dataset.s);i.textContent=on?"↻":"⏸";i.title=on?"In the auto-rotation — click to leave this screen out":"Left out of the auto-rotation — click to include it";b.classList.toggle("rot-off",!on)})}
-function setAuto(){clearInterval(rot);if(S.auto){const o=["home","reg","eval"].concat(S.award?["award"]:[]).filter(rotOn);if(!o.length)return;if(!o.includes(S.scene)){S.scene=o[0];curScene=null;save()}rot=setInterval(()=>{S.scene=o[(o.indexOf(S.scene)+1)%o.length];curScene=null;save()},S.ival*1000)}}
+// Only the console rotates the screens; the TV window just shows what the console sends (a second timer in the
+// TV window kept an old list and put paused screens back). The list is read again at every turn. With two consoles
+// open, the one used last drives the rotation: a console stops its own timer when another one sends a change.
+const rotList=()=>["home","reg","eval"].concat(S.award?["award"]:[]).filter(rotOn);
+function setAuto(){clearInterval(rot);if(isTv||!S.auto)return;const o=rotList();if(!o.length)return;if(!o.includes(S.scene)){S.scene=o[0];curScene=null;save()}
+ rot=setInterval(()=>{if(!S.auto)return clearInterval(rot);const o=rotList();if(!o.length)return;S.scene=o[(o.indexOf(S.scene)+1)%o.length];curScene=null;save()},S.ival*1000)}
 $("auto").addEventListener("change",e=>{S.auto=e.target.checked;setAuto();save()});
 $("ival").addEventListener("change",e=>{S.ival=+e.target.value;setAuto();save()});
 
@@ -653,7 +658,7 @@ $("annc").addEventListener("click",()=>{const v=+$("awSel").value;if(!v)return;S
 $("undo").addEventListener("click",()=>{S.award=null;S.scene="eval";save()});
 $("reset").addEventListener("click",()=>{S=fresh();loadCrit();loadRot();renderList();curScene=null;$("auto").checked=false;setAuto();save()});
 $("tvWin").addEventListener("click",()=>{window.open(location.pathname+"#tv","shmcBidTv","width=1280,height=720")});
-if(ch)ch.onmessage=e=>{if(e.data&&e.data.portal){const d=e.data.d;S={...S,meta:d.meta,w:d.w,bids:d.bids};if(S.award&&!S.bids.some(b=>b.id===S.award))S.award=null;if(!isTv){try{localStorage.setItem("shmcBidLive",JSON.stringify(S))}catch(x){}loadCrit();renderList()}renderTv();renderSum();renderAwSel();return}S=e.data;if(!isTv){loadCrit();renderList()}renderTv();renderSum();renderAwSel()};
+if(ch)ch.onmessage=e=>{if(e.data&&e.data.portal){const d=e.data.d;S={...S,meta:d.meta,w:d.w,bids:d.bids};if(S.award&&!S.bids.some(b=>b.id===S.award))S.award=null;if(!isTv){try{localStorage.setItem("shmcBidLive",JSON.stringify(S))}catch(x){}loadCrit();renderList()}renderTv();renderSum();renderAwSel();return}S=e.data;if(!isTv){loadCrit();renderList();$("auto").checked=!!S.auto;$("ival").value=S.ival;loadRot();clearInterval(rot)}renderTv();renderSum();renderAwSel()};
 
 loadCrit();renderList();renderSum();renderAwSel();loadRot();$("auto").checked=!!S.auto;$("ival").value=S.ival;setAuto();renderTv();
 if(LOADED)save();
