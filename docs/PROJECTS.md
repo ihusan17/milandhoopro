@@ -744,3 +744,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Live display: only projects with an Iulaan number are listed (new ones without a bid opening date first).
 - Fix: Live display showed "Page not found" when the page was opened or refreshed on it.
 - TV Registered screen: party list redesigned as a register sheet (design E) in the teal and gold theme.
+- TV Registered list: submitted parties listed first; segment bar removed.

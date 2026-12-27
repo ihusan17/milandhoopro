@@ -192,7 +192,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .ln.x{opacity:.45}.ln.x .ic{background:transparent;border:2px solid #ffffff40;color:#ffffff80}
 .ln.flip{animation:flip .8s ease}
 /* registered list: register sheet (design E, in the screen's teal and gold) */
-.board.rgt{display:grid;grid-auto-flow:row;gap:0 26px;border-radius:26px;padding:18px 26px 14px;background:linear-gradient(180deg,#ffffff0d,#ffffff04);border:1px solid #ffffff1c;box-shadow:0 24px 60px #00000040,inset 0 1px 0 #ffffff14}
+#rgSeg{display:none}
+.board.rgt{margin-top:26px;display:grid;grid-auto-flow:row;gap:0 26px;border-radius:26px;padding:18px 26px 14px;background:linear-gradient(180deg,#ffffff0d,#ffffff04);border:1px solid #ffffff1c;box-shadow:0 24px 60px #00000040,inset 0 1px 0 #ffffff14}
 .rgt .rc{display:flex;flex-direction:column;min-width:0}.rgt .rc+.rc{border-right:1px solid #ffffff14;padding-right:26px}
 .rgt .hd,.rgt .r{display:grid;grid-template-columns:var(--nw,64px) minmax(0,1fr) auto;align-items:center;gap:18px}
 .rgt .hd{font:700 13px Sora;letter-spacing:2.5px;color:var(--mint);padding:0 12px 10px;border-bottom:2px solid #5af0c855}
@@ -486,12 +487,14 @@ function renderTv(){
   count($("cR"),C.reg);count($("cS"),C.sub);count($("cN"),C.reg-C.sub);
   // registered: segment bar and name board (2 columns, 3 when long; rows shrink to fit)
   $("rgSeg").innerHTML=S.bids.map(b=>`<i class="${b.sub?"s":""}"></i>`).join("");
-  {const g=$("grid"),nb=S.bids.length,cols=nb>24?3:nb>8?2:1,per=Math.max(1,Math.ceil(nb/cols)),rh=Math.min(58,Math.floor(450/per));
+  {const g=$("grid"),nb=S.bids.length,cols=nb>24?3:nb>8?2:1,per=Math.max(1,Math.ceil(nb/cols)),rh=Math.min(60,Math.floor(480/per));
    g.className="board rise rgt";g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;g.style.gridTemplateRows="";
    g.style.setProperty("--rh",rh+"px");g.style.setProperty("--fs",Math.round(Math.min(27,rh*.52))+"px");
    const row=b=>{const fl=lastSub[b.id]!==undefined&&lastSub[b.id]!==b.sub;return`<div class="r ${b.sub?"s":"x"}${fl?" flip":""}"><span class="n">${b.id}</span><span class="nm">${esc(b.name)}</span><span class="st">${b.sub?"<b>✓</b> ހުށަހެޅި":"<b>✕</b> ހުށަނާޅާ"}</span></div>`};
    const hd='<div class="hd"><span>#</span><span><i>ފަރާތް</i>PARTY</span><span><i>ބިޑް</i>BID</span></div>';
-   let h="";for(let c=0;c<cols;c++){const part=S.bids.slice(c*per,(c+1)*per);if(part.length)h+=`<div class="rc">${hd}${part.map(row).join("")}</div>`;}
+   // parties that submitted first, each group kept in registration order
+   const L=[...S.bids.filter(b=>b.sub),...S.bids.filter(b=>!b.sub)];
+   let h="";for(let c=0;c<cols;c++){const part=L.slice(c*per,(c+1)*per);if(part.length)h+=`<div class="rc">${hd}${part.map(row).join("")}</div>`;}
    g.innerHTML=h;}
   // information session held: funnel + two lists
   {const isOn=S.meta&&S.meta.att!=null&&S.meta.att!=="";$("s-reg").classList.toggle("is",!!isOn);
