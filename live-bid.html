@@ -490,11 +490,11 @@ function renderTv(){
   {const g=$("grid"),nb=S.bids.length,cols=nb>24?3:nb>8?2:1,per=Math.max(1,Math.ceil(nb/cols)),rh=Math.min(60,Math.floor(480/per));
    g.className="board rise rgt";g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;g.style.gridTemplateRows="";
    g.style.setProperty("--rh",rh+"px");g.style.setProperty("--fs",Math.round(Math.min(27,rh*.52))+"px");
-   const row=b=>{const fl=lastSub[b.id]!==undefined&&lastSub[b.id]!==b.sub;return`<div class="r ${b.sub?"s":"x"}${fl?" flip":""}"><span class="n">${b.id}</span><span class="nm">${esc(b.name)}</span><span class="st">${b.sub?"<b>✓</b> ހުށަހެޅި":"<b>✕</b> ހުށަނާޅާ"}</span></div>`};
+   const row=(b,k)=>{const fl=lastSub[b.id]!==undefined&&lastSub[b.id]!==b.sub;return`<div class="r ${b.sub?"s":"x"}${fl?" flip":""}"><span class="n">${k+1}</span><span class="nm">${esc(b.name)}</span><span class="st">${b.sub?"<b>✓</b> ހުށަހެޅި":"<b>✕</b> ހުށަނާޅާ"}</span></div>`};
    const hd='<div class="hd"><span>#</span><span><i>ފަރާތް</i>PARTY</span><span><i>ބިޑް</i>BID</span></div>';
    // parties that submitted first, each group kept in registration order
    const L=[...S.bids.filter(b=>b.sub),...S.bids.filter(b=>!b.sub)];
-   let h="";for(let c=0;c<cols;c++){const part=L.slice(c*per,(c+1)*per);if(part.length)h+=`<div class="rc">${hd}${part.map(row).join("")}</div>`;}
+   let h="";for(let c=0;c<cols;c++){const part=L.slice(c*per,(c+1)*per);if(part.length)h+=`<div class="rc">${hd}${part.map((b,i)=>row(b,c*per+i)).join("")}</div>`;}
    g.innerHTML=h;}
   // information session held: funnel + two lists
   {const isOn=S.meta&&S.meta.att!=null&&S.meta.att!=="";$("s-reg").classList.toggle("is",!!isOn);

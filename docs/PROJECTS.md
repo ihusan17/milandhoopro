@@ -745,3 +745,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - Fix: Live display showed "Page not found" when the page was opened or refreshed on it.
 - TV Registered screen: party list redesigned as a register sheet (design E) in the teal and gold theme.
 - TV Registered list: submitted parties listed first; segment bar removed.
+- TV Registered list: numbers run 1, 2, 3… down the list.
