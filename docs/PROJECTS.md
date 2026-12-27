@@ -746,3 +746,4 @@ Example: bids for "Supply & Installation of CCTV system" came in above the estim
 - TV Registered screen: party list redesigned as a register sheet (design E) in the teal and gold theme.
 - TV Registered list: submitted parties listed first; segment bar removed.
 - TV Registered list: numbers run 1, 2, 3… down the list.
+- TV Registered list: gold divider line between the columns.
